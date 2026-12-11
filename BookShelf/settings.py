@@ -13,6 +13,7 @@ from pathlib import Path
 import os
 import dj_database_url
 from decouple import config  
+from django.contrib.messages import constants as messages
 
 
 
@@ -257,8 +258,8 @@ if config.is_valid_platform():
 }
 
 #payment paystack
-PAYSTACK_SECRET_KEY = "123"
-PAYSTACK_PUBLIC_KEY = "123"
+PAYSTACK_SECRET_KEY = "sk_test_29459867c9bbaf75c7ab0588d6f142b79af343ad"
+PAYSTACK_PUBLIC_KEY = "pk_test_2ca34efb345487efdd9c8bee39b5b641e6c3eae0"
 PAYSTACK_BASE_URL = 'https://api.paystack.co'  # Paystack API base URL
 
 
@@ -279,3 +280,13 @@ CHANNEL_LAYERS = {
    # },
 #}
 
+# messages 
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+
+MESSAGE_TAGS = {
+    messages.DEBUG: "debug",
+    messages.INFO: "info",
+    messages.SUCCESS: "success",
+    messages.WARNING: "warning",
+    messages.ERROR: "error",
+}

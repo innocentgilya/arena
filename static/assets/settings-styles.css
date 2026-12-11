@@ -538,3 +538,63 @@ a{
 .Ppaper-cover{
     background-color: rgba(4, 9, 30, 0.5);
 }
+
+@media (max-width: 700px) {
+    .side-contaider {
+        width: 100%;
+        height: auto;
+        position: relative;
+        padding: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .side-contaider h1 {
+        font-size: 18px;
+        padding: 10px 0;
+    }
+
+    .side-contaider a {
+        font-size: 14px;
+        padding: 5px;
+    }
+
+    .main-container {
+        padding-left: 0;
+        height: auto;
+    }
+
+    .main-container nav {
+        flex-direction: column;
+        align-items: center;
+        padding: 10px;
+    }
+
+    .main-container .nav-2 {
+        top: auto;
+        position: relative;
+    }
+
+    .main-container .main-container-2,
+    .Profileform,
+    .information-div {
+        width: 100%;
+        padding: 20px;
+    }
+
+    .search-box {
+        width: 90%;
+    }
+
+    .book-horizontal {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .book-card,
+    .Ppaper-card {
+        width: 100%;
+        max-width: 180px;
+    }
+}

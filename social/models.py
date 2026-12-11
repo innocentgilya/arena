@@ -92,4 +92,57 @@ class Image(models.Model):
         self.clean()
         super().save(*args, **kwargs)
 
-    
+
+
+
+
+########## MODELS FOR SOCIALIZING (FORM FRIENDS, JOIN STUDY GROUPS, POSTING QUESTIONS, ETC) ###################
+########## MODELS FOR SOCIALIZING (FORM FRIENDS, JOIN STUDY GROUPS, POSTING QUESTIONS, ETC) ###################
+########## MODELS FOR SOCIALIZING (FORM FRIENDS, JOIN STUDY GROUPS, POSTING QUESTIONS, ETC) ###################
+
+class AskQuestion(models.Model):
+    '''a model that allows someone to ask a question to the public'''
+    inquirer = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='questions')
+    subject = models.CharField(max_length=100)
+    topic = models.CharField(max_length=200)
+    question_text = models.TextField()
+    diagram = models.ImageField(upload_to="question_diagrams/", null=True, blank=True)
+    explanation = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.subject} - {self.topic} by {self.inquirer}"
+
+class AnswerQuestion(models.Model):
+    '''a model to answer an question'''
+    question = models.ForeignKey(AskQuestion, on_delete=models.CASCADE, related_name="answers")
+    responder = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="answers")
+    answer_text = models.TextField()
+    explanation = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Answer by {self.responder} to {self.question}"
+
+class Friend(models.Model):
+    '''model of a friend'''
+    user = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="friends")
+    friend = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="added_by")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'friend')  # Prevent duplicate friendships
+
+    def __str__(self):
+        return f"{self.user} is friends with {self.friend}"
+
+class Group(models.Model):
+    '''model for a group'''
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    created_by = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="created_groups")
+    members = models.ManyToManyField(Profile, related_name="groups")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
