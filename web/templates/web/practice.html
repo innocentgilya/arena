@@ -1,0 +1,38 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ step.title }}{% endblock %}
+{% block wrapclass %} narrow{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'web:topic' step.topic_id %}"><i class="ph ph-arrow-left"></i>{{ step.topic.name }}</a>
+<div class="practice-top">
+  <strong>Level {{ step.order }}: {{ step.title }}</strong>
+  <div class="bar{% if progress.state == 'mastered' %} good{% endif %}"><i style="width:{{ progress_pct }}%"></i></div>
+  {% if result %}<span class="chip xp"><i class="ph-fill ph-lightning"></i>+{{ result.xp_gained }} XP</span>{% endif %}
+</div>
+
+{% if result.mastered_now %}
+<div class="celebrate"><i class="ph-fill ph-trophy"></i><h2 style="margin-top:6px">Level mastered!</h2><p class="muted">You unlocked the next level.</p>
+  <div class="row" style="justify-content:center;margin-top:14px"><a class="btn ghost" href="{% url 'web:practice' step.id %}">Keep practising</a><a class="btn" href="{% url 'web:topic' step.topic_id %}">Next level <i class="ph-bold ph-arrow-right"></i></a></div></div>
+{% endif %}
+
+{% if question %}
+<form class="card pad practice-form" method="post" action="{% url 'web:practice' step.id %}">{% csrf_token %}
+  <input type="hidden" name="question" value="{{ question.id }}">
+  <input type="hidden" name="started" value="{{ started }}">
+  <p class="small muted" style="margin-bottom:12px">{% if progress.state == 'mastered' %}<span style="color:var(--good);font-weight:800">Mastered</span> · practising to stay sharp{% else %}Mastery: {{ progress.answered }}/{{ progress.required }} answered · {{ progress.accuracy }}% right · need {{ progress.target_accuracy }}%{% endif %}</p>
+  {% include 'web/partials/question.html' with q=question reveal=result sel=selected typed=typed %}
+  {% if not result and question.hint %}<details class="hint"><summary><i class="ph ph-lightbulb"></i>Show a hint</summary><p>{{ question.hint }}</p></details>{% endif %}
+
+  {% if result %}
+  <div class="feedback {% if result.correct %}good{% else %}bad{% endif %}" data-result="{% if result.correct %}correct{% else %}wrong{% endif %}" data-xp="{{ result.xp_gained }}">
+    <i class="ph-fill {% if result.correct %}ph-check-circle{% else %}ph-x-circle{% endif %}" style="font-size:34px"></i>
+    <div class="grow"><div class="big">{% if result.correct %}{{ praise }}{% else %}Not quite{% endif %}</div><div class="small muted">+{{ result.xp_gained }} XP{% if not result.correct %} for trying · read the working above{% endif %}</div></div>
+    <a class="btn {% if result.correct %}good{% else %}bad{% endif %}" href="{% url 'web:practice' step.id %}" autofocus>Continue <i class="ph-bold ph-arrow-right"></i></a>
+  </div>
+  {% else %}
+  <div class="feedback"><span class="small muted grow">Tip: press 1–4 to choose, Enter to check.</span><button class="btn" type="submit">Check</button></div>
+  {% endif %}
+</form>
+{% else %}
+<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph ph-hourglass"></i></span><h2>Questions on the way</h2><p class="muted">Questions for this level are still being reviewed. Check back soon.</p></div>
+{% endif %}
+{% endblock %}

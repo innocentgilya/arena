@@ -1,0 +1,21 @@
+{% extends 'web/base.html' %}
+{% block title %}Library{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow"><h1>Library</h1><p class="muted">{% if term %}Results for “{{ term }}”{% else %}Textbooks and past papers{% endif %}</p></div>
+  <div class="segmented">
+    <a href="{% url 'web:library' %}" class="{% if kind == 'books' %}on{% endif %}"><i class="ph ph-books"></i>Books</a>
+    <a href="{% url 'web:papers' %}" class="{% if kind == 'papers' %}on{% endif %}"><i class="ph ph-scroll"></i>Past papers</a>
+    <a href="{% url 'web:shelf' %}"><i class="ph ph-bookmark-simple"></i>My shelf</a>
+  </div>
+</div>
+<div class="pills" style="margin-bottom:20px">
+  <a class="pill{% if not grade %} on{% endif %}" href="?{% if term %}q={{ term|urlencode }}{% endif %}">All grades</a>
+  {% for value, label in grades %}<a class="pill{% if grade == value %} on{% endif %}" href="?grade={{ value|urlencode }}{% if term %}&q={{ term|urlencode }}{% endif %}">{{ label }}</a>{% endfor %}
+</div>
+{% if items %}
+<div class="covers">{% for item in items %}{% include 'web/partials/cover.html' %}{% endfor %}</div>
+{% else %}
+<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph ph-magnifying-glass"></i></span><h3>Nothing here yet</h3><p class="muted">Try another grade or search.</p></div>
+{% endif %}
+{% endblock %}

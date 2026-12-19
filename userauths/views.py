@@ -28,7 +28,7 @@ def register_view(request):
             )
             if user is not None:
                 login(request, user)
-                return redirect('payments:subscription_plans') # Redirect to subscription plan selection page
+                return redirect('web:plans') # Redirect to subscription plan selection page
     else:
         print('User cannot be registerd')
         form = UserRegistrationForm()

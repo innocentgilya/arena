@@ -1,0 +1,64 @@
+{% extends 'web/base.html' %}
+{% block title %}Compete{% endblock %}
+{% block content %}
+<div class="page-head"><div class="grow"><h1>Compete</h1><p class="muted">Weekly challenges, monthly exams and tournaments. Climb the ranks with every question.</p></div><a class="btn ghost" href="{% url 'web:trophies' %}"><i class="ph-bold ph-trophy"></i>My trophies</a></div>
+
+<div class="grid c2 compete-pair">
+  {% include 'web/partials/challenge_card.html' with challenge=weekly kind='weekly' %}
+  {% include 'web/partials/challenge_card.html' with challenge=monthly kind='monthly' %}
+</div>
+
+<div class="section-head"><h2 class="section-title">Tournaments</h2><a class="link" href="{% url 'web:tournaments' %}">All tournaments <i class="ph-bold ph-arrow-right"></i></a></div>
+{% if cups %}
+<div class="grid c3">{% for c in cups %}{% include 'web/partials/tournament_card.html' %}{% endfor %}</div>
+{% else %}
+<div class="card pad row"><span class="tile indigo"><i class="ph-fill ph-flag-banner"></i></span><div class="grow"><h3>No tournaments right now</h3><p class="muted small">Knockout tournaments run in rounds: the best in each round go through to the next. Watch this space.</p></div></div>
+{% endif %}
+
+<div class="grid c2 compete-grid" style="margin-top:28px">
+  <div class="card">
+    <div class="card-head" style="flex-wrap:wrap;gap:10px">
+      <h3 class="grow">Rankings</h3>
+      <div class="segmented"><a class="{% if which != 'monthly' %}on{% endif %}" href="?ranking=weekly">This week</a><a class="{% if which == 'monthly' %}on{% endif %}" href="?ranking=monthly">This month</a></div>
+    </div>
+    {% if ranked and ranked.top %}
+    <ol class="board">
+      {% for r in ranked.top %}
+      <li class="{% if r.is_me %}me{% endif %}">
+        <span class="rank r{{ r.rank }}">{% if r.rank <= 3 %}<i class="ph-fill ph-medal"></i>{% else %}{{ r.rank }}{% endif %}</span>
+        {% include 'web/partials/board_avatar.html' %}
+        <div class="grow"><strong>{{ r.name }}{% if r.is_me %} (you){% endif %}</strong><div class="small muted">{{ r.school }}{% if r.grade %} · {{ r.grade }}{% endif %}</div></div>
+        <span class="small muted">{{ r.time }}</span>
+        <strong class="score">{{ r.score }}/{{ r.total }}</strong>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="small muted board-note">Ranked by score, then by time taken.</p>
+    {% else %}<p class="muted pad">No one has finished {% if which == 'monthly' %}this month's exam{% else %}this week's challenge{% endif %} yet. Be the first on the board!</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head" style="flex-wrap:wrap;gap:10px">
+      <h3 class="grow">XP leaderboard</h3>
+      <div class="segmented">{% for key, label in periods %}<a class="{% if board.period == key %}on{% endif %}" href="?period={{ key }}&scope={{ board.scope }}&ranking={{ which }}">{{ label }}</a>{% endfor %}</div>
+    </div>
+    <div class="pills" style="padding:0 18px 10px">{% for key, label in scopes %}<a class="pill{% if board.scope == key %} on{% endif %}" href="?period={{ board.period }}&scope={{ key }}&ranking={{ which }}">{{ label }}</a>{% endfor %}</div>
+    {% if board.rows %}
+    <ol class="board">
+      {% for r in board.rows %}
+      <li class="{% if r.is_me %}me{% endif %}">
+        <span class="rank r{{ r.rank }}">{% if r.rank <= 3 %}<i class="ph-fill ph-medal"></i>{% else %}{{ r.rank }}{% endif %}</span>
+        {% include 'web/partials/board_avatar.html' %}
+        <div class="grow"><strong>{{ r.name }}{% if r.is_me %} (you){% endif %}</strong><div class="small muted">{{ r.school }}{% if r.grade %} · {{ r.grade }}{% endif %}</div></div>
+        {% if r.streak %}<span class="small flame-text"><i class="ph-fill ph-flame"></i>{{ r.streak }}</span>{% endif %}
+        <strong class="score">{{ r.xp }} XP</strong>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if board.me and not me_shown %}
+    <ol class="board"><li class="me sep"><span class="rank">{{ board.me.rank }}</span>{% include 'web/partials/board_avatar.html' with r=board.me %}<div class="grow"><strong>You</strong><div class="small muted">{{ board.me.school }}</div></div><strong class="score">{{ board.me.xp }} XP</strong></li></ol>
+    {% endif %}
+    {% else %}<p class="muted pad">No XP yet {% if board.period == 'week' %}this week{% endif %}{% if board.scope != 'all' %} in this group{% endif %}. Answer a question to get on the board!</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

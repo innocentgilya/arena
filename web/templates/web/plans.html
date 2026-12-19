@@ -1,0 +1,21 @@
+{% extends 'web/base.html' %}
+{% block title %}Plans{% endblock %}
+{% block content %}
+{% if not me %}<a class="back" href="{% url 'web:profiles' %}"><i class="ph ph-arrow-left"></i>Profiles</a>{% endif %}
+<div class="page-head"><div class="grow"><h1>Choose a plan</h1><p class="muted">{% if payment %}Your {{ payment.plan.name }} plan is active until {{ payment.valid_until|date:'j M Y' }}.{% else %}Unlock every book, past paper and learner profile.{% endif %}</p></div></div>
+<div class="grid c3">
+  {% for plan in plans %}
+  <form class="card pad stack" method="post">{% csrf_token %}
+    <input type="hidden" name="plan" value="{{ plan.id }}">
+    <div class="row"><span class="tile{% cycle '' ' sky' ' indigo' ' gold' %}"><i class="ph-fill ph-crown"></i></span><h2 class="grow">{{ plan.name }}</h2>{% if payment.plan_id == plan.id %}<span class="chip blue">Current</span>{% endif %}</div>
+    <div><span style="font-size:30px;font-weight:900;color:var(--ink)">KSh {{ plan.price|floatformat:0 }}</span><span class="muted"> / {{ plan.duration_days }} days</span></div>
+    <ul class="list small" style="margin:0 -18px">
+      <li><i class="ph-bold ph-check" style="color:var(--good)"></i>Up to {{ plan.max_profiles }} learner profile{{ plan.max_profiles|pluralize }}</li>
+      <li><i class="ph-bold ph-check" style="color:var(--good)"></i>All books and past papers</li>
+      {% if plan.description %}<li><i class="ph-bold ph-check" style="color:var(--good)"></i>{{ plan.description }}</li>{% endif %}
+    </ul>
+    <button class="btn block" type="submit">Pay with Paystack</button>
+  </form>
+  {% empty %}<div class="card pad">No plans available yet.</div>{% endfor %}
+</div>
+{% endblock %}

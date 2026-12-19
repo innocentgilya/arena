@@ -1,0 +1,22 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ topic.name }}{% endblock %}
+{% block wrapclass %} narrow{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'web:learn' %}"><i class="ph ph-arrow-left"></i>All topics</a>
+<div class="page-head">
+  <div class="grow"><h1>{{ topic.name }}</h1><p class="muted">{{ topic.curriculum.short_name }} · {{ topic.grade.name }}{% if topic.description %} · {{ topic.description }}{% endif %}</p></div>
+  <span class="chip blue">{{ mastered }}/{{ steps|length }} mastered</span>
+</div>
+<div class="bar good"><i style="width:{{ pct }}%"></i></div>
+<div class="path">
+  {% for s in steps %}
+    {% if not forloop.first %}<span class="connector"></span>{% endif %}
+    <a class="node {{ s.mastery.state }}" href="{% if s.mastery.state == 'locked' %}#{% else %}{% url 'web:practice' s.id %}{% endif %}"{% if s.mastery.state == 'locked' %} aria-disabled="true" title="Master the level before this one to unlock it"{% endif %}>
+      <div class="ring" style="--p:{{ s.pct }};--c:{% if s.mastery.state == 'mastered' %}var(--good){% else %}var(--blue-600){% endif %}"><span class="disc"><i class="ph-fill {% if s.mastery.state == 'mastered' %}ph-star{% elif s.mastery.state == 'locked' %}ph-lock-simple{% else %}ph-play{% endif %}"></i></span></div>
+      <span class="lvl">Level {{ s.order }}</span>
+      <h3>{{ s.title }}</h3>
+      <p class="small muted">{% if s.mastery.state == 'mastered' %}Mastered ✓{% elif s.mastery.state == 'locked' %}Locked{% elif not s.question_count %}Questions coming soon{% elif s.mastery.answered %}{{ s.mastery.answered }}/{{ s.mastery.required }} answered · {{ s.mastery.accuracy }}% right (need {{ s.mastery.target_accuracy }}%){% else %}{{ s.objective }}{% endif %}</p>
+    </a>
+  {% endfor %}
+</div>
+{% endblock %}

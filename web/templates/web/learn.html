@@ -1,0 +1,38 @@
+{% extends 'web/base.html' %}
+{% block title %}Learn{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow"><h1>Learn</h1><p class="muted">Pick a topic and climb its levels.</p></div>
+  <div class="segmented">{% for c in curricula %}<a href="?curriculum={{ c.code }}" class="{% if c == current %}on{% endif %}"><i class="ph {% if 'cbc' in c.code %}ph-puzzle-piece{% else %}ph-graduation-cap{% endif %}"></i>{{ c.short_name }}</a>{% endfor %}</div>
+</div>
+{% if current %}
+<div class="pills" style="margin-bottom:8px">
+  <a class="pill{% if not grade %} on{% endif %}" href="?">All</a>
+  {% for g in current.grades.all %}<a class="pill{% if grade == g.code %} on{% endif %}" href="?grade={{ g.code }}">{{ g.name }}</a>{% endfor %}
+</div>
+{% if paths %}
+<h2 class="section-title">Learning paths</h2>
+<div class="grid c2">
+  {% for t in paths %}
+  <a class="card topic-card" href="{% url 'web:topic' t.id %}">
+    <div class="ring" style="--p:{{ t.pct }};{% if t.pct == 100 %}--c:var(--good){% endif %}"><i class="ph-fill {% if t.pct == 100 %}ph-seal-check{% else %}ph-math-operations{% endif %}" style="font-size:24px;color:{% if t.pct == 100 %}var(--good){% else %}var(--blue-600){% endif %}"></i></div>
+    <div class="grow">
+      <h3>{{ t.name }}</h3>
+      <p class="small muted">{{ t.grade.name }} · {{ t.mastered_steps }} of {{ t.step_count }} levels mastered</p>
+      {% if t.description %}<p class="small" style="margin-top:4px">{{ t.description }}</p>{% endif %}
+    </div>
+    <i class="ph ph-caret-right muted"></i>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% if later %}
+<h2 class="section-title">More topics</h2>
+<div class="card"><ul class="list">
+  {% for t in later %}<li><span class="tile grey" style="width:36px;height:36px;font-size:17px"><i class="ph ph-lock-simple"></i></span><div class="grow"><strong>{{ t.name }}</strong><div class="small muted">{{ t.grade.name }}{% if t.strand %} · {{ t.strand }}{% endif %}</div></div><span class="small muted">{% if t.question_count %}{{ t.question_count }} questions{% else %}Coming soon{% endif %}</span></li>{% endfor %}
+</ul></div>
+{% endif %}
+{% else %}
+<div class="card pad">No syllabus loaded yet.</div>
+{% endif %}
+{% endblock %}

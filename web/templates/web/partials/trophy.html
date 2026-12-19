@@ -1,0 +1,10 @@
+<div class="trophy {{ t.tier }}{% if not t.earned %} locked{% endif %}{% if small %} small{% endif %}" style="--tier:{{ t.color }}" title="{{ t.description }}">
+  <div class="medal"><i class="ph-fill ph-{{ t.icon }}"></i>{% if not t.earned %}<span class="lock"><i class="ph-fill ph-lock-simple"></i></span>{% endif %}</div>
+  <strong>{{ t.name }}</strong>
+  {% if small %}<span class="small muted">{{ t.tier|capfirst }}</span>
+  {% else %}
+  <span class="small muted desc">{{ t.description }}</span>
+  {% if t.earned %}<span class="small earned"><i class="ph-fill ph-check-circle"></i>Earned {{ t.earned_at|date:'j M Y' }}</span>
+  {% elif t.target > 1 %}<div class="bar" style="width:100%"><i style="width:{{ t.pct }}%"></i></div><span class="small muted">{{ t.progress }} / {{ t.target }}</span>{% endif %}
+  {% endif %}
+</div>

@@ -1,0 +1,31 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ exam.title }}{% endblock %}
+{% block content %}
+<form class="exam-form" method="post" action="{% url 'web:exam_submit' exam.id %}" data-save-url="{% url 'web:exam_save' exam.id %}" {% if deadline_ms %}data-deadline="{{ deadline_ms }}"{% endif %}>{% csrf_token %}
+<div class="page-head">
+  <div class="grow"><h1>{{ exam.title }}</h1><p class="muted">{{ items|length }} questions</p></div>
+  {% if deadline_ms %}<span class="chip blue timer" style="height:38px;font-size:16px"><i class="ph-bold ph-timer"></i><span id="clock">--:--</span></span>{% endif %}
+  <button class="btn" type="submit">Submit</button>
+</div>
+<div class="exam-layout">
+  <aside class="card pad">
+    <h3 style="margin-bottom:10px">Questions</h3>
+    <div class="navgrid">{% for it in items %}<button type="button">{{ it.order }}</button>{% endfor %}</div>
+    <p class="small muted" style="margin-top:12px">Answers save automatically.</p>
+  </aside>
+  <div class="card pad">
+    {% for it in items %}
+    <section class="exam-q{% if forloop.first %} show{% endif %}" data-order="{{ it.order }}">
+      {% include 'web/partials/question.html' with q=it.question sel=it.selected_index typed=it.answer_text cname=it.cname aname=it.aname label=it.label %}
+    </section>
+    {% endfor %}
+    <div class="row" style="margin-top:22px">
+      <button class="btn ghost" type="button" id="prev"><i class="ph-bold ph-caret-left"></i>Previous</button>
+      <span class="grow"></span>
+      <button class="btn" type="button" id="next">Next<i class="ph-bold ph-caret-right"></i></button>
+      <button class="btn good" type="submit" id="finish" style="display:none">Finish</button>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}

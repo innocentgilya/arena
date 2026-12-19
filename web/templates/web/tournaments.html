@@ -1,0 +1,12 @@
+{% extends 'web/base.html' %}
+{% block title %}Tournaments{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'web:compete' %}"><i class="ph ph-arrow-left"></i>Compete</a>
+<div class="page-head"><div class="grow"><h1>Tournaments</h1><p class="muted">Knockout competitions in rounds. Join before the first round closes, sit each round once, and the best go through to the next.</p></div></div>
+{% if live %}<h2 class="section-title">Live now</h2><div class="grid c3">{% for c in live %}{% include 'web/partials/tournament_card.html' %}{% endfor %}</div>{% endif %}
+{% if upcoming %}<h2 class="section-title">Coming up</h2><div class="grid c3">{% for c in upcoming %}{% include 'web/partials/tournament_card.html' %}{% endfor %}</div>{% endif %}
+{% if finished %}<h2 class="section-title">Finished</h2><div class="grid c3">{% for c in finished %}{% include 'web/partials/tournament_card.html' %}{% endfor %}</div>{% endif %}
+{% if not live and not upcoming and not finished %}
+<div class="card pad" style="text-align:center"><span class="tile lg indigo" style="margin:0 auto 10px"><i class="ph-fill ph-flag-banner"></i></span><h3>No tournaments yet</h3><p class="muted">When a tournament is announced, it will appear here.</p></div>
+{% endif %}
+{% endblock %}

@@ -100,7 +100,7 @@ section {
     margin-top: 60px;
 }
 #home {
-    background: linear-gradient(to right, rgba(118, 50, 11, 0.7), rgba(168, 50, 11, 0.6)), url(library.JPG);
+    background: linear-gradient(to right, rgba(118, 50, 11, 0.7), rgba(168, 50, 11, 0.6));  /* the old library.JPG image no longer exists */
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -351,7 +351,7 @@ p {
 
 .image-container {
     flex: 1;
-    background: url('thisone.jpeg') no-repeat center center/cover;
+    background: center center/cover;  /* the old thisone.jpeg image no longer exists */
     position: relative;
     display: flex;
     justify-content: center;
@@ -490,7 +490,7 @@ section#create-account {
     align-items: center;
     height: 850px;
     padding: 20px;
-    background: linear-gradient(to right, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.5)), url('study.JPG') no-repeat center center/cover;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.5)), url('images/study.jpg') no-repeat center center/cover;
 }
 
 h2 {

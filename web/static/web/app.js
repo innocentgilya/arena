@@ -1,0 +1,384 @@
+// StudyArena web app: small enhancements. Every page also works without JavaScript.
+(function () {
+  'use strict';
+
+  // Maths: render $...$ with KaTeX.
+  function renderMath(root) {
+    if (window.renderMathInElement) {
+      window.renderMathInElement(root || document.body, {
+        delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+        throwOnError: false,
+        ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'input'],
+      });
+    }
+  }
+  window.addEventListener('load', function () { renderMath(); });
+
+  // Subtle motion: cards and sections fade up as they scroll into view.
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce && 'IntersectionObserver' in window) {
+    var targets = document.querySelectorAll(
+      '.reveal, .land-section > h2, .land-section > p.sub, .about-col, .feature-col, .gallery figure, .plan-card,' +
+      ' .page .card, .page .trophy, .page .topic-card, .page .section-title, .site-footer .inner > div');
+    var seen = new Map();
+    targets.forEach(function (el) {
+      if (el.closest('.celebrate-layer')) return;
+      el.classList.add('reveal');
+      // a small stagger between siblings
+      var n = seen.get(el.parentNode) || 0;
+      seen.set(el.parentNode, n + 1);
+      el.style.setProperty('--delay', Math.min(n, 6) * 0.06 + 's');
+    });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        el.classList.add('in');
+        io.unobserve(el);
+        // hand the element back to its normal hover/press styles once it has arrived
+        setTimeout(function () { el.classList.remove('reveal', 'in'); el.style.removeProperty('--delay'); }, 1100);
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+    document.documentElement.classList.add('motion');
+  }
+
+  // Account menu in the top bar.
+  document.addEventListener('click', function (e) {
+    var menu = document.querySelector('.menu');
+    if (!menu) return;
+    if (e.target.closest('.menu > button')) menu.classList.toggle('open');
+    else if (!e.target.closest('.menu-panel')) menu.classList.remove('open');
+  });
+
+  // Flash messages fade away.
+  document.querySelectorAll('.flash div').forEach(function (el) {
+    setTimeout(function () { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; }, 4500);
+    setTimeout(function () { el.remove(); }, 5000);
+  });
+
+  // ---------------------------------------------------------- sounds
+  var script = document.querySelector('script[data-sounds]');
+  var soundBase = script ? script.dataset.sounds : '/static/web/sounds/';
+  var soundOn = function () { return localStorage.getItem('sa-sound') !== 'off'; };
+  // Sounds go through Web Audio once the visitor has tapped or pressed a key on
+  // this page, so they play at once (Safari blocks sounds that start without a tap).
+  // A sound that cannot play at its moment is skipped, never saved for later.
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ctx = null;
+  var buffers = {};
+  function unlock() {
+    if (!AC) return;
+    try {
+      if (!ctx) ctx = new AC();
+      if (ctx.state === 'suspended') ctx.resume();
+    } catch (e) { ctx = null; }
+  }
+  function load(name) {
+    if (!ctx) return Promise.reject(new Error('no audio'));
+    if (!buffers[name]) {
+      buffers[name] = fetch(soundBase + name + '.wav')
+        .then(function (r) { return r.arrayBuffer(); })
+        .then(function (b) { return new Promise(function (ok, fail) { ctx.decodeAudioData(b, ok, fail); }); });
+      buffers[name].catch(function () { delete buffers[name]; });
+    }
+    return buffers[name];
+  }
+  function play(name) {
+    if (!soundOn()) return;
+    if (ctx && ctx.state === 'running') {
+      var asked = performance.now();
+      load(name).then(function (buffer) {
+        if (performance.now() - asked > 1500) return; // too late to make sense
+        var src = ctx.createBufferSource();
+        var gain = ctx.createGain();
+        gain.gain.value = 0.7;
+        src.buffer = buffer;
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start();
+      }).catch(function () {});
+      return;
+    }
+    try {
+      var a = new Audio(soundBase + name + '.wav');
+      a.volume = 0.7;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { /* blocked: skip it */ });
+    } catch (e) { /* no sound support */ }
+  }
+  document.addEventListener('pointerdown', unlock, true);
+  document.addEventListener('keydown', unlock, true);
+  var toggle = document.getElementById('sound-toggle');
+  function paintToggle() {
+    if (!toggle) return;
+    var on = soundOn();
+    toggle.innerHTML = '<i class="ph ' + (on ? 'ph-speaker-high' : 'ph-speaker-slash') + '"></i>';
+    toggle.title = on ? 'Sounds on' : 'Sounds off';
+    toggle.setAttribute('aria-label', on ? 'Turn sounds off' : 'Turn sounds on');
+  }
+  if (toggle) {
+    paintToggle();
+    toggle.addEventListener('click', function () {
+      localStorage.setItem('sa-sound', soundOn() ? 'off' : 'on');
+      paintToggle();
+      play('correct');
+    });
+  }
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------------------------------------------------------- confetti
+  function confetti(amount) {
+    if (calm) return;
+    var canvas = document.createElement('canvas');
+    canvas.id = 'confetti';
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width = innerWidth, h = canvas.height = innerHeight;
+    var colours = ['#1769e8', '#3b82f6', '#93a5ff', '#ffd45c', '#ff9a4d', '#22c55e', '#ffffff', '#0ea5e9'];
+    var bits = [];
+    for (var i = 0; i < (amount || 160); i++) {
+      var fromLeft = i % 2 === 0;
+      bits.push({
+        x: fromLeft ? -10 : w + 10, y: h * (0.55 + Math.random() * 0.3),
+        vx: (fromLeft ? 1 : -1) * (6 + Math.random() * 9), vy: -(10 + Math.random() * 12),
+        r: 4 + Math.random() * 5, spin: Math.random() * 6, vs: (Math.random() - .5) * .3,
+        c: colours[i % colours.length], shape: i % 3,
+      });
+    }
+    var start = performance.now();
+    (function frame(now) {
+      var t = now - start;
+      ctx.clearRect(0, 0, w, h);
+      bits.forEach(function (b) {
+        b.vy += 0.32; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.spin += b.vs;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.spin); ctx.fillStyle = b.c;
+        ctx.globalAlpha = Math.max(0, 1 - t / 3200);
+        if (b.shape === 0) ctx.fillRect(-b.r, -b.r / 2, b.r * 2, b.r);
+        else if (b.shape === 1) { ctx.beginPath(); ctx.arc(0, 0, b.r / 1.6, 0, 6.3); ctx.fill(); }
+        else { ctx.beginPath(); ctx.moveTo(0, -b.r); ctx.lineTo(b.r, b.r); ctx.lineTo(-b.r, b.r); ctx.fill(); }
+        ctx.restore();
+      });
+      if (t < 3200) requestAnimationFrame(frame); else canvas.remove();
+    })(start);
+  }
+
+  // ---------------------------------------------------------- celebration cards
+  var SOUND = { trophy: 'trophy', mastery: 'levelup', level: 'levelup', goal: 'celebrate', streak: 'celebrate', exam: 'celebrate' };
+  function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  function celebrate(items) {
+    if (!items || !items.length) return;
+    var i = 0;
+    var layer = document.createElement('div');
+    layer.className = 'celebrate-layer';
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-modal', 'true');
+    document.body.appendChild(layer);
+    function show() {
+      var c = items[i];
+      var tierColour = c.color || (c.kind === 'level' ? '#e0a100' : c.kind === 'streak' ? '#f97316' : c.kind === 'goal' ? '#16a34a' : '#1769e8');
+      layer.innerHTML =
+        '<div class="celebrate-card">' +
+        '<div class="burst ' + esc(c.tier || '') + '" style="--tier:' + esc(tierColour) + '"><span class="medal"><i class="ph-fill ph-' + esc(c.icon || 'star') + '"></i></span></div>' +
+        '<h2>' + esc(c.title) + '</h2><p>' + esc(c.message) + '</p>' +
+        '<button type="button" class="btn white lg">' + (i < items.length - 1 ? 'Next' : 'Awesome!') + '</button>' +
+        (items.length > 1 ? '<div class="count">' + (i + 1) + ' of ' + items.length + '</div>' : '') +
+        '</div>';
+      play(SOUND[c.kind] || 'celebrate');
+      confetti(c.kind === 'trophy' ? 220 : 140);
+      var btn = layer.querySelector('button');
+      btn.focus();
+      btn.addEventListener('click', next);
+    }
+    function next() {
+      i += 1;
+      if (i < items.length) show();
+      else { layer.remove(); document.removeEventListener('keydown', onKey); }
+    }
+    function onKey(e) { if (e.key === 'Escape') { i = items.length; next(); } }
+    document.addEventListener('keydown', onKey);
+    layer.addEventListener('click', function (e) { if (e.target === layer) next(); });
+    show();
+  }
+  window.StudyArena = { play: play, confetti: confetti, celebrate: celebrate };
+
+  // Practice feedback: a sound, a floating "+XP" and a pulse on the XP chip.
+  function readCelebrations(doc) {
+    try { return JSON.parse((doc.getElementById('celebrate-data') || {}).textContent || '[]') || []; } catch (e) { return []; }
+  }
+  function afterAnswer(queued) {
+    var feedback = document.querySelector('.feedback[data-result]');
+    if (feedback) {
+      play(feedback.dataset.result);
+      var chip = document.querySelector('.topbar .chip.xp');
+      if (chip && feedback.dataset.xp && !calm) {
+        var r = chip.getBoundingClientRect();
+        var f = document.createElement('div');
+        f.className = 'xp-float';
+        f.textContent = '+' + feedback.dataset.xp + ' XP';
+        f.style.left = (r.left + r.width / 2) + 'px';
+        f.style.top = (r.bottom + 6) + 'px';
+        document.body.appendChild(f);
+        chip.classList.remove('pulse');
+        void chip.offsetWidth;
+        chip.classList.add('pulse');
+        setTimeout(function () { f.remove(); }, 1200);
+      }
+    }
+    if (queued.length) setTimeout(function () { celebrate(queued); }, feedback ? 650 : 250);
+  }
+  afterAnswer(readCelebrations(document));
+
+  // Countdowns, e.g. "closes in 2d 5h".
+  document.querySelectorAll('[data-countdown]').forEach(function (el) {
+    var end = new Date(el.dataset.countdown).getTime();
+    var out = el.querySelector('span') || el;
+    function tick() {
+      var s = Math.max(0, Math.floor((end - Date.now()) / 1000));
+      var d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60);
+      out.textContent = s <= 0 ? 'Closed' : 'Closes in ' + (d ? d + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm');
+    }
+    tick();
+    setInterval(tick, 30000);
+  });
+
+  // Practice: enable "Check" once something is chosen or typed.
+  function wirePractice() {
+    var form = document.querySelector('form.practice-form');
+    var check = form && form.querySelector('button[type=submit]');
+    if (!check) return;
+    var update = function () {
+      var picked = form.querySelector('input[name=choice]:checked');
+      var typed = form.querySelector('input[name=answer]');
+      check.disabled = !(picked || (typed && typed.value.trim()));
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    update();
+  }
+  wirePractice();
+  // Keyboard: 1-4 / A-D choose an option.
+  document.addEventListener('keydown', function (e) {
+    var form = document.querySelector('form.practice-form');
+    if (!form || !form.querySelector('button[type=submit]')) return;
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'radio') return;
+    var idx = '1234'.indexOf(e.key);
+    if (idx < 0) idx = 'abcd'.indexOf((e.key || '').toLowerCase());
+    var radios = form.querySelectorAll('input[name=choice]');
+    if (idx >= 0 && radios[idx]) {
+      radios[idx].checked = true;
+      radios[idx].dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  // Check an answer without leaving the page, so its sound plays straight away.
+  // If anything goes wrong, the form is simply posted the normal way.
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.matches || !form.matches('form.practice-form') || !window.fetch || !window.DOMParser) return;
+    e.preventDefault();
+    unlock();
+    load('correct').catch(function () {});
+    load('wrong').catch(function () {});
+    var button = form.querySelector('button[type=submit]');
+    if (button) button.disabled = true;
+    fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+      .then(function (r) {
+        if (r.redirected) { window.location.href = r.url; throw 'moved'; }
+        if (!r.ok) throw 'failed';
+        return r.text();
+      })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var fresh = doc.querySelector('main.page .wrap');
+        var wrap = document.querySelector('main.page .wrap');
+        if (!fresh || !wrap) throw 'unexpected';
+        wrap.innerHTML = fresh.innerHTML;
+        ['.topbar .chip.xp', '.topbar .chip.flame'].forEach(function (sel) {
+          var mine = document.querySelector(sel), theirs = doc.querySelector(sel);
+          if (mine && theirs) { mine.className = theirs.className; mine.innerHTML = theirs.innerHTML; }
+        });
+        renderMath(wrap);
+        wirePractice();
+        var go = wrap.querySelector('[autofocus]');
+        if (go) go.focus({ preventScroll: true });
+        afterAnswer(readCelebrations(doc));
+      })
+      .catch(function (why) { if (why !== 'moved') form.submit(); });
+  });
+
+  // Exams: one question at a time, navigator, autosave, countdown.
+  var exam = document.querySelector('form.exam-form');
+  if (exam) {
+    var qs = Array.prototype.slice.call(exam.querySelectorAll('.exam-q'));
+    var navs = Array.prototype.slice.call(document.querySelectorAll('.navgrid button'));
+    var prev = document.getElementById('prev');
+    var next = document.getElementById('next');
+    var finish = document.getElementById('finish');
+    var current = 0;
+    var csrf = exam.querySelector('input[name=csrfmiddlewaretoken]').value;
+    var saveUrl = exam.dataset.saveUrl;
+
+    var answered = function (q) {
+      var r = q.querySelector('input[type=radio]:checked');
+      var t = q.querySelector('input[type=text]');
+      return !!(r || (t && t.value.trim()));
+    };
+    var show = function (i) {
+      current = Math.max(0, Math.min(qs.length - 1, i));
+      qs.forEach(function (q, k) { q.classList.toggle('show', k === current); });
+      navs.forEach(function (b, k) {
+        b.classList.toggle('here', k === current);
+        b.classList.toggle('done', answered(qs[k]));
+      });
+      prev.disabled = current === 0;
+      next.style.display = current === qs.length - 1 ? 'none' : '';
+      finish.style.display = current === qs.length - 1 ? '' : 'none';
+    };
+    var save = function (q) {
+      var r = q.querySelector('input[type=radio]:checked');
+      var t = q.querySelector('input[type=text]');
+      fetch(saveUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ order: Number(q.dataset.order), selected_index: r ? Number(r.value) : null, answer: t ? t.value : '' }),
+        credentials: 'same-origin',
+      }).catch(function () { /* the form posts every answer again on submit */ });
+    };
+    var timers = {};
+    exam.addEventListener('change', function (e) {
+      var q = e.target.closest('.exam-q');
+      if (q) { save(q); show(current); }
+    });
+    exam.addEventListener('input', function (e) {
+      var q = e.target.closest('.exam-q');
+      if (!q || e.target.type !== 'text') return;
+      clearTimeout(timers[q.dataset.order]);
+      timers[q.dataset.order] = setTimeout(function () { save(q); show(current); }, 600);
+    });
+    navs.forEach(function (b, k) { b.addEventListener('click', function () { show(k); }); });
+    prev.addEventListener('click', function () { show(current - 1); });
+    next.addEventListener('click', function () { show(current + 1); });
+    exam.addEventListener('submit', function (e) {
+      if (exam.dataset.auto) return;
+      var blank = qs.filter(function (q) { return !answered(q); }).length;
+      var msg = blank ? blank + ' question' + (blank === 1 ? ' is' : 's are') + ' still blank. Blank answers score zero. Submit anyway?'
+                      : 'Submit your exam?';
+      if (!window.confirm(msg)) e.preventDefault();
+    });
+    show(0);
+
+    var deadline = Number(exam.dataset.deadline || 0);
+    var clock = document.getElementById('clock');
+    if (deadline && clock) {
+      var tick = function () {
+        var left = Math.max(0, deadline - Date.now());
+        var m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+        clock.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+        clock.parentElement.classList.toggle('low', left < 120000);
+        if (left <= 0) { exam.dataset.auto = '1'; exam.submit(); return; }
+        setTimeout(tick, 500);
+      };
+      tick();
+    }
+  }
+})();

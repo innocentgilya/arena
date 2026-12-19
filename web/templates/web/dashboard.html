@@ -1,0 +1,63 @@
+{% extends 'web/base.html' %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow">
+    <h1>Habari, {{ first_name }} 👋</h1>
+    <p class="muted">{% if stats.answered_today >= stats.daily_goal %}Daily goal smashed. Keep the fire going!{% elif not stats.active_today and stats.streak %}Keep your {{ stats.streak }}-day streak alive today.{% elif stats.answered_today %}{{ remaining }} more to reach today's goal.{% else %}Ready for today's practice?{% endif %}</p>
+  </div>
+  <a class="btn" href="{% url 'web:learn' %}"><i class="ph-bold ph-play"></i>Practise now</a>
+</div>
+
+<a class="card hero pad row" href="{% if continue %}{% url 'web:practice' continue.step_id %}{% else %}{% url 'web:learn' %}{% endif %}" style="margin-bottom:16px">
+  <div class="grow">
+    <div class="small" style="opacity:.8;font-weight:800;letter-spacing:1px">{% if continue %}CONTINUE{% else %}START LEARNING{% endif %}</div>
+    <h2 style="margin:4px 0 2px">{% if continue %}{{ continue.topic }}{% else %}Pick a topic and climb its levels{% endif %}</h2>
+    {% if continue %}<div style="opacity:.85">Level {{ continue.step_order }}: {{ continue.step }}</div>{% endif %}
+  </div>
+  <span class="btn white"><i class="ph-fill ph-play"></i>Go</span>
+</a>
+
+<div class="grid c3">
+  <div class="card pad">
+    <div class="row">
+      <div class="ring" style="--p:{{ goal_pct }};{% if goal_pct >= 100 %}--c:var(--good){% endif %}">{% if goal_pct >= 100 %}<i class="ph-fill ph-check-circle" style="color:var(--good);font-size:28px"></i>{% else %}{{ stats.answered_today }}/{{ stats.daily_goal }}{% endif %}</div>
+      <div class="grow"><h3>Daily goal</h3><p class="muted small">{{ stats.daily_goal }} questions a day</p></div>
+    </div>
+    <form class="goal-form" method="post" action="{% url 'web:set_goal' %}">{% csrf_token %}
+      {% for n, label in goals %}<button class="pill{% if n == stats.daily_goal %} on{% endif %}" name="daily_goal" value="{{ n }}" title="{{ label }}">{{ n }}</button>{% endfor %}
+    </form>
+  </div>
+  <div class="card pad">
+    <div class="row">
+      <span class="tile lg {% if stats.active_today %}flame{% else %}grey{% endif %}"><i class="ph-fill ph-flame"></i></span>
+      <div class="grow"><h3>{{ stats.streak }}-day streak</h3><p class="muted small">Best: {{ stats.longest_streak }} days</p>
+        <p class="small" style="margin-top:4px"><i class="ph-fill ph-snowflake" style="color:var(--sky)"></i> {{ stats.streak_freezes }} streak freeze{{ stats.streak_freezes|pluralize }}</p></div>
+    </div>
+  </div>
+  <div class="card pad">
+    <div class="row"><span class="tile gold"><i class="ph-fill ph-crown"></i></span><h3 class="grow">Level {{ stats.level }}</h3><span class="chip xp"><i class="ph-fill ph-lightning"></i>{{ stats.xp }} XP</span></div>
+    <div class="bar gold" style="margin-top:16px"><i style="width:{{ level_pct }}%"></i></div>
+    <p class="muted small" style="margin-top:6px">{{ xp_to_next }} XP to level {{ stats.level|add:1 }}</p>
+  </div>
+</div>
+
+<div class="grid c2" style="margin-top:16px;grid-template-columns:2fr 1fr">
+  <div class="card pad">
+    <h3>This week</h3>
+    <div class="week">
+      {% for d in week %}<div class="day"><span class="n">{% if d.answered %}{{ d.answered }}{% endif %}</span><span class="col{% if d.met %} met{% elif d.answered %} some{% endif %}" style="height:{{ d.height }}px"></span><span class="d">{{ d.label }}</span></div>{% endfor %}
+    </div>
+  </div>
+  {% include 'web/partials/challenge_card.html' with compact=1 %}
+</div>
+
+<div class="section-head"><h2 class="section-title">Trophies</h2><a class="link" href="{% url 'web:trophies' %}">See all <i class="ph-bold ph-arrow-right"></i></a></div>
+{% if trophies %}
+<div class="trophy-strip">
+  {% for t in trophies %}{% include 'web/partials/trophy.html' with t=t small=1 %}{% endfor %}
+</div>
+{% else %}
+<a class="card pad row" href="{% url 'web:trophies' %}"><span class="tile gold"><i class="ph-fill ph-trophy"></i></span><div class="grow"><h3>Win your first trophy</h3><p class="muted small">Answer a question, keep a streak or finish an exam to start your collection.</p></div><i class="ph-bold ph-caret-right muted"></i></a>
+{% endif %}
+{% endblock %}

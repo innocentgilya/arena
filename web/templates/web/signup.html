@@ -1,0 +1,16 @@
+{% extends 'web/auth_base.html' %}
+{% block title %}Create an account{% endblock %}
+{% block content %}
+<div class="card">
+  <a class="logo" href="{% url 'web:landing' %}"><span class="brand-name">StudyArena</span></a>
+  <h2 style="text-align:center">Create your account</h2>
+  <p class="muted" style="text-align:center;margin:4px 0 20px">One account, a profile for each learner.</p>
+  <form method="post">{% csrf_token %}
+    {% include 'web/partials/field.html' with f=form.username %}
+    {% include 'web/partials/field.html' with f=form.email %}
+    {% include 'web/partials/field.html' with f=form.password %}
+    <button class="btn lg block" type="submit">Create account</button>
+  </form>
+  <p class="muted" style="text-align:center;margin-top:18px">Already have an account? <a href="{% url 'web:signin' %}"><strong>Sign in</strong></a></p>
+</div>
+{% endblock %}

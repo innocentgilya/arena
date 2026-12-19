@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include 'web/partials/head.html' %}
+<title>{% block title %}StudyArena{% endblock %} · StudyArena</title>
+</head>
+<body>
+{% include 'web/partials/messages.html' %}
+<main class="auth">{% block content %}{% endblock %}</main>
+</body>
+</html>

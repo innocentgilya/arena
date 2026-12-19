@@ -1,0 +1,22 @@
+{% extends 'web/auth_base.html' %}
+{% block title %}Who's learning?{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <a class="logo" href="{% url 'web:landing' %}"><span class="brand-name">StudyArena</span></a>
+  <h2 style="text-align:center;margin-bottom:20px">Who's learning today?</h2>
+  <div class="profile-pick">
+    {% for p in profiles %}
+      <form method="post" action="{% url 'web:use_profile' p.id %}">{% csrf_token %}
+        <button type="submit">{% include 'web/partials/avatar.html' with p=p lg=1 %}<span>{{ p.name }}</span><span class="small muted">{{ p.grade }}</span></button>
+      </form>
+    {% endfor %}
+    {% if not refusal %}
+      <a href="{% url 'web:profile_new' %}"><span class="avatar lg" style="background:var(--blue-50)"><i class="ph ph-plus"></i></span><span>Add profile</span></a>
+    {% endif %}
+  </div>
+  {% if refusal %}
+    <div class="explain" style="margin-top:20px"><i class="ph-fill ph-crown" style="color:var(--blue-600);font-size:22px"></i><div class="grow"><strong>{{ refusal }}</strong></div><a class="btn sm" href="{% url 'web:plans' %}">See plans</a></div>
+  {% endif %}
+  <p style="text-align:center;margin-top:20px"><a class="muted" href="{% url 'web:signout' %}"><i class="ph ph-sign-out"></i> Sign out</a></p>
+</div>
+{% endblock %}

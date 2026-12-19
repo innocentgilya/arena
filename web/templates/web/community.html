@@ -1,0 +1,27 @@
+{% extends 'web/base.html' %}
+{% block title %}Community{% endblock %}
+{% block content %}
+<div class="page-head"><div class="grow"><h1>Community</h1><p class="muted">Ask questions, help others, learn together.</p></div></div>
+<div class="grid c2" style="grid-template-columns:1.6fr 1fr;align-items:start">
+  <div>
+    <div class="pills" style="margin-bottom:14px">
+      <a class="pill{% if not subject %} on{% endif %}" href="?">All</a>
+      {% for s in subjects %}<a class="pill{% if subject|lower == s|lower %} on{% endif %}" href="?subject={{ s|urlencode }}">{{ s }}</a>{% endfor %}
+    </div>
+    <div class="card">
+      {% for q in questions %}
+      <a class="qa-item" href="{% url 'web:question' q.id %}">
+        <div class="row" style="margin-bottom:6px"><span class="tag">{{ q.subject }}</span><span class="small muted">{{ q.topic }}</span><span class="grow"></span><span class="small muted"><i class="ph ph-chat-circle"></i> {{ q.answer_count }}</span></div>
+        <div style="font-weight:700">{{ q.question_text|truncatechars:180 }}</div>
+        <div class="small muted" style="margin-top:6px">{{ q.inquirer.name }} · {{ q.created_at|timesince }} ago</div>
+      </a>
+      {% empty %}<p class="muted" style="padding:20px">No questions yet. Be the first to ask!</p>{% endfor %}
+    </div>
+  </div>
+  <form class="card pad" method="post" enctype="multipart/form-data" style="position:sticky;top:calc(var(--topbar) + 20px)">{% csrf_token %}
+    <h2 style="margin-bottom:12px">Ask a question</h2>
+    {% for f in form %}{% include 'web/partials/field.html' %}{% endfor %}
+    <button class="btn block" type="submit"><i class="ph-bold ph-paper-plane-tilt"></i>Post question</button>
+  </form>
+</div>
+{% endblock %}

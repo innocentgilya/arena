@@ -1,0 +1,11 @@
+{% extends 'web/auth_base.html' %}
+{% block title %}{% if editing %}Edit profile{% else %}New profile{% endif %}{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 style="margin-bottom:18px">{% if editing %}Edit {{ editing.name }}{% else %}New learner profile{% endif %}</h2>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% for f in form %}{% include 'web/partials/field.html' %}{% endfor %}
+    <div class="row"><a class="btn ghost" href="{% if editing %}{% url 'web:account' %}{% else %}{% url 'web:profiles' %}{% endif %}">Cancel</a><span class="grow"></span><button class="btn" type="submit">Save</button></div>
+  </form>
+</div>
+{% endblock %}

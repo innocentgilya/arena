@@ -1,0 +1,16 @@
+{# c: tournaments.summary #}
+<a class="card tcard" href="{% url 'web:tournament' c.id %}">
+  <div class="tcard-top">
+    <span class="tile"><i class="ph-fill ph-flag-banner"></i></span>
+    <span class="status s-{{ c.status }}">{% if c.status == 'live' %}<i class="dot"></i>Live{% elif c.status == 'upcoming' %}Starts {{ c.starts_at|date:'j M' }}{% else %}Finished{% endif %}</span>
+  </div>
+  <h3>{{ c.title }}</h3>
+  <p class="small muted">{{ c.curriculum }}{% if c.for_grade %} · {{ c.for_grade }}{% endif %} · {{ c.rounds }} round{{ c.rounds|pluralize }} · {{ c.entrants }} joined</p>
+  {% if c.prize %}<p class="tcard-prize"><i class="ph-fill ph-gift"></i>{{ c.prize }}</p>{% endif %}
+  <div class="tcard-foot">
+    {% if c.joined %}<span class="chip blue"><i class="ph-fill ph-check-circle"></i>{{ c.my_status }}</span>
+    {% elif c.can_join %}<span class="chip"><i class="ph-bold ph-user-plus"></i>Open to join</span>
+    {% else %}<span class="small muted">{{ c.join_reason }}</span>{% endif %}
+    {% if c.current_round and c.status != 'finished' %}<span class="small muted grow" style="text-align:right">{{ c.current_round.name }} {% if c.current_round.state == 'open' %}closes {{ c.current_round.closes_at|date:'j M' }}{% else %}opens {{ c.current_round.opens_at|date:'j M' }}{% endif %}</span>{% endif %}
+  </div>
+</a>

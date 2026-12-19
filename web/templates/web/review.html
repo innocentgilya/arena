@@ -1,0 +1,63 @@
+{% extends 'web/base.html' %}
+{% block title %}Review questions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow"><h1>Review questions</h1><p class="muted">Learners only see approved questions. Read each one, check the answer and working, then approve or reject it.</p></div>
+  <a class="btn ghost" href="{% url 'admin:learning_question_changelist' %}?status__exact={{ status }}"><i class="ph-bold ph-wrench"></i>Open in admin</a>
+</div>
+
+<div class="review-bar card pad">
+  <div class="segmented">{% for key, label, n in statuses %}<a class="{% if status == key %}on{% endif %}" href="?status={{ key }}{% if curriculum %}&curriculum={{ curriculum }}{% endif %}">{{ label }} <span class="count">{{ n }}</span></a>{% endfor %}</div>
+  <form method="get" class="row" style="flex-wrap:wrap">
+    <input type="hidden" name="status" value="{{ status }}">
+    <select class="input" name="curriculum" onchange="this.form.submit()"><option value="">All syllabuses</option>{% for c in curricula %}<option value="{{ c.code }}" {% if c.code == curriculum %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+    <select class="input" name="topic" onchange="this.form.submit()"><option value="">All topics</option>{% for t in topics %}<option value="{{ t.id }}" {% if t.id|stringformat:'s' == topic_id %}selected{% endif %}>{{ t.curriculum.short_name }} {{ t.grade.name }} · {{ t.name }} ({{ t.n }})</option>{% endfor %}</select>
+  </form>
+</div>
+
+{% if page.object_list %}
+<form method="post" action="{% url 'web:review_decide' %}" class="review-list">{% csrf_token %}
+  <input type="hidden" name="back" value="{{ query }}">
+  <div class="review-actions">
+    <label class="row small"><input type="checkbox" id="select-all"> Select all on this page</label>
+    <span class="grow"></span>
+    {% if status != 'approved' %}<button class="btn good sm" name="decision" value="approve"><i class="ph-bold ph-check"></i>Approve selected</button>{% endif %}
+    {% if status != 'rejected' %}<button class="btn ghost sm" name="decision" value="reject"><i class="ph-bold ph-x"></i>Reject selected</button>{% endif %}
+    {% if status != 'draft' %}<button class="btn ghost sm" name="decision" value="draft"><i class="ph-bold ph-arrow-counter-clockwise"></i>Back to review</button>{% endif %}
+  </div>
+  {% for q in page.object_list %}
+  <article class="card pad review-item">
+    <div class="row top">
+      <input type="checkbox" name="ids" value="{{ q.id }}" class="pick" aria-label="Select question {{ q.id }}">
+      <div class="grow">
+        <div class="small muted" style="margin-bottom:6px">{{ q.topic.curriculum.short_name }} · {{ q.topic.grade.name }} · {{ q.topic.name }}{% if q.step %} · Level {{ q.step.order }}{% endif %} · <span class="tag">{{ q.get_source_display }}</span></div>
+        {% include 'web/partials/question.html' with q=q reveal=1 sel=None %}
+        {% if q.hint %}<p class="small muted"><i class="ph ph-lightbulb"></i> Hint: {{ q.hint }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="review-buttons">
+      <a class="btn ghost sm" href="{% url 'admin:learning_question_change' q.id %}"><i class="ph-bold ph-pencil-simple"></i>Edit</a>
+      <span class="grow"></span>
+      {% if status != 'rejected' %}<button class="btn ghost sm" name="decision" value="reject" onclick="this.form.querySelectorAll('.pick').forEach(function(c){c.checked=false});this.closest('.review-item').querySelector('.pick').checked=true"><i class="ph-bold ph-x"></i>Reject</button>{% endif %}
+      {% if status != 'approved' %}<button class="btn good sm" name="decision" value="approve" onclick="this.form.querySelectorAll('.pick').forEach(function(c){c.checked=false});this.closest('.review-item').querySelector('.pick').checked=true"><i class="ph-bold ph-check"></i>Approve</button>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</form>
+{% if page.has_other_pages %}
+<div class="pager">
+  {% if page.has_previous %}<a class="btn ghost sm" href="?status={{ status }}&curriculum={{ curriculum }}&topic={{ topic_id }}&page={{ page.previous_page_number }}"><i class="ph-bold ph-arrow-left"></i>Previous</a>{% endif %}
+  <span class="muted small">Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} questions</span>
+  {% if page.has_next %}<a class="btn ghost sm" href="?status={{ status }}&curriculum={{ curriculum }}&topic={{ topic_id }}&page={{ page.next_page_number }}">Next<i class="ph-bold ph-arrow-right"></i></a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph-fill ph-check-circle"></i></span><h3>Nothing here</h3><p class="muted">{% if status == 'draft' %}No questions are waiting for review.{% else %}No {{ status }} questions match these filters.{% endif %}</p></div>
+{% endif %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var all = document.getElementById('select-all');
+  if (all) all.addEventListener('change', function () { document.querySelectorAll('.pick').forEach(function (c) { c.checked = all.checked; }); });
+});
+</script>
+{% endblock %}

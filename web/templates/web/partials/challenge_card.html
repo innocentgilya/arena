@@ -1,0 +1,36 @@
+{# challenge: payload from learning.challenges.payload (weekly or monthly); kind: used when there is none; compact: dashboard size #}
+{% if challenge %}
+<div class="card deep pad challenge-card{% if compact %} compact{% endif %}">
+  <div class="cc-head">
+    <span class="tile glass-tile"><i class="ph-fill {% if challenge.kind == 'monthly' %}ph-calendar-star{% else %}ph-lightning{% endif %}"></i></span>
+    <div class="grow"><div class="eyebrow">{{ challenge.kind_label|default:'Weekly challenge' }}{% if not compact %} · {{ challenge.curriculum }}{% endif %}</div><h3>{{ challenge.title }}</h3></div>
+    {% if challenge.open and not compact %}<span class="chip glass" data-countdown="{{ challenge.closes_at|date:'c' }}"><i class="ph-fill ph-clock"></i><span>…</span></span>{% endif %}
+  </div>
+  {% if challenge.open and compact %}<div class="cc-closes" data-countdown="{{ challenge.closes_at|date:'c' }}"><i class="ph-fill ph-clock"></i> <span>…</span></div>{% endif %}
+  <ul class="cc-facts">
+    <li><i class="ph-bold ph-list-numbers"></i>{{ challenge.question_count }} questions</li>
+    <li><i class="ph-bold ph-timer"></i>{{ challenge.time_limit_minutes }} min</li>
+    {% if not compact %}<li><i class="ph-bold ph-target"></i>One attempt</li>
+    <li><i class="ph-bold ph-lightning"></i>+{{ challenge.bonus_xp }} XP</li>{% endif %}
+    <li><i class="ph-bold ph-users-three"></i>{{ challenge.players }} player{{ challenge.players|pluralize }}</li>
+  </ul>
+  {% if challenge.attempt and challenge.attempt.submitted %}
+    <div class="cc-actions">
+      <div class="glass-panel stat"><strong>{{ challenge.attempt.score }}/{{ challenge.attempt.total }}</strong><span>Score</span></div>
+      <div class="glass-panel stat"><strong>#{{ challenge.my_rank }}</strong><span>Rank</span></div>
+      {% if not compact %}<div class="glass-panel stat"><strong>{{ challenge.attempt.time }}</strong><span>Time</span></div>{% endif %}
+      <span class="grow"></span>
+      <a class="btn glass sm" href="{% url 'web:exam' challenge.attempt.exam_id %}">Review</a>
+    </div>
+  {% elif challenge.attempt %}
+    <div class="cc-actions"><a class="btn white" href="{% url 'web:exam' challenge.attempt.exam_id %}"><i class="ph-fill ph-play"></i>Continue your attempt</a></div>
+  {% elif challenge.open %}
+    <form class="cc-actions" method="post" action="{% url 'web:challenge_start' challenge.id %}" onsubmit="return confirm('You get one attempt and the timer starts now. Ready?')">{% csrf_token %}
+      <button class="btn white"><i class="ph-fill ph-play"></i>{% if compact %}Start{% elif challenge.kind == 'monthly' %}Start the exam{% else %}Start the challenge{% endif %}</button>
+      {% if compact %}<a class="btn glass" href="{% url 'web:compete' %}"><i class="ph-bold ph-ranking"></i>Leaderboard</a>{% endif %}
+    </form>
+  {% else %}<p class="cc-note">{% if challenge.kind == 'monthly' %}This exam has closed. The next one opens on the 1st.{% else %}This challenge has closed. A new one opens on Monday.{% endif %}</p>{% endif %}
+</div>
+{% else %}
+<div class="card pad row"><span class="tile indigo"><i class="ph-fill {% if kind == 'monthly' %}ph-calendar-star{% else %}ph-lightning{% endif %}"></i></span><div class="grow"><h3>{% if kind == 'monthly' %}Monthly exam{% else %}Weekly challenge{% endif %}</h3><p class="muted small">It starts once questions are approved for your syllabus.</p></div></div>
+{% endif %}

@@ -1,0 +1,23 @@
+# Keep the server image small and free of secrets.
+.git
+.gitignore
+.venv
+venv
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+BookShelf/.env
+*.sqlite3
+media/
+staticfiles/
+studyarena_app/
+tools/
+.vscode
+.DS_Store
+Pipfile
+Pipfile.lock
+README.md
+DEPLOY.md
+Dockerfile
+.dockerignore

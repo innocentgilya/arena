@@ -1,0 +1,24 @@
+{% extends 'web/base.html' %}
+{% block title %}New exam{% endblock %}
+{% block wrapclass %} narrow{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'web:exams' %}"><i class="ph ph-arrow-left"></i>Exams</a>
+<h1 style="margin-bottom:18px">New custom exam</h1>
+{% if topics %}
+<form class="card pad" method="post">{% csrf_token %}
+  <h3>1. Topics</h3>
+  <div class="pills" style="margin:10px 0 22px">
+    {% for t in topics %}<label class="pill"><input type="checkbox" name="topics" value="{{ t.id }}" style="accent-color:var(--blue-600)"> {{ t.name }} <span class="muted small">· {{ t.grade.name }} · {{ t.question_count }}</span></label>{% endfor %}
+  </div>
+  <h3>2. Number of questions</h3>
+  <label class="field" style="max-width:200px;margin-top:10px"><input type="number" name="count" min="1" max="60" value="10"><div class="help">Up to 60. If the topics have fewer, you get them all.</div></label>
+  <h3 style="margin-top:8px">3. Timer</h3>
+  <div class="pills" style="margin:10px 0 24px">
+    {% for value, label in timers %}<label class="pill"><input type="radio" name="minutes" value="{{ value }}" {% if value == '20' %}checked{% endif %} style="accent-color:var(--blue-600)"> {{ label }}</label>{% endfor %}
+  </div>
+  <button class="btn lg" type="submit"><i class="ph-bold ph-play"></i>Start exam</button>
+</form>
+{% else %}
+<div class="card pad"><p class="muted">No approved questions in this syllabus yet. Check back soon.</p></div>
+{% endif %}
+{% endblock %}

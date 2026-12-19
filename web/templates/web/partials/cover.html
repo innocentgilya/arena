@@ -1,0 +1,15 @@
+<div class="card cover-card">
+  <a class="img" href="{% url 'web:reader' kind item.id %}">{% if item.book_cover %}<img src="{{ item.book_cover.url }}" alt="" loading="lazy">{% else %}<i class="ph-fill {% if kind == 'papers' %}ph-scroll{% else %}ph-book-open-text{% endif %}"></i>{% endif %}</a>
+  <div class="meta">
+    <h3>{{ item.title }}</h3>
+    <p class="small muted">{{ item.get_grade_display }} · {{ item.subject }}</p>
+    <div class="actions">
+      <a class="btn sm" href="{% url 'web:reader' kind item.id %}"><i class="ph ph-book-open"></i>Read</a>
+      {% if kind == 'books' %}
+      <form method="post" action="{% url 'web:toggle_shelf' item.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="icon-btn" style="width:32px;height:32px;font-size:16px" title="{% if item.id in saved %}Remove from shelf{% else %}Save to shelf{% endif %}"><i class="{% if item.id in saved %}ph-fill{% else %}ph{% endif %} ph-bookmark-simple" {% if item.id in saved %}style="color:var(--blue-600)"{% endif %}></i></button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>

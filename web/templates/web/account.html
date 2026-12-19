@@ -1,0 +1,29 @@
+{% extends 'web/base.html' %}
+{% block title %}Account{% endblock %}
+{% block wrapclass %} narrow{% endblock %}
+{% block content %}
+<h1 style="margin-bottom:18px">Account</h1>
+<div class="card pad row" style="margin-bottom:16px">
+  {% include 'web/partials/avatar.html' with p=me lg=1 %}
+  <div class="grow"><h2>{{ me.name }}</h2><p class="muted">{{ me.grade }}{% if me.school %} · {{ me.school }}{% endif %}</p><p class="small muted">{{ user.email }}</p></div>
+  <a class="btn ghost sm" href="{% url 'web:profile_edit' me.id %}"><i class="ph ph-pencil-simple"></i>Edit</a>
+</div>
+<div class="card pad" style="margin-bottom:16px">
+  <div class="row"><span class="tile"><i class="ph-fill ph-crown"></i></span>
+    <div class="grow">{% if payment %}<h3>{{ payment.plan.name }}</h3><p class="muted small">Active until {{ payment.valid_until|date:'j M Y' }} · up to {{ payment.plan.max_profiles }} profile{{ payment.plan.max_profiles|pluralize }}</p>{% else %}<h3>No active plan</h3><p class="muted small">Subscribe to read books and add profiles.</p>{% endif %}</div>
+    <a class="btn sm {% if payment %}ghost{% endif %}" href="{% url 'web:plans' %}">{% if payment %}Change plan{% else %}See plans{% endif %}</a></div>
+</div>
+<div class="card pad" style="margin-bottom:16px">
+  <h3>Daily goal</h3><p class="muted small">How many questions {{ me.name }} aims to answer each day.</p>
+  <form class="goal-form" method="post" action="{% url 'web:set_goal' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'web:account' %}">
+    {% for n, label in goals %}<button class="pill{% if n == stats.daily_goal %} on{% endif %}" name="daily_goal" value="{{ n }}">{{ n }} · {{ label }}</button>{% endfor %}
+  </form>
+</div>
+<div class="card">
+  <ul class="list">
+    <li><i class="ph ph-users-three" style="font-size:20px;color:var(--muted)"></i><span class="grow">Profiles ({{ profiles|length }})</span><a class="btn sm ghost" href="{% url 'web:profiles' %}">Switch</a></li>
+    <li><i class="ph ph-bookmark-simple" style="font-size:20px;color:var(--muted)"></i><span class="grow">My shelf</span><a class="btn sm ghost" href="{% url 'web:shelf' %}">Open</a></li>
+    <li><i class="ph ph-sign-out" style="font-size:20px;color:var(--muted)"></i><span class="grow">Sign out of this browser</span><a class="btn sm ghost" href="{% url 'web:signout' %}">Sign out</a></li>
+  </ul>
+</div>
+{% endblock %}

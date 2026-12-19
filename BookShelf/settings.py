@@ -11,47 +11,31 @@ https://docs.djangoproject.com/en/3.0/ref/settings/
 """
 from pathlib import Path
 import os
+from datetime import timedelta
+
 import dj_database_url
-from decouple import config  
+from decouple import AutoConfig, Csv
 from django.contrib.messages import constants as messages
-
-
-
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-#BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Settings come from environment variables. On your computer they are read from the
+# `.env` file in the project folder (ignored by git); on Google Cloud Run they come
+# from the service's environment and Secret Manager. See .env.example and DEPLOY.md.
+config = AutoConfig(search_path=BASE_DIR)
 
+DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
 
+SECRET_KEY = config('DJANGO_SECRET_KEY', default='')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY (in .env locally, Secret Manager in production).')
+    SECRET_KEY = 'insecure-local-development-key'
 
-
-
-SERVICE_ACCOUNT_FILE = os.path.join(BASE_DIR, 'BookShelf/credentials/vernal-segment-445921-k9-8c59294dc1a2.json')
-
-file_path = 'BookShelf/credentials/vernal-segment-445921-k9-8c59294dc1a2.json'
-if os.path.exists(file_path):
-    print("File exists!")
-else:
-    print("File not found.")
-
-
-
-
-
-
-
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = '8vr3**t15$#-60ycwbunyaf1(7+^#3wdw@=*11o=4vtf55$)6m'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = ['.vercel.app', '*']
-
+ALLOWED_HOSTS = config('DJANGO_ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
 
 # Application definition
 
@@ -80,11 +64,20 @@ INSTALLED_APPS = [
     'allauth.socialaccount.providers.microsoft',
     'allauth.socialaccount.providers.apple',
     'user_sessions',
-    "channels"
+    "channels",
+
+    # REST API used by the Flutter app (mobile, tablet and web)
+    'rest_framework',
+    'rest_framework_simplejwt',
+    'corsheaders',
+    'api',
+    'learning',
+    'web',
 
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware', 
@@ -112,6 +105,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'web.context.shell',
             ],
         },
     },
@@ -123,13 +117,14 @@ WSGI_APPLICATION = 'BookShelf.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.0/ref/settings/#databases
 
+# PostgreSQL, from DATABASE_URL, e.g. postgres://user:password@localhost:5432/studyarena
+# On Cloud Run with Cloud SQL the host is the instance socket (see DEPLOY.md).
+DATABASE_URL = config('DATABASE_URL', default='')
+if not DATABASE_URL:
+    raise ImproperlyConfigured('Set DATABASE_URL to your PostgreSQL database (see .env.example).')
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.path.join(BASE_DIR, 'db.sqlite3'),
-    }
+    'default': dj_database_url.parse(DATABASE_URL, conn_max_age=60, conn_health_checks=True),
 }
-#DATABASES['default'] = dj_database_url.config()
 
 
 # Password validation
@@ -156,7 +151,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Nairobi'  # days, streaks and weekly challenges follow Kenyan time
 
 USE_I18N = True
 
@@ -177,18 +172,33 @@ STATIC_ROOT = os.path.join(BASE_DIR,  'staticfiles',)
 
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static',)]
 
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
-
-#configuring the 'THE MEDIA POOL' and 'THE MEDIA URL' settings 
+# Uploaded files (book PDFs, covers, profile pictures, diagrams). Locally they stay in
+# media/. In production set GS_BUCKET_NAME: files go to a *private* Cloud Storage
+# bucket. PDFs are streamed through Django (which checks the subscription); images
+# get short-lived signed links, signed with the Cloud Run service account.
 MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-MEDIA_ROOT = (os.path.join(BASE_DIR, 'media'))
+GS_BUCKET_NAME = config('GS_BUCKET_NAME', default='')
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
+if GS_BUCKET_NAME:
+    STORAGES['default'] = {'BACKEND': 'storages.backends.gcloud.GoogleCloudStorage'}
+    GS_DEFAULT_ACL = None            # the bucket uses uniform access; nothing is public
+    GS_QUERYSTRING_AUTH = True       # signed links for images
+    GS_EXPIRATION = timedelta(hours=2)
+    GS_IAM_SIGN_BLOB = True          # sign with the service account, no key file needed
+    GS_SA_EMAIL = config('GS_SA_EMAIL', default='') or None
+    GS_FILE_OVERWRITE = False
 
 
 JAZZMIN_SETTINGS = {
     'site_header' : 'StudyArena',
     'site_brand' : 'Read, Study and expand your brain',
-    'site_logo' : 'StudyArena',  
+    'site_logo' : 'web/admin-logo.svg',  # a file in the static folders
+    'site_logo_classes': '',
 }
 
 
@@ -231,36 +241,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 
-# Platform.sh settings.
-from platformshconfig import Config
-
-config = Config()
-if config.is_valid_platform():
-    ALLOWED_HOSTS.append('.platformsh.site')
-    DEBUG = False
-
-    if config.appDir:
-        STATIC_ROOT = Path(config.appDir) / 'static'
-    if config.projectEntropy:
-        SECRET_KEY = config.projectEntropy
-
-    if not config.in_build():
-        db_settings = config.credentials('database')
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.postgresql',
-                'NAME': db_settings['path'],
-                'USER': db_settings['username'],
-                'PASSWORD': db_settings['password'],
-                'HOST': db_settings['host'],
-                'PORT': db_settings['port'],
-    },
-}
-
-#payment paystack
-PAYSTACK_SECRET_KEY = "sk_test_29459867c9bbaf75c7ab0588d6f142b79af343ad"
-PAYSTACK_PUBLIC_KEY = "pk_test_2ca34efb345487efdd9c8bee39b5b641e6c3eae0"
-PAYSTACK_BASE_URL = 'https://api.paystack.co'  # Paystack API base URL
+# Paystack. Test keys locally, live keys in Secret Manager in production.
+PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY', default='')
+PAYSTACK_PUBLIC_KEY = config('PAYSTACK_PUBLIC_KEY', default='')
+PAYSTACK_BASE_URL = 'https://api.paystack.co'
 
 
 #chennels for the chat function to happen 
@@ -289,4 +273,54 @@ MESSAGE_TAGS = {
     messages.SUCCESS: "success",
     messages.WARNING: "warning",
     messages.ERROR: "error",
+}
+
+
+# ---------------------------------------------------------------- REST API
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
+}
+
+# Opening a book or past paper PDF through the API needs an active, verified plan.
+API_REQUIRE_SUBSCRIPTION_FOR_PDFS = True
+
+# The Flutter web build is served from another origin during development.
+# In production list the web app's origin(s) in the CORS_ALLOWED_ORIGINS env var.
+CORS_URLS_REGEX = r'^/(api|media)/.*$'
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='', cast=Csv())
+
+
+# ---------------------------------------------------------------- production security
+# Cloud Run serves HTTPS and forwards requests to Django over HTTP.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = config('DJANGO_SSL_REDIRECT', default=True, cast=bool)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = config('DJANGO_HSTS_SECONDS', default=3600, cast=int)  # raise to 31536000 once stable
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_REFERRER_POLICY = 'same-origin'
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+
+SESSION_COOKIE_HTTPONLY = True
+X_FRAME_OPTIONS = 'DENY'  # the PDF view itself allows SAMEORIGIN so the web reader can frame it
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},  # Cloud Run collects stdout/stderr
+    'root': {'handlers': ['console'], 'level': config('DJANGO_LOG_LEVEL', default='INFO')},
+    'loggers': {'django.request': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False}},
 }

@@ -1,0 +1,105 @@
+from datetime import date, timedelta
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from django.test import override_settings
+from rest_framework.test import APITestCase
+
+from library.models import Book, UserBook
+from payments.models import Payment, SubscriptionPlan
+from userauths.models import Profile
+
+User = get_user_model()
+
+
+@override_settings(MEDIA_ROOT='/private/tmp/studyarena-api-test-media')
+class ApiFlowTests(APITestCase):
+    def setUp(self):
+        self.plan = SubscriptionPlan.objects.create(name='Oak', price=550, max_profiles=1, duration_days=30)
+        self.book = Book.objects.create(title='Algebra Basics', author='A. Writer', grade='3',
+                                        subject='Mathematics', published_date=date(2024, 1, 1))
+        self.book.pdf_file.save('algebra.pdf', ContentFile(b'%PDF-1.4 test'), save=True)
+
+    def register(self, email='kid@example.com'):
+        res = self.client.post('/api/auth/register/', {
+            'email': email, 'username': 'kid', 'password': 'S3cure-pass-99'}, format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + res.data['tokens']['access'])
+        return User.objects.get(email=email)
+
+    def subscribe(self, user):
+        return Payment.objects.create(user=user, plan=self.plan, amount=550, reference='R1',
+                                      verified=True, valid_until=date.today() + timedelta(days=5))
+
+    def test_register_login_and_me(self):
+        self.register()
+        self.client.credentials()
+        res = self.client.post('/api/auth/login/', {'email': 'kid@example.com', 'password': 'S3cure-pass-99'},
+                               format='json')
+        self.assertEqual(res.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + res.data['access'])
+        me = self.client.get('/api/auth/me/').data
+        self.assertEqual(me['email'], 'kid@example.com')
+        self.assertIsNone(me['subscription'])
+
+    def test_catalog_requires_login_and_filters(self):
+        self.assertEqual(self.client.get('/api/books/').status_code, 401)
+        self.register()
+        self.assertEqual(len(self.client.get('/api/books/?grade=3').data), 1)
+        self.assertEqual(len(self.client.get('/api/books/?grade=5').data), 0)
+        self.assertEqual(len(self.client.get('/api/books/?search=algeb').data), 1)
+
+    def test_pdf_needs_active_subscription(self):
+        user = self.register()
+        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pdf/').status_code, 403)
+        self.subscribe(user)
+        res = self.client.get(f'/api/books/{self.book.id}/pdf/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res['Content-Type'], 'application/pdf')
+
+    def test_non_pdf_upload_is_refused(self):
+        self.subscribe(self.register())
+        self.book.pdf_file.save('cover.png', ContentFile(b'\x89PNG fake'), save=True)
+        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pdf/').status_code, 404)
+
+    def test_unverified_or_expired_payment_does_not_count(self):
+        user = self.register()
+        Payment.objects.create(user=user, plan=self.plan, amount=550, reference='U', verified=False,
+                               valid_until=date.today() + timedelta(days=5))
+        Payment.objects.create(user=user, plan=self.plan, amount=550, reference='E', verified=True,
+                               valid_until=date.today() - timedelta(days=1))
+        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pdf/').status_code, 403)
+
+    def test_profile_limit_follows_plan(self):
+        user = self.register()
+        data = {'name': 'Amani', 'school': 'Hill', 'grade': 'Grade 3'}
+        self.assertEqual(self.client.post('/api/profiles/', data, format='json').status_code, 403)
+        self.subscribe(user)
+        self.assertEqual(self.client.post('/api/profiles/', data, format='json').status_code, 201)
+        self.assertEqual(self.client.post('/api/profiles/', data, format='json').status_code, 403)
+
+    def test_shelf_is_private_to_owner(self):
+        user = self.register()
+        profile = Profile.objects.create(user=user, name='Amani', school='Hill', grade='Grade 3')
+        res = self.client.post(f'/api/profiles/{profile.id}/shelf/', {'book': self.book.id}, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.client.patch(f'/api/profiles/{profile.id}/shelf/{self.book.id}/', {'current': True}, format='json')
+        self.assertTrue(UserBook.objects.get(profile=profile).current)
+
+        self.register('other@example.com')
+        self.assertEqual(self.client.get(f'/api/profiles/{profile.id}/shelf/').status_code, 404)
+
+    def test_payment_verify_activates_only_after_paystack_confirms(self):
+        user = self.register()
+        with mock.patch('api.views.paystack_initialize', return_value=('https://pay.example/x', None)):
+            res = self.client.post('/api/payments/initialize/', {'plan': self.plan.id}, format='json')
+        ref = res.data['reference']
+        with mock.patch('api.views.paystack_verify', return_value=False):
+            self.assertEqual(self.client.post('/api/payments/verify/', {'reference': ref}, format='json')
+                             .status_code, 402)
+        with mock.patch('api.views.paystack_verify', return_value=True):
+            res = self.client.post('/api/payments/verify/', {'reference': ref}, format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['subscription']['plan']['name'], 'Oak')
+        self.assertTrue(Payment.objects.get(reference=ref, user=user).verified)

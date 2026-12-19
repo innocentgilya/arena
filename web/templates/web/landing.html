@@ -1,0 +1,143 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include 'web/partials/head.html' %}
+<title>Welcome to StudyArena</title>
+<meta name="description" content="StudyArena: learning paths, daily streaks, exams, textbooks and past papers for Kenyan 8-4-4 and CBC students.">
+</head>
+<body class="landing">
+
+<section class="land-header">
+  <nav class="land-nav">
+    
+    <span class="brand-name">StudyArena</span>
+    <div class="links">
+      <a class="hide-sm" href="#about">About</a>
+      <a class="hide-sm" href="#devices">Apps</a>
+      <a class="hide-sm" href="#library">Library</a>
+      <a class="hide-sm" href="#plans">Subscription</a>
+      <a href="{% url 'web:signin' %}">Login</a>
+      <a class="btn" href="{% url 'web:signup' %}" style="color:#fff">Sign up</a>
+    </div>
+  </nav>
+  <div class="land-hero">
+    <div>
+      <p class="tagline">Kenyan 8-4-4 &amp; CBC</p>
+      <h1>Welcome to <span>StudyArena</span></h1>
+      <p class="lead">Your ultimate platform for learning and revision. Climb maths levels, keep your streak alive, sit timed exams and read every textbook and past paper in one place.</p>
+      <div class="row" style="flex-wrap:wrap"><a class="btn lg" href="{% url 'web:signup' %}">Get started <i class="ph-bold ph-arrow-right"></i></a><a class="btn lg glass" href="{% url 'web:signin' %}">I have an account</a></div>
+      <div class="land-stats">
+        <div class="glass-panel"><strong>8-4-4 + CBC</strong><span>Both syllabuses</span></div>
+        <div class="glass-panel"><strong>Levels</strong><span>Unlock as you master</span></div>
+        <div class="glass-panel"><strong>Past papers</strong><span>KCSE and more</span></div>
+      </div>
+    </div>
+    <div class="glass-panel mock">
+      <div class="row" style="margin-bottom:16px"><span class="chip glass"><i class="ph-fill ph-flame" style="color:#ff9a4d"></i>12-day streak</span><span class="chip glass"><i class="ph-fill ph-lightning" style="color:#ffd45c"></i>1,240 XP</span><span class="grow"></span><span class="chip glass">Form 2</span></div>
+      <div class="q-meta">Indices and Logarithms · Level 2</div>
+      <div class="q-stem" style="font-size:21px">Simplify $(2a^3)^2$.</div>
+      <div class="options">
+        <div class="option"><div class="box"><span class="letter">A</span>$2a^6$</div></div>
+        <div class="option right"><div class="box"><span class="letter"><i class="ph-bold ph-check"></i></span>$4a^6$</div></div>
+        <div class="option"><div class="box"><span class="letter">C</span>$4a^5$</div></div>
+      </div>
+      <p class="small" style="margin-top:14px;color:rgba(255,255,255,.7)"><i class="ph-fill ph-lightbulb" style="color:#ffd45c"></i> Square both the number and the power: $2^2 \times a^{3\times2} = 4a^6$.</p>
+    </div>
+  </div>
+</section>
+
+<div id="about" class="land-band">
+<section class="land-section">
+  <h2>Who are we?</h2>
+  <p class="sub">Welcome to StudyArena, a dynamic platform dedicated to empowering students through comprehensive educational support and career development opportunities. We are committed to revolutionising the way students learn and prepare for their future careers.</p>
+  <div class="grid c3">
+    <div class="card about-col"><span class="tile lg"><i class="ph-fill ph-target"></i></span><h3>Our mission</h3><p>To give students access to high-quality learning resources, including revision materials, past papers and interactive study groups, in a supportive environment where every student can thrive academically and personally.</p></div>
+    <div class="card about-col"><span class="tile lg indigo"><i class="ph-fill ph-eye"></i></span><h3>Our vision</h3><p>A future where every student has equal access to quality learning resources and career opportunities, empowered to reach their full potential and contribute positively to society.</p></div>
+    <div class="card about-col"><span class="tile lg sky"><i class="ph-fill ph-gift"></i></span><h3>What we offer</h3><p>Gamified maths practice, custom exams, revision materials, textbooks, past papers and books, all in one place, on the web, tablets and phones.</p></div>
+  </div>
+</section>
+</div>
+
+<div id="learn" class="land-band deep">
+<section class="land-section">
+  <h2>Learning that feels like a game</h2>
+  <p class="sub">Short sessions, instant feedback with the working shown, and progress you can see every day.</p>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="glass-panel feature-col"><span class="tile"><i class="ph-fill ph-path"></i></span><h3>Learning paths</h3><p>Each topic is split into levels. Master one to unlock the next.</p></div>
+    <div class="glass-panel feature-col"><span class="tile"><i class="ph-fill ph-flame"></i></span><h3>Streaks and goals</h3><p>Set a daily goal, earn XP and keep your streak alive.</p></div>
+    <div class="glass-panel feature-col"><span class="tile"><i class="ph-fill ph-exam"></i></span><h3>Custom exams</h3><p>Pick topics and a timer. Get marked instantly with worked answers.</p></div>
+    <div class="glass-panel feature-col"><span class="tile"><i class="ph-fill ph-trophy"></i></span><h3>Challenges and trophies</h3><p>A new challenge every Monday, leaderboards for your school, and trophies to collect.</p></div>
+  </div>
+</section>
+</div>
+
+<div class="land-band">
+<section id="devices" class="land-section">
+  <h2>Study anywhere, on any device</h2>
+  <p class="sub">StudyArena works on Android and iPhone, on tablets and iPads, and on any computer through the web app. Your streak, XP and progress follow you everywhere.</p>
+  <div class="devices">
+    <article class="device-card phone reveal">
+      <div class="photo"><img src="{% static 'web/img/device-phone.jpg' %}" alt="A student using StudyArena on her phone between classes" loading="lazy"><span class="tag"><i class="ph-fill ph-device-mobile"></i>Phone</span></div>
+      <div class="body">
+        <h3>Learn on the go</h3>
+        <p>Keep your streak alive between classes or on the way home. Quick levels and instant feedback.</p>
+        <div class="badges"><span class="store-badge"><i class="ph-fill ph-android-logo"></i>Android</span><span class="store-badge"><i class="ph-fill ph-apple-logo"></i>iPhone</span></div>
+      </div>
+    </article>
+    <article class="device-card tablet reveal">
+      <div class="photo"><img src="{% static 'web/img/device-tablet.jpg' %}" alt="A student practising on a tablet at home" loading="lazy"><span class="tag"><i class="ph-fill ph-device-tablet"></i>Tablet</span></div>
+      <div class="body">
+        <h3>More room to think</h3>
+        <p>A bigger screen for past papers, textbooks and timed exams, on Android tablets and iPad.</p>
+        <div class="badges"><span class="store-badge"><i class="ph-fill ph-android-logo"></i>Android tablets</span><span class="store-badge"><i class="ph-fill ph-apple-logo"></i>iPad</span></div>
+      </div>
+    </article>
+    <article class="device-card laptop reveal">
+      <div class="photo"><img src="{% static 'web/img/device-laptop.jpg' %}" alt="A smiling student studying on a laptop" loading="lazy"><span class="tag"><i class="ph-fill ph-laptop"></i>Computer</span></div>
+      <div class="body">
+        <h3>The full web app</h3>
+        <p>Open StudyArena in any browser, on a laptop or a school computer. Nothing to install.</p>
+        <div class="badges"><a class="store-badge" href="{% url 'web:signup' %}"><i class="ph-fill ph-globe"></i>Open the web app</a></div>
+      </div>
+    </article>
+  </div>
+  <p class="sync-note reveal"><i class="ph-fill ph-arrows-clockwise"></i>One account on every device. Start on your phone, finish on your laptop.</p>
+</section>
+</div>
+
+<section id="library" class="land-section">
+  <h2>Our library</h2>
+  <p class="sub">Textbooks, revision books and past papers, ready whenever you are.</p>
+  <div class="gallery">
+    <figure><img src="{% static 'web/img/groupStudying.jpg' %}" alt="Students studying together" loading="lazy"><figcaption>Study together<span>Ask and answer in the community</span></figcaption></figure>
+    <figure><img src="{% static 'web/img/girlStudying.jpg' %}" alt="A student practising at her desk" loading="lazy"><figcaption>Practise daily<span>Levels, streaks and goals</span></figcaption></figure>
+    <figure><img src="{% static 'web/img/study.jpg' %}" alt="Books and notes" loading="lazy"><figcaption>Every book you need<span>Textbooks and past papers</span></figcaption></figure>
+  </div>
+</section>
+
+<div id="plans" class="land-band">
+<section class="land-section">
+  <h2>Our subscription plans</h2>
+  <p class="sub">Choose the plan that fits your family. Every plan includes all books, textbooks and past papers.</p>
+  <div class="grid c3" style="align-items:stretch">
+    {% for plan in plans %}
+    <div class="card plan-card{% if plan.id == featured %} featured{% endif %}">
+      <div class="row"><h3 class="grow">{{ plan.name }}</h3>{% if plan.id == featured %}<span class="chip glass">Popular</span>{% endif %}</div>
+      <div><span class="price">KSh {{ plan.price|floatformat:0 }}</span> <span class="muted">/ {{ plan.duration_days }} days</span></div>
+      <ul>
+        <li><i class="ph-bold ph-check" style="color:#22c55e"></i>{{ plan.max_profiles }} learner profile{{ plan.max_profiles|pluralize }}</li>
+        <li><i class="ph-bold ph-check" style="color:#22c55e"></i>All past papers</li>
+        <li><i class="ph-bold ph-check" style="color:#22c55e"></i>All textbooks and books</li>
+        <li><i class="ph-bold ph-check" style="color:#22c55e"></i>Learning paths and exams</li>
+      </ul>
+      <span class="grow-space"></span>
+      <a class="btn block {% if plan.id == featured %}white{% endif %}" href="{% url 'web:signup' %}">Choose plan</a>
+    </div>
+    {% empty %}<div class="card pad">Plans are coming soon.</div>{% endfor %}
+  </div>
+</section>
+</div>
+
+{% include 'web/partials/footer.html' %}
+</body>
+</html>

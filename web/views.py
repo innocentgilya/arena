@@ -1,0 +1,739 @@
+"""The StudyArena web app (desktop browsers): server-rendered pages.
+
+Phones and tablets use the Flutter app, which talks to the JSON API in `api`
+and `learning.api`. Both share the rules in `learning.services` and
+`api.subscriptions`, so the web and the apps behave the same.
+"""
+import json
+from datetime import date
+from functools import wraps
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.db.models import Count, Q
+from django.core.paginator import Paginator
+from django.http import FileResponse, Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from api.subscriptions import (activate, active_payment, new_reference, paystack_initialize,
+                               paystack_verify, profile_limit_message)
+from learning import achievements, challenges, engine, services, tournaments
+from learning.models import (Curriculum, Exam, Question, Step, Topic, Tournament, TournamentRound,
+                             WeeklyChallenge)
+from learning.services import LearningError
+from library.models import GRADE_CHOICES, Book, PastPapaer, UserBook
+from payments.models import Payment, SubscriptionPlan
+from social.models import AskQuestion
+from userauths.models import Profile
+
+from .forms import AnswerForm, AskForm, ProfileForm, SignInForm, SignUpForm
+
+User = get_user_model()
+
+JUNIOR_GRADES = {'Grade 7', 'Grade 8', 'Grade 9'}
+
+
+# ---------------------------------------------------------------- helpers
+
+def _signin_url(request):
+    return f"{reverse('web:signin')}?next={request.get_full_path()}"
+
+
+def signed_in(view):
+    @wraps(view)
+    def inner(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect(_signin_url(request))
+        return view(request, *args, **kwargs)
+    return inner
+
+
+def profile_required(view):
+    """Needs a signed-in user and a chosen profile, available as request.profile."""
+    @wraps(view)
+    def inner(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect(_signin_url(request))
+        profile = active_profile(request)
+        if profile is None:
+            return redirect('web:profiles')
+        request.profile = profile
+        return view(request, *args, **kwargs)
+    return inner
+
+
+def active_profile(request):
+    pid = request.session.get('profile_id')
+    if not pid or not request.user.is_authenticated:
+        return None
+    return Profile.objects.filter(id=pid, user=request.user).first()
+
+
+def _curriculum(request, profile):
+    key = f'curriculum_{profile.id}'
+    if key not in request.session:
+        request.session[key] = 'ke-cbc' if profile.grade in JUNIOR_GRADES else 'ke-844'
+    return request.session[key]
+
+
+def _celebrate(request, items):
+    """Queue celebrations (confetti, sound, a card) for the next page shown."""
+    if items:
+        request.session['celebrate'] = request.session.get('celebrate', []) + list(items)
+
+
+def _curriculum_obj(request, profile):
+    code = _curriculum(request, profile)
+    qs = Curriculum.objects.filter(is_active=True)
+    return qs.filter(code=code).first() or qs.first()
+
+
+def _can_read(user):
+    if not getattr(settings, 'API_REQUIRE_SUBSCRIPTION_FOR_PDFS', True):
+        return True
+    return user.is_staff or active_payment(user) is not None
+
+
+def _safe_next(request, fallback):
+    nxt = request.POST.get('next') or request.GET.get('next')
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+        return nxt
+    return fallback
+
+
+def _week(profile, goal):
+    week = engine.week_activity(profile)
+    top = max([goal] + [d['answered'] for d in week]) or 1
+    for d in week:
+        d['label'] = date.fromisoformat(d['date']).strftime('%a')
+        d['height'] = 6 + round(94 * d['answered'] / top)
+        d['met'] = d['answered'] >= goal
+    return week
+
+
+# ---------------------------------------------------------------- public pages and accounts
+
+def landing(request):
+    if request.user.is_authenticated:
+        return redirect('web:dashboard')
+    plans = list(SubscriptionPlan.objects.all().order_by('price'))
+    featured = plans[len(plans) // 2].id if plans else None
+    return render(request, 'web/landing.html', {'plans': plans, 'featured': featured})
+
+
+def signin(request):
+    if request.user.is_authenticated:
+        return redirect('web:dashboard')
+    form = SignInForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = authenticate(request, username=form.cleaned_data['email'].strip().lower(),
+                            password=form.cleaned_data['password'])
+        if user is None:
+            form.add_error(None, 'Wrong email or password.')
+        else:
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            profiles = list(user.user_profiles.all()[:2])
+            if len(profiles) == 1:
+                request.session['profile_id'] = profiles[0].id
+                return redirect(_safe_next(request, reverse('web:dashboard')))
+            return redirect('web:profiles')
+    return render(request, 'web/signin.html', {'form': form})
+
+
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect('web:dashboard')
+    form = SignUpForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = User.objects.create_user(email=form.cleaned_data['email'],
+                                        username=form.cleaned_data['username'],
+                                        password=form.cleaned_data['password'])
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        messages.success(request, 'Welcome to StudyArena! Choose a plan to get started.')
+        return redirect('web:plans')
+    return render(request, 'web/signup.html', {'form': form})
+
+
+def signout(request):
+    logout(request)
+    return redirect('web:landing')
+
+
+@signed_in
+def profiles(request):
+    return render(request, 'web/profiles.html', {
+        'profiles': request.user.user_profiles.all().order_by('id'),
+        'refusal': profile_limit_message(request.user),
+    })
+
+
+@signed_in
+@require_POST
+def use_profile(request, profile_id):
+    profile = get_object_or_404(Profile, id=profile_id, user=request.user)
+    request.session['profile_id'] = profile.id
+    return redirect('web:dashboard')
+
+
+@signed_in
+def profile_form(request, profile_id=None):
+    instance = None
+    if profile_id is not None:
+        instance = get_object_or_404(Profile, id=profile_id, user=request.user)
+    else:
+        refusal = profile_limit_message(request.user)
+        if refusal:
+            messages.warning(request, refusal)
+            return redirect('web:plans')
+    form = ProfileForm(request.POST or None, request.FILES or None, instance=instance)
+    if request.method == 'POST' and form.is_valid():
+        profile = form.save(commit=False)
+        profile.user = request.user
+        profile.save()
+        if instance is None:
+            request.session['profile_id'] = profile.id
+            messages.success(request, f'Profile created. Karibu, {profile.name}!')
+            return redirect('web:dashboard')
+        messages.success(request, 'Profile updated.')
+        return redirect('web:account')
+    return render(request, 'web/profile_form.html', {'form': form, 'editing': instance})
+
+
+# ---------------------------------------------------------------- home
+
+@profile_required
+def dashboard(request):
+    stats = services.stats_payload(request.profile)
+    span = stats['next_level_xp'] - stats['level_start_xp']
+    return render(request, 'web/dashboard.html', {
+        'nav': 'home',
+        'stats': stats,
+        'first_name': (request.profile.name.split() or [''])[0],
+        'remaining': max(0, stats['daily_goal'] - stats['answered_today']),
+        'goal_pct': min(100, round(100 * stats['answered_today'] / max(stats['daily_goal'], 1))),
+        'level_pct': round(100 * (stats['xp'] - stats['level_start_xp']) / span) if span else 0,
+        'xp_to_next': stats['next_level_xp'] - stats['xp'],
+        'week': _week(request.profile, stats['daily_goal']),
+        'continue': services.continue_ref(request.profile),
+        'goals': [(5, 'Casual'), (10, 'Regular'), (20, 'Serious'), (40, 'Intense')],
+        'challenge': _challenge_card(request),
+        'trophies': achievements.recent(request.profile, 4),
+    })
+
+
+def _challenge_card(request, kind=challenges.WEEKLY):
+    challenge = challenges.current(_curriculum_obj(request, request.profile), kind)
+    if challenge is None:
+        return None
+    data = challenges.payload(challenge, request.profile)
+    for row in data['top']:
+        row['time'] = _minutes_seconds(row['seconds'])
+    if data['attempt']:
+        data['attempt']['time'] = _minutes_seconds(data['attempt']['seconds'])
+    return data
+
+
+@profile_required
+@require_POST
+def set_goal(request):
+    try:
+        services.set_daily_goal(request.profile, request.POST.get('daily_goal', 0))
+        messages.success(request, 'Daily goal updated.')
+    except (LearningError, ValueError) as exc:
+        messages.error(request, str(exc) if isinstance(exc, LearningError) else 'Choose a number of questions.')
+    return redirect(_safe_next(request, reverse('web:dashboard')))
+
+
+# ---------------------------------------------------------------- learn
+
+@profile_required
+def learn(request):
+    if request.GET.get('curriculum'):
+        request.session[f'curriculum_{request.profile.id}'] = request.GET['curriculum']
+    code = _curriculum(request, request.profile)
+    curricula = list(Curriculum.objects.filter(is_active=True).prefetch_related('grades'))
+    current = next((c for c in curricula if c.code == code), curricula[0] if curricula else None)
+    grade = request.GET.get('grade') or None
+    topics = services.topics_with_progress(request.profile, current.code if current else None, grade=grade)
+    for t in topics:
+        t.pct = round(100 * t.mastered_steps / t.step_count) if t.step_count else 0
+    return render(request, 'web/learn.html', {
+        'nav': 'learn', 'curricula': curricula, 'current': current, 'grade': grade,
+        'paths': [t for t in topics if t.step_count],
+        'later': [t for t in topics if not t.step_count],
+    })
+
+
+@profile_required
+def topic(request, topic_id):
+    topic = get_object_or_404(Topic.objects.select_related('grade', 'curriculum', 'subject'), id=topic_id)
+    steps = services.steps_with_progress(request.profile, topic)
+    mastered = sum(1 for s in steps if s.mastery['state'] == 'mastered')
+    for s in steps:
+        p = s.mastery
+        s.pct = 100 if p['state'] == 'mastered' else round(100 * min(p['answered'], p['required']) / p['required'])
+    return render(request, 'web/topic.html', {
+        'nav': 'learn', 'topic': topic, 'steps': steps, 'mastered': mastered,
+        'pct': round(100 * mastered / len(steps)) if steps else 0,
+    })
+
+
+@profile_required
+def practice(request, step_id):
+    step = get_object_or_404(Step.objects.select_related('topic'), id=step_id)
+    profile = request.profile
+    progress = engine.step_status(profile, step)
+    if progress['state'] == 'locked':
+        messages.warning(request, 'Master the level before this one to unlock it.')
+        return redirect('web:topic', topic_id=step.topic_id)
+
+    result = selected = typed = None
+    if request.method == 'POST':
+        question = get_object_or_404(engine.approved().filter(step=step), id=request.POST.get('question'))
+        selected = request.POST.get('choice')
+        selected = int(selected) if selected not in (None, '') else None
+        typed = request.POST.get('answer', '').strip()
+        started = request.POST.get('started', '')
+        time_ms = None
+        if started.isdigit():
+            time_ms = max(0, int(timezone.now().timestamp() * 1000) - int(started))
+        try:
+            result = services.answer(profile, question, step, selected, typed, time_ms)
+        except LearningError as exc:
+            messages.warning(request, str(exc))
+            return redirect('web:topic', topic_id=step.topic_id)
+        progress = result['progress']
+        _celebrate(request, result['celebrations'])
+    else:
+        question = engine.next_question(profile, step)
+
+    p = progress
+    return render(request, 'web/practice.html', {
+        'nav': 'learn', 'step': step, 'question': question, 'result': result,
+        'selected': selected, 'typed': typed, 'progress': p,
+        'progress_pct': 100 if p['state'] == 'mastered' else round(100 * min(p['answered'], p['required']) / p['required']),
+        'started': int(timezone.now().timestamp() * 1000),
+        'praise': ['Correct!', 'Nice one!', 'Sawa sawa!', 'Great work!', 'Spot on!'][p['answered'] % 5],
+    })
+
+
+# ---------------------------------------------------------------- exams
+
+@profile_required
+def exams(request):
+    history = list(request.profile.exams.all()[:50])
+    for e in history:
+        e.pct = round(100 * e.score / e.total) if e.submitted_at and e.total else 0
+    return render(request, 'web/exams.html', {'nav': 'exams', 'history': history})
+
+
+@profile_required
+def exam_new(request):
+    code = _curriculum(request, request.profile)
+    topics = [t for t in services.topics_with_progress(request.profile, code) if t.question_count]
+    if request.method == 'POST':
+        try:
+            exam = services.create_exam(
+                request.profile, request.POST.getlist('topics'), request.POST.get('count', 10),
+                request.POST.get('minutes') or None)
+            return redirect('web:exam', exam_id=exam.id)
+        except (LearningError, ValueError) as exc:
+            messages.error(request, str(exc) if isinstance(exc, LearningError) else 'Check the numbers you entered.')
+    return render(request, 'web/exam_new.html', {
+        'nav': 'exams', 'topics': topics, 'timers': [('', 'No timer'), ('10', '10 min'), ('20', '20 min'),
+                                                      ('30', '30 min'), ('60', '60 min')],
+    })
+
+
+def _owned_exam(request, exam_id):
+    return get_object_or_404(Exam, id=exam_id, profile=request.profile)
+
+
+@profile_required
+def exam(request, exam_id):
+    exam = _owned_exam(request, exam_id)
+    items = list(exam.items.select_related('question__topic'))
+    if exam.submitted_at:
+        pct = round(100 * exam.score / exam.total) if exam.total else 0
+        rank, players = tournaments.exam_rank(exam)
+        return render(request, 'web/exam_results.html', {
+            'nav': 'exams' if exam.kind == Exam.Kind.CUSTOM else 'compete', 'exam': exam, 'items': items, 'pct': pct,
+            'rank': rank, 'players': players,
+            'verdict': ('Excellent work!' if pct >= 70 else
+                        'Good effort. Keep practising!' if pct >= 40 else "Let's revise and try again"),
+            'tone': 'good' if pct >= 70 else ('ok' if pct >= 40 else 'bad'),
+        })
+    for it in items:
+        it.cname, it.aname, it.label = f'q{it.order}', f'a{it.order}', f'Question {it.order} of {len(items)}'
+    deadline = services.exam_deadline(exam)
+    return render(request, 'web/exam_take.html', {
+        'nav': 'exams' if exam.kind == Exam.Kind.CUSTOM else 'compete', 'exam': exam, 'items': items,
+        'deadline_ms': int(deadline.timestamp() * 1000) if deadline else None,
+    })
+
+
+@profile_required
+@require_POST
+def exam_save(request, exam_id):
+    exam = _owned_exam(request, exam_id)
+    try:
+        data = json.loads(request.body or b'{}')
+        services.save_exam_answer(exam, data.get('order'), data.get('selected_index'), data.get('answer', ''))
+    except (LearningError, ValueError) as exc:
+        return JsonResponse({'detail': str(exc)}, status=400)
+    return JsonResponse({'saved': True})
+
+
+@profile_required
+@require_POST
+def exam_submit(request, exam_id):
+    exam = _owned_exam(request, exam_id)
+    if not exam.submitted_at:
+        for item in exam.items.all():
+            choice = request.POST.get(f'q{item.order}')
+            typed = request.POST.get(f'a{item.order}', '')
+            if choice is None and not typed:
+                continue
+            try:
+                services.save_exam_answer(exam, item.order, choice, typed)
+            except LearningError:
+                break  # past the deadline: keep what autosave already stored
+        services.submit_exam(exam)
+        _celebrate(request, exam.celebrations)
+    return redirect('web:exam', exam_id=exam.id)
+
+
+# ---------------------------------------------------------------- compete and trophies
+
+def _minutes_seconds(seconds):
+    if seconds is None:
+        return ''
+    return f'{seconds // 60}:{seconds % 60:02d}'
+
+
+@profile_required
+def compete(request):
+    weekly = _challenge_card(request)
+    monthly = _challenge_card(request, challenges.MONTHLY)
+    which = request.GET.get('ranking', 'weekly')
+    ranked = monthly if which == 'monthly' else weekly
+    period, scope = request.GET.get('period', 'week'), request.GET.get('scope', 'all')
+    board = challenges.xp_board(request.profile, period, scope)
+    me_shown = any(r['is_me'] for r in board['rows'])
+    cups = [tournaments.summary(t, request.profile) for t in tournaments.visible(request.profile)
+            if tournaments.status(t) != 'finished'][:3]
+    return render(request, 'web/compete.html', {
+        'nav': 'compete', 'weekly': weekly, 'monthly': monthly, 'ranked': ranked, 'which': which,
+        'board': board, 'me_shown': me_shown, 'cups': cups,
+        'periods': challenges.PERIODS.items(), 'scopes': challenges.SCOPES.items(),
+    })
+
+
+@profile_required
+@require_POST
+def challenge_start(request, challenge_id):
+    challenge = get_object_or_404(WeeklyChallenge, id=challenge_id)
+    try:
+        exam = challenges.start(request.profile, challenge)
+    except challenges.ChallengeError as exc:
+        messages.error(request, str(exc))
+        return redirect('web:compete')
+    return redirect('web:exam', exam_id=exam.id)
+
+
+@profile_required
+def tournament_list(request):
+    items = [tournaments.summary(t, request.profile) for t in tournaments.visible(request.profile)]
+    return render(request, 'web/tournaments.html', {
+        'nav': 'compete',
+        'live': [i for i in items if i['status'] == 'live'],
+        'upcoming': [i for i in items if i['status'] == 'upcoming'],
+        'finished': [i for i in items if i['status'] == 'finished'][:12],
+    })
+
+
+def _published_tournament(tournament_id):
+    return get_object_or_404(Tournament, id=tournament_id, is_published=True)
+
+
+@profile_required
+def tournament(request, tournament_id):
+    t = _published_tournament(tournament_id)
+    data = tournaments.detail(t, request.profile)
+    _celebrate(request, services.trophy_celebrations(achievements.pop_unseen(request.profile)))
+    for r in data['round_list']:
+        if r['attempt']:
+            r['attempt']['time'] = _minutes_seconds(r['attempt']['seconds'])
+    if data['board']:
+        for row in data['board']['rows']:
+            row['time'] = _minutes_seconds(row['seconds'])
+    return render(request, 'web/tournament.html', {'nav': 'compete', 't': data})
+
+
+@profile_required
+@require_POST
+def tournament_join(request, tournament_id):
+    t = _published_tournament(tournament_id)
+    try:
+        tournaments.join(t, request.profile)
+        messages.success(request, f"You're in! Good luck in {t.title}.")
+    except tournaments.TournamentError as exc:
+        messages.error(request, str(exc))
+    return redirect('web:tournament', tournament_id=t.id)
+
+
+@profile_required
+@require_POST
+def tournament_round_start(request, tournament_id, number):
+    t = _published_tournament(tournament_id)
+    rnd = get_object_or_404(TournamentRound, tournament=t, number=number)
+    try:
+        exam = tournaments.start_round(rnd, request.profile)
+    except tournaments.TournamentError as exc:
+        messages.error(request, str(exc))
+        return redirect('web:tournament', tournament_id=t.id)
+    return redirect('web:exam', exam_id=exam.id)
+
+
+@profile_required
+def trophies(request):
+    _celebrate(request, services.trophy_celebrations(achievements.check(request.profile)))  # earned before trophies existed
+    items = achievements.catalogue(request.profile)
+    groups = {}
+    for t in items:
+        t['pct'] = round(100 * (t['progress'] or 0) / t['target']) if t['target'] else 0
+        groups.setdefault(t['group'], []).append(t)
+    earned = sum(1 for t in items if t['earned'])
+    return render(request, 'web/trophies.html', {
+        'nav': 'trophies', 'groups': groups.items(), 'earned': earned, 'total': len(items),
+        'pct': round(100 * earned / len(items)) if items else 0,
+    })
+
+
+# ---------------------------------------------------------------- library
+
+CATALOG = {'books': Book, 'papers': PastPapaer}
+
+
+@profile_required
+def library(request, kind='books'):
+    model = CATALOG.get(kind) or Book
+    items = model.objects.all().order_by('-id')
+    grade = request.GET.get('grade') or ''
+    term = request.GET.get('q', '').strip()
+    if grade:
+        items = items.filter(grade=grade)
+    if term:
+        query = Q(title__icontains=term) | Q(subject__icontains=term)
+        if model is Book:
+            query |= Q(author__icontains=term)
+        items = items.filter(query)
+    saved = set(UserBook.objects.filter(profile=request.profile).values_list('book_id', flat=True))
+    return render(request, 'web/library.html', {
+        'nav': 'library', 'kind': kind, 'items': items, 'grades': GRADE_CHOICES,
+        'grade': grade, 'term': term, 'saved': saved,
+    })
+
+
+@profile_required
+def shelf(request):
+    items = UserBook.objects.filter(profile=request.profile).select_related('book').order_by('-id')
+    return render(request, 'web/shelf.html', {
+        'nav': 'library', 'items': items, 'saved': {i.book_id for i in items}})
+
+
+@profile_required
+@require_POST
+def toggle_shelf(request, book_id):
+    book = get_object_or_404(Book, id=book_id)
+    item = UserBook.objects.filter(profile=request.profile, book=book).first()
+    if item:
+        item.delete()
+        messages.success(request, f'Removed "{book.title}" from your shelf.')
+    else:
+        UserBook.objects.create(profile=request.profile, user=request.user, book=book)
+        messages.success(request, f'Saved "{book.title}" to your shelf.')
+    return redirect(_safe_next(request, reverse('web:library')))
+
+
+@profile_required
+def reader(request, kind, item_id):
+    model = CATALOG.get(kind)
+    if model is None:
+        raise Http404
+    item = get_object_or_404(model, id=item_id)
+    return render(request, 'web/reader.html', {
+        'nav': 'library', 'kind': kind, 'item': item, 'can_read': _can_read(request.user),
+    })
+
+
+@profile_required
+def pdf(request, kind, item_id):
+    model = CATALOG.get(kind)
+    if model is None or not _can_read(request.user):
+        raise Http404
+    item = get_object_or_404(model, id=item_id)
+    if not item.pdf_file:
+        raise Http404('This item has no PDF.')
+    try:
+        handle = item.pdf_file.open('rb')
+    except (FileNotFoundError, ValueError):
+        raise Http404('The PDF file is missing on the server.')
+    if handle.read(5) != b'%PDF-':
+        handle.close()
+        raise Http404('This file is not a PDF.')
+    handle.seek(0)
+    response = FileResponse(handle, content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="{kind}-{item.pk}.pdf"'
+    response['Cache-Control'] = 'private, no-store'
+    response['X-Frame-Options'] = 'SAMEORIGIN'
+    return response
+
+
+# ---------------------------------------------------------------- community (Q&A)
+
+@profile_required
+def community(request):
+    form = AskForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        q = form.save(commit=False)
+        q.inquirer = request.profile
+        q.save()
+        messages.success(request, 'Your question is posted.')
+        return redirect('web:question', question_id=q.id)
+    questions = (AskQuestion.objects.select_related('inquirer').annotate(answer_count=Count('answers'))
+                 .order_by('-created_at'))
+    subject = request.GET.get('subject', '')
+    if subject:
+        questions = questions.filter(subject__iexact=subject)
+    subjects = AskQuestion.objects.values_list('subject', flat=True).distinct().order_by('subject')
+    return render(request, 'web/community.html', {
+        'nav': 'community', 'questions': questions[:100], 'form': form,
+        'subjects': subjects, 'subject': subject,
+    })
+
+
+@profile_required
+def question(request, question_id):
+    q = get_object_or_404(AskQuestion.objects.select_related('inquirer'), id=question_id)
+    form = AnswerForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        a = form.save(commit=False)
+        a.question, a.responder = q, request.profile
+        a.save()
+        messages.success(request, 'Thanks for answering!')
+        return redirect('web:question', question_id=q.id)
+    return render(request, 'web/question.html', {
+        'nav': 'community', 'q': q, 'answers': q.answers.select_related('responder').order_by('created_at'),
+        'form': form,
+    })
+
+
+# ---------------------------------------------------------------- account and plans
+
+@profile_required
+def account(request):
+    return render(request, 'web/account.html', {
+        'nav': 'account', 'payment': active_payment(request.user),
+        'profiles': request.user.user_profiles.all().order_by('id'),
+        'stats': services.stats_payload(request.profile),
+        'goals': [(5, 'Casual'), (10, 'Regular'), (20, 'Serious'), (40, 'Intense')],
+    })
+
+
+@signed_in
+def plans(request):
+    if request.method == 'POST':
+        plan = get_object_or_404(SubscriptionPlan, id=request.POST.get('plan'))
+        payment = Payment.objects.create(user=request.user, plan=plan, amount=plan.price,
+                                         reference=new_reference())
+        url, error = paystack_initialize(request.user.email, plan.price, payment.reference,
+                                         request.build_absolute_uri(reverse('web:plans_verify')))
+        if error:
+            payment.delete()
+            messages.error(request, error)
+        else:
+            return redirect(url)
+    return render(request, 'web/plans.html', {
+        'nav': 'account', 'plans': SubscriptionPlan.objects.all().order_by('price'),
+        'payment': active_payment(request.user), 'profile': active_profile(request),
+    })
+
+
+@signed_in
+def plans_verify(request):
+    reference = request.GET.get('reference') or request.GET.get('trxref')
+    payment = get_object_or_404(Payment, reference=reference, user=request.user)
+    if payment.verified:
+        messages.success(request, 'Your plan is active.')
+    elif paystack_verify(payment):
+        activate(payment)
+        messages.success(request, f'Payment received. Your {payment.plan.name if payment.plan else ""} plan is active!')
+    else:
+        messages.error(request, 'We could not confirm that payment yet. If you were charged, try again in a minute.')
+        return redirect('web:plans')
+    return redirect('web:profiles' if active_profile(request) is None else 'web:account')
+
+
+# ---------------------------------------------------------------- question review (staff)
+
+def staff_required(view):
+    @wraps(view)
+    def inner(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect(_signin_url(request))
+        if not request.user.is_staff:
+            raise Http404
+        return view(request, *args, **kwargs)
+    return inner
+
+
+REVIEW_STATUSES = [('draft', 'To review'), ('approved', 'Approved'), ('rejected', 'Rejected')]
+
+
+@staff_required
+def review(request):
+    """Read questions with the maths rendered, then approve or reject them."""
+    status = request.GET.get('status', 'draft')
+    status = status if status in dict(REVIEW_STATUSES) else 'draft'
+    curriculum = request.GET.get('curriculum', '')
+    topic_id = request.GET.get('topic', '')
+    qs = (Question.objects.filter(status=status)
+          .select_related('topic__grade', 'topic__curriculum', 'step').order_by('topic__curriculum', 'topic__grade__order', 'topic__order', 'step__order', 'id'))
+    if curriculum:
+        qs = qs.filter(topic__curriculum__code=curriculum)
+    if topic_id.isdigit():
+        qs = qs.filter(topic_id=topic_id)
+    page = Paginator(qs, 15).get_page(request.GET.get('page'))
+    counts = dict(Question.objects.values_list('status').annotate(n=Count('id')).values_list('status', 'n'))
+    topics = (Topic.objects.filter(questions__status=status).select_related('grade', 'curriculum')
+              .annotate(n=Count('questions', filter=Q(questions__status=status))).order_by('curriculum', 'grade__order', 'order'))
+    if curriculum:
+        topics = topics.filter(curriculum__code=curriculum)
+    return render(request, 'web/review.html', {
+        'nav': 'review', 'page': page, 'status': status, 'curriculum': curriculum, 'topic_id': topic_id,
+        'statuses': [(k, label, counts.get(k, 0)) for k, label in REVIEW_STATUSES],
+        'curricula': Curriculum.objects.filter(is_active=True), 'topics': topics.distinct(),
+        'query': request.GET.urlencode(),
+    })
+
+
+@staff_required
+@require_POST
+def review_decide(request):
+    decision = request.POST.get('decision')
+    new = {'approve': Question.Status.APPROVED, 'reject': Question.Status.REJECTED,
+           'draft': Question.Status.DRAFT}.get(decision)
+    ids = [i for i in request.POST.getlist('ids') if i.isdigit()]
+    if new and ids:
+        n = Question.objects.filter(id__in=ids).update(status=new, reviewed_by=request.user,
+                                                         reviewed_at=timezone.now())
+        word = {'approve': 'approved', 'reject': 'rejected', 'draft': 'moved back to review'}[decision]
+        messages.success(request, f'{n} question{"s" if n != 1 else ""} {word}.')
+    back = request.POST.get('back', '')
+    return redirect(f"{reverse('web:review')}?{back}" if back else reverse('web:review'))

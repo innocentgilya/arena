@@ -1,0 +1,41 @@
+<footer class="site-footer">
+  <div class="inner">
+    <div>
+      <a class="row" href="{% url 'web:landing' %}"><span class="brand-name">StudyArena</span></a>
+      <p class="motto">Learn it. Practise it.<br>Master it.</p>
+      <p>Your platform for learning, revision and past papers, made for Kenyan 8-4-4 and CBC students.</p>
+    </div>
+    <div>
+      <h4>Get started</h4>
+      <a class="glass-panel glass-link" href="{% url 'web:signup' %}"><i class="ph ph-user-plus"></i>Create an account</a>
+      <a class="glass-panel glass-link" href="{% url 'web:signin' %}"><i class="ph ph-sign-in"></i>Sign in</a>
+      <a class="glass-panel glass-link" href="{% url 'web:landing' %}#plans"><i class="ph ph-crown"></i>Subscription plans</a>
+    </div>
+    <div>
+      <h4>Quick links</h4>
+      <ul>
+        <li><a href="{% url 'web:landing' %}#about">Who we are</a></li>
+        <li><a href="{% url 'web:landing' %}#learn">How it works</a></li>
+        <li><a href="{% url 'web:landing' %}#devices">Phone, tablet and web apps</a></li>
+        <li><a href="{% url 'web:landing' %}#library">Our library</a></li>
+        <li><a href="{% url 'web:landing' %}#plans">Plans</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>What you'll find</h4>
+      <ul class="bullets">
+        <li>Maths learning paths</li>
+        <li>Daily streaks and goals</li>
+        <li>Custom timed exams</li>
+        <li>Weekly challenges and trophies</li>
+        <li>Textbooks and past papers</li>
+        <li>Community Q&amp;A</li>
+      </ul>
+    </div>
+  </div>
+  <div class="bottom">
+    <p>© {% now 'Y' %} StudyArena. All rights reserved.</p>
+    <p class="caps">Learn · Practise · Master</p>
+    <p class="small" style="color:rgba(255,255,255,.55)">Built for students across Kenya, from Form 1 to Form 4 and Grade 7 to Grade 9.</p>
+  </div>
+</footer>

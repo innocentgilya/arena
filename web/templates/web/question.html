@@ -1,0 +1,28 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ q.topic }}{% endblock %}
+{% block wrapclass %} narrow{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'web:community' %}"><i class="ph ph-arrow-left"></i>Community</a>
+<div class="card pad">
+  <div class="row" style="margin-bottom:10px"><span class="tag">{{ q.subject }}</span><span class="small muted">{{ q.topic }}</span></div>
+  <div class="q-stem" style="font-size:19px;margin-bottom:10px">{{ q.question_text|linebreaksbr }}</div>
+  {% if q.diagram %}<img class="q-diagram" src="{{ q.diagram.url }}" alt="Diagram">{% endif %}
+  {% if q.explanation %}<p class="muted">{{ q.explanation|linebreaksbr }}</p>{% endif %}
+  <div class="row small muted" style="margin-top:10px">{% include 'web/partials/avatar.html' with p=q.inquirer %}<span>{{ q.inquirer.name }} · {{ q.created_at|timesince }} ago</span></div>
+</div>
+<h2 class="section-title">{{ answers|length }} answer{{ answers|length|pluralize }}</h2>
+<div class="stack">
+  {% for a in answers %}
+  <div class="card pad">
+    <div class="row small muted" style="margin-bottom:8px">{% include 'web/partials/avatar.html' with p=a.responder %}<span><strong style="color:var(--ink)">{{ a.responder.name }}</strong> · {{ a.created_at|timesince }} ago</span></div>
+    <div>{{ a.answer_text|linebreaksbr }}</div>
+    {% if a.explanation %}<div class="explain"><i class="ph-fill ph-lightbulb"></i><div>{{ a.explanation|linebreaksbr }}</div></div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<form class="card pad" method="post" style="margin-top:20px">{% csrf_token %}
+  <h3 style="margin-bottom:12px">Your answer</h3>
+  {% for f in form %}{% include 'web/partials/field.html' %}{% endfor %}
+  <button class="btn" type="submit">Post answer</button>
+</form>
+{% endblock %}

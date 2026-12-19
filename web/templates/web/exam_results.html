@@ -1,0 +1,30 @@
+{% extends 'web/base.html' %}
+{% block title %}Results{% endblock %}
+{% block wrapclass %} narrow{% endblock %}
+{% block content %}
+{% if exam.round_id %}<a class="back" href="{% url 'web:tournament' exam.round.tournament_id %}"><i class="ph ph-arrow-left"></i>Tournament</a>{% elif exam.challenge_id %}<a class="back" href="{% url 'web:compete' %}"><i class="ph ph-arrow-left"></i>Compete</a>{% else %}<a class="back" href="{% url 'web:exams' %}"><i class="ph ph-arrow-left"></i>Exams</a>{% endif %}
+<div class="card pad" style="text-align:center">
+  <div class="ring score-ring" style="--p:{{ pct }};--c:{% if tone == 'good' %}var(--good){% elif tone == 'ok' %}var(--flame){% else %}var(--bad){% endif %};margin:0 auto">{{ pct }}%</div>
+  <h2 style="margin-top:14px">{{ verdict }}</h2>
+  <p class="muted">{{ exam.score }} of {{ exam.total }} correct · {{ exam.title }}</p>
+  <div class="row" style="justify-content:center;margin-top:12px;flex-wrap:wrap">
+    <span class="chip xp"><i class="ph-fill ph-lightning"></i>+{{ exam.xp_earned }} XP</span>
+    {% if exam.round_id %}
+      {% if rank %}<span class="chip blue"><i class="ph-fill ph-ranking"></i>Rank {{ rank }} of {{ players }} so far</span>{% endif %}
+      <a class="btn sm" href="{% url 'web:tournament' exam.round.tournament_id %}"><i class="ph-bold ph-flag-banner"></i>Tournament</a>
+    {% elif exam.challenge_id %}
+      {% if rank %}<span class="chip blue"><i class="ph-fill ph-ranking"></i>Rank {{ rank }} of {{ players }}</span>{% endif %}
+      <a class="btn sm" href="{% url 'web:compete' %}{% if exam.kind == 'monthly' %}?ranking=monthly{% endif %}"><i class="ph-bold ph-ranking"></i>Leaderboard</a>
+    {% else %}<a class="btn sm" href="{% url 'web:exam_new' %}">New exam</a>{% endif %}
+  </div>
+</div>
+<h2 class="section-title">Review answers</h2>
+<div class="card">
+  {% for it in items %}
+  <details class="review">
+    <summary><i class="ph-fill {% if it.is_correct %}ph-check-circle{% else %}ph-x-circle{% endif %}" style="font-size:22px;color:{% if it.is_correct %}var(--good){% else %}var(--bad){% endif %}"></i><span class="grow"><strong>{{ it.order }}.</strong> {{ it.question.stem|truncatechars:110 }}{% if it.selected_index is None and not it.answer_text %} <span class="small muted">(not answered)</span>{% endif %}</span><i class="ph ph-caret-down muted"></i></summary>
+    <div class="body">{% include 'web/partials/question.html' with q=it.question reveal=1 sel=it.selected_index typed=it.answer_text cname='r' %}</div>
+  </details>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include 'web/partials/head.html' %}
+<title>{% block title %}StudyArena{% endblock %} · StudyArena</title>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{% url 'web:dashboard' %}" aria-label="StudyArena home"><span class="brand-name">StudyArena</span></a>
+  <form class="search" action="{% url 'web:library' %}" method="get" role="search">
+    <i class="ph ph-magnifying-glass"></i>
+    <input type="search" name="q" placeholder="Search books and past papers" value="{{ term|default:'' }}" aria-label="Search">
+  </form>
+  <span class="spacer"></span>
+  <button type="button" class="icon-btn" id="sound-toggle" title="Sounds on" aria-label="Turn sounds off"><i class="ph ph-speaker-high"></i></button>
+  {% if bar %}
+    <span class="chip flame{% if not bar.active_today %} cold{% endif %}" title="Day streak"><i class="ph-fill ph-flame"></i>{{ bar.streak }}</span>
+    <span class="chip xp" title="Experience points"><i class="ph-fill ph-lightning"></i>{{ bar.xp }} XP</span>
+  {% endif %}
+  {% if me %}
+  <div class="menu">
+    <button type="button" aria-haspopup="true" aria-label="Account menu">{% include 'web/partials/avatar.html' with p=me %}<i class="ph ph-caret-down"></i></button>
+    <div class="menu-panel">
+      <div class="who"><strong>{{ me.name }}</strong><div class="small muted">{{ user.email }}</div></div>
+      <a href="{% url 'web:account' %}"><i class="ph ph-user-circle"></i>Account</a>
+      <a href="{% url 'web:profiles' %}"><i class="ph ph-users-three"></i>Switch profile</a>
+      <a href="{% url 'web:plans' %}"><i class="ph ph-crown"></i>Plans</a>
+      {% if user.is_staff %}<a href="{% url 'web:review' %}"><i class="ph ph-check-square-offset"></i>Review questions</a>
+      <a href="{% url 'admin:index' %}"><i class="ph ph-wrench"></i>Admin</a>{% endif %}
+      <a href="{% url 'web:signout' %}"><i class="ph ph-sign-out"></i>Sign out</a>
+    </div>
+  </div>
+  {% endif %}
+</header>
+
+<nav class="rail" aria-label="Main">
+  <a href="{% url 'web:dashboard' %}" data-label="Home" aria-label="Home" class="{% if nav == 'home' %}active{% endif %}"><i class="ph ph-house"></i><i class="ph-fill ph-house"></i></a>
+  <a href="{% url 'web:learn' %}" data-label="Learn" aria-label="Learn" class="{% if nav == 'learn' %}active{% endif %}"><i class="ph ph-path"></i><i class="ph-fill ph-path"></i></a>
+  <a href="{% url 'web:exams' %}" data-label="Exams" aria-label="Exams" class="{% if nav == 'exams' %}active{% endif %}"><i class="ph ph-exam"></i><i class="ph-fill ph-exam"></i></a>
+  <a href="{% url 'web:compete' %}" data-label="Compete" aria-label="Compete" class="{% if nav == 'compete' %}active{% endif %}"><i class="ph ph-ranking"></i><i class="ph-fill ph-ranking"></i></a>
+  <a href="{% url 'web:trophies' %}" data-label="Trophies" aria-label="Trophies" class="{% if nav == 'trophies' %}active{% endif %}"><i class="ph ph-trophy"></i><i class="ph-fill ph-trophy"></i></a>
+  <a href="{% url 'web:library' %}" data-label="Library" aria-label="Library" class="{% if nav == 'library' %}active{% endif %}"><i class="ph ph-books"></i><i class="ph-fill ph-books"></i></a>
+  <a href="{% url 'web:community' %}" data-label="Community" aria-label="Community" class="{% if nav == 'community' %}active{% endif %}"><i class="ph ph-chats-circle"></i><i class="ph-fill ph-chats-circle"></i></a>
+  <span class="push"></span>
+  {% if user.is_staff %}<a href="{% url 'web:review' %}" data-label="Review questions" aria-label="Review questions" class="rail-extra {% if nav == 'review' %}active{% endif %}"><i class="ph ph-check-square-offset"></i><i class="ph-fill ph-check-square-offset"></i></a>{% endif %}
+  <a href="{% url 'web:account' %}" data-label="Account" aria-label="Account" class="rail-extra {% if nav == 'account' %}active{% endif %}"><i class="ph ph-gear-six"></i><i class="ph-fill ph-gear-six"></i></a>
+</nav>
+
+{% include 'web/partials/messages.html' %}
+<main class="page"><div class="wrap{% block wrapclass %}{% endblock %}">{% block content %}{% endblock %}</div></main>
+{{ celebrate|default_if_none:''|json_script:'celebrate-data' }}
+</body>
+</html>

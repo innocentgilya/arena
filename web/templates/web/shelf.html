@@ -1,0 +1,17 @@
+{% extends 'web/base.html' %}
+{% block title %}My shelf{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow"><h1>My shelf</h1><p class="muted">Books you saved</p></div>
+  <div class="segmented">
+    <a href="{% url 'web:library' %}"><i class="ph ph-books"></i>Books</a>
+    <a href="{% url 'web:papers' %}"><i class="ph ph-scroll"></i>Past papers</a>
+    <a href="{% url 'web:shelf' %}" class="on"><i class="ph ph-bookmark-simple"></i>My shelf</a>
+  </div>
+</div>
+{% if items %}
+<div class="covers">{% for entry in items %}{% with item=entry.book kind='books' %}{% include 'web/partials/cover.html' %}{% endwith %}{% endfor %}</div>
+{% else %}
+<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph ph-bookmark-simple"></i></span><h3>Your shelf is empty</h3><p class="muted">Tap the bookmark on any book to save it here.</p><a class="btn" style="margin-top:12px" href="{% url 'web:library' %}">Browse books</a></div>
+{% endif %}
+{% endblock %}

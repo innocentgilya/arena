@@ -1,0 +1,18 @@
+{# q: question; reveal: show right/wrong; sel: chosen index; typed: typed answer; name prefix: field names #}
+<div class="q-meta"><span class="diff">{% for i in '12345' %}<i class="{% if forloop.counter <= q.difficulty %}on{% endif %}"></i>{% endfor %}</span>{% if label %}<span>{{ label }}</span>{% endif %}{% if q.source != 'ai' %}<span class="tag">{{ q.get_source_display }}{% if q.exam_year %} {{ q.exam_year }}{% endif %}</span>{% endif %}</div>
+<div class="q-stem">{{ q.stem }}</div>
+{% if q.diagram %}<img class="q-diagram" src="{{ q.diagram.url }}" alt="Diagram">{% endif %}
+{% if q.kind == 'numeric' %}
+  <label class="field"><span>Your answer</span><input class="input numeric" type="text" name="{{ aname|default:'answer' }}" value="{{ typed|default:'' }}" placeholder="e.g. 12, -0.5 or 2/3" autocomplete="off" {% if reveal %}disabled{% endif %}></label>
+  {% if reveal %}<p style="color:var(--good);font-weight:800">Correct answer: {{ q.answer }}</p>{% endif %}
+{% else %}
+  <div class="options">
+  {% for c in q.choices %}{% cycle 'A' 'B' 'C' 'D' 'E' 'F' as letter silent %}
+    <label class="option{% if reveal %} locked{% if forloop.counter0 == q.correct_index %} right{% elif forloop.counter0 == sel %} wrong{% else %} faded{% endif %}{% endif %}">
+      <input type="radio" name="{{ cname|default:'choice' }}" value="{{ forloop.counter0 }}" {% if forloop.counter0 == sel and not reveal %}checked{% endif %} {% if reveal %}disabled{% endif %}>
+      <span class="box"><span class="letter">{% if reveal and forloop.counter0 == q.correct_index %}<i class="ph-bold ph-check"></i>{% elif reveal and forloop.counter0 == sel %}<i class="ph-bold ph-x"></i>{% else %}{{ letter }}{% endif %}</span><span>{{ c }}</span></span>
+    </label>
+  {% endfor %}
+  </div>
+{% endif %}
+{% if reveal and q.explanation %}<div class="explain"><i class="ph-fill ph-lightbulb"></i><div>{{ q.explanation }}</div></div>{% endif %}

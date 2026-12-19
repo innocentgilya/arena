@@ -1,0 +1,197 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+
+import 'config.dart';
+import 'key_store.dart';
+
+class ApiException implements Exception {
+  ApiException(this.statusCode, this.message);
+
+  final int statusCode;
+  final String message;
+
+  bool get isUnauthorized => statusCode == 401;
+  bool get isForbidden => statusCode == 403;
+
+  @override
+  String toString() => message;
+}
+
+/// Talks JSON to the Django REST API and keeps the JWT tokens fresh.
+class ApiClient {
+  ApiClient({KeyStore storage = const KeyStore()}) : _storage = storage;
+
+  static const _accessKey = 'access_token';
+  static const _refreshKey = 'refresh_token';
+
+  final KeyStore _storage;
+  final http.Client _http = http.Client();
+  String? _access;
+  String? _refresh;
+
+  /// Called when the refresh token is no longer accepted.
+  void Function()? onSessionExpired;
+
+  bool get hasSession => _refresh != null;
+
+  Future<void> loadTokens() async {
+    _access = await _storage.read(_accessKey);
+    _refresh = await _storage.read(_refreshKey);
+  }
+
+  Future<void> saveTokens(String access, String refresh) async {
+    _access = access;
+    _refresh = refresh;
+    await _storage.write(_accessKey, access);
+    await _storage.write(_refreshKey, refresh);
+  }
+
+  Future<void> clearTokens() async {
+    _access = null;
+    _refresh = null;
+    await _storage.delete(_accessKey);
+    await _storage.delete(_refreshKey);
+  }
+
+  Uri _uri(String path, [Map<String, String>? query]) {
+    final uri = Uri.parse('$apiBaseUrl/api/$path');
+    return query == null || query.isEmpty
+        ? uri
+        : uri.replace(queryParameters: query);
+  }
+
+  Map<String, String> _headers({bool json = true}) => {
+    'Accept': 'application/json',
+    if (json) 'Content-Type': 'application/json',
+    if (_access != null) 'Authorization': 'Bearer $_access',
+  };
+
+  // ------------------------------------------------------------ public verbs
+
+  Future<dynamic> get(String path, {Map<String, String>? query}) =>
+      _json(() => _http.get(_uri(path, query), headers: _headers()));
+
+  Future<dynamic> post(String path, [Object? body]) => _json(
+    () => _http.post(
+      _uri(path),
+      headers: _headers(),
+      body: jsonEncode(body ?? {}),
+    ),
+  );
+
+  Future<dynamic> patch(String path, Object body) => _json(
+    () => _http.patch(_uri(path), headers: _headers(), body: jsonEncode(body)),
+  );
+
+  Future<dynamic> delete(String path) =>
+      _json(() => _http.delete(_uri(path), headers: _headers()));
+
+  Future<Uint8List> getBytes(String path) async {
+    final res = await _withRefresh(
+      () => _http.get(_uri(path), headers: _headers(json: false)),
+    );
+    _throwIfError(res);
+    return res.bodyBytes;
+  }
+
+  /// Multipart request, used for forms that carry an image.
+  Future<dynamic> multipart(
+    String method,
+    String path, {
+    required Map<String, String> fields,
+    String? fileField,
+    Uint8List? fileBytes,
+    String? fileName,
+  }) {
+    return _json(() async {
+      final req = http.MultipartRequest(method, _uri(path))
+        ..headers.addAll(_headers(json: false))
+        ..fields.addAll(fields);
+      if (fileField != null && fileBytes != null) {
+        req.files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            fileBytes,
+            filename: fileName ?? 'upload.jpg',
+          ),
+        );
+      }
+      return http.Response.fromStream(await _http.send(req));
+    });
+  }
+
+  // ------------------------------------------------------------ internals
+
+  Future<dynamic> _json(Future<http.Response> Function() send) async {
+    final res = await _withRefresh(send);
+    _throwIfError(res);
+    if (res.body.isEmpty) return null;
+    return jsonDecode(utf8.decode(res.bodyBytes));
+  }
+
+  Future<http.Response> _withRefresh(
+    Future<http.Response> Function() send,
+  ) async {
+    http.Response res;
+    try {
+      res = await send();
+    } catch (_) {
+      throw ApiException(
+        0,
+        'Cannot reach the StudyArena server. Check your connection.',
+      );
+    }
+    if (res.statusCode == 401 && _refresh != null && await _refreshAccess()) {
+      res = await send();
+    }
+    return res;
+  }
+
+  Future<bool> _refreshAccess() async {
+    final res = await _http.post(
+      _uri('auth/refresh/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'refresh': _refresh}),
+    );
+    if (res.statusCode != 200) {
+      await clearTokens();
+      onSessionExpired?.call();
+      return false;
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    _access = data['access'] as String;
+    await _storage.write(_accessKey, _access);
+    if (data['refresh'] is String) {
+      _refresh = data['refresh'] as String;
+      await _storage.write(_refreshKey, _refresh);
+    }
+    return true;
+  }
+
+  void _throwIfError(http.Response res) {
+    if (res.statusCode < 400) return;
+    throw ApiException(res.statusCode, _errorMessage(res));
+  }
+
+  /// Flattens DRF errors ({"detail": ...} or {"field": ["msg"]}) into one line.
+  static String _errorMessage(http.Response res) {
+    try {
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      if (data is Map) {
+        if (data['detail'] != null) return data['detail'].toString();
+        return data.entries
+            .map((e) {
+              final value = e.value is List
+                  ? (e.value as List).join(' ')
+                  : e.value.toString();
+              return e.key == 'non_field_errors' ? value : '${e.key}: $value';
+            })
+            .join('\n');
+      }
+      if (data is List) return data.join('\n');
+    } catch (_) {}
+    return 'Something went wrong (${res.statusCode}).';
+  }
+}

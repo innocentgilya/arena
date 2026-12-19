@@ -1,0 +1,17 @@
+{% extends 'web/auth_base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="card">
+  <a class="logo" href="{% url 'web:landing' %}"><span class="brand-name">StudyArena</span></a>
+  <h2 style="text-align:center">Welcome back</h2>
+  <p class="muted" style="text-align:center;margin:4px 0 20px">Sign in to keep your streak going.</p>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.GET.next }}">
+    {% if form.non_field_errors %}<div class="errors" style="margin-bottom:12px">{{ form.non_field_errors|join:' ' }}</div>{% endif %}
+    {% include 'web/partials/field.html' with f=form.email %}
+    {% include 'web/partials/field.html' with f=form.password %}
+    <button class="btn lg block" type="submit">Sign in</button>
+  </form>
+  <p class="muted" style="text-align:center;margin-top:18px">New here? <a href="{% url 'web:signup' %}"><strong>Create an account</strong></a></p>
+</div>
+{% endblock %}

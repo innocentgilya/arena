@@ -1,0 +1,310 @@
+import json
+import shutil
+import tempfile
+from datetime import timedelta
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from learning.models import Exam, Question, Topic
+from library.models import Book, UserBook
+from payments.models import Payment, SubscriptionPlan
+from social.models import AskQuestion
+from userauths.models import Profile
+
+User = get_user_model()
+MEDIA = tempfile.mkdtemp()
+
+
+@override_settings(MEDIA_ROOT=MEDIA,
+                   STORAGES={'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+                             'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}})
+class WebAppTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_kenya_maths', stdout=mock.MagicMock())
+        Question.objects.update(status=Question.Status.APPROVED)
+        cls.topic = Topic.objects.get(slug='indices-and-logarithms', grade__code='form-2')
+        cls.step1, cls.step2 = cls.topic.steps.order_by('order')[:2]
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        self.user = User.objects.create_user(email='amani@example.com', username='Amani', password='pw-123456789')
+        self.profile = Profile.objects.create(user=self.user, name='Amani Wanjiku', school='Hill', grade='Grade 10')
+
+    def sign_in(self):
+        return self.client.post('/signin/', {'email': 'amani@example.com', 'password': 'pw-123456789'})
+
+    def subscribe(self):
+        plan = SubscriptionPlan.objects.create(name='Oak', price=550, max_profiles=2, duration_days=30)
+        Payment.objects.create(user=self.user, plan=plan, amount=550, reference='T1', verified=True,
+                               valid_until=timezone.localdate() + timedelta(days=30))
+
+    # ------------------------------------------------------------ accounts
+
+    def test_pages_need_sign_in(self):
+        res = self.client.get('/dashboard/')
+        self.assertRedirects(res, '/signin/?next=/dashboard/', fetch_redirect_response=False)
+        self.assertContains(self.client.get('/'), 'Who are we?')
+
+    def test_sign_in_with_one_profile_goes_straight_home(self):
+        res = self.sign_in()
+        self.assertRedirects(res, '/dashboard/', fetch_redirect_response=False)
+        page = self.client.get('/dashboard/')
+        self.assertContains(page, 'Habari, Amani')
+        self.assertContains(page, 'data-label="Learn"')  # slim rail with hover labels
+
+    def test_wrong_password_is_refused(self):
+        res = self.client.post('/signin/', {'email': 'amani@example.com', 'password': 'nope'})
+        self.assertContains(res, 'Wrong email or password')
+
+    def test_sign_up_then_plans(self):
+        res = self.client.post('/signup/', {'username': 'Baraka', 'email': 'B@Example.com',
+                                            'password': 'long-pass-1234'})
+        self.assertRedirects(res, '/plans/', fetch_redirect_response=False)
+        self.assertTrue(User.objects.filter(email='b@example.com').exists())
+
+    def test_new_profiles_need_a_plan(self):
+        self.sign_in()
+        self.assertRedirects(self.client.get('/profiles/new/'), '/plans/', fetch_redirect_response=False)
+        self.subscribe()
+        res = self.client.post('/profiles/new/', {'name': 'Zawadi', 'school': 'Hill', 'grade': 'Grade 8'})
+        self.assertRedirects(res, '/dashboard/', fetch_redirect_response=False)
+        self.assertEqual(self.client.session['profile_id'], Profile.objects.get(name='Zawadi').id)
+
+    def test_cannot_use_someone_elses_profile(self):
+        other = User.objects.create_user(email='o@example.com', username='o', password='pw-123456789')
+        theirs = Profile.objects.create(user=other, name='Other', school='X', grade='Grade 9')
+        self.sign_in()
+        self.assertEqual(self.client.post(f'/profiles/{theirs.id}/use/').status_code, 404)
+
+    def test_old_pages_redirect_to_the_new_web_app(self):
+        self.assertRedirects(self.client.get('/user/sign-in/'), '/signin/', fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(f'/profile/{self.profile.id}/home/'), '/library/',
+                             fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(f'/books/Grade 10/{self.profile.id}/'), '/library/?grade=Grade%2010',
+                             fetch_redirect_response=False)
+
+    # ------------------------------------------------------------ learning
+
+    def test_learn_and_level_path(self):
+        self.sign_in()
+        self.assertContains(self.client.get('/learn/'), 'Indices and Logarithms')
+        page = self.client.get(f'/learn/topic/{self.topic.id}/')
+        self.assertContains(page, 'Level 1')
+        self.assertContains(page, 'Locked')
+
+    def test_practice_marks_answers_and_unlocks_the_next_level(self):
+        self.sign_in()
+        self.assertRedirects(self.client.get(f'/learn/level/{self.step2.id}/'),
+                             f'/learn/topic/{self.topic.id}/', fetch_redirect_response=False)
+        self.assertContains(self.client.get(f'/learn/level/{self.step1.id}/'), 'Check')
+        mastered = False
+        for q in Question.objects.filter(step=self.step1)[:self.step1.mastery_questions]:
+            data = {'question': q.id}
+            if q.kind == Question.Kind.MCQ:
+                data['choice'] = q.correct_index
+            else:
+                data['answer'] = q.answer
+            res = self.client.post(f'/learn/level/{self.step1.id}/', data)
+            self.assertContains(res, 'XP')
+            mastered = mastered or 'Level mastered!' in res.content.decode()
+        self.assertTrue(mastered)
+        self.assertEqual(self.client.get(f'/learn/level/{self.step2.id}/').status_code, 200)
+        self.assertContains(self.client.get('/dashboard/'), 'CONTINUE')
+
+    def test_wrong_answer_shows_the_working(self):
+        self.sign_in()
+        q = Question.objects.filter(step=self.step1, kind=Question.Kind.MCQ).first()
+        res = self.client.post(f'/learn/level/{self.step1.id}/',
+                               {'question': q.id, 'choice': (q.correct_index + 1) % len(q.choices)})
+        self.assertContains(res, 'Not quite')
+        self.assertContains(res, 'option locked right')
+
+    def test_daily_goal(self):
+        self.sign_in()
+        self.client.post('/dashboard/goal/', {'daily_goal': 20})
+        self.assertContains(self.client.get('/dashboard/'), '20 questions a day')
+
+    # ------------------------------------------------------------ exams
+
+    def test_custom_exam_flow(self):
+        self.sign_in()
+        self.assertContains(self.client.get('/exams/new/'), 'Indices and Logarithms')
+        res = self.client.post('/exams/new/', {'topics': [self.topic.id], 'count': 4, 'minutes': '10'})
+        exam = Exam.objects.get(profile=self.profile)
+        self.assertRedirects(res, f'/exams/{exam.id}/', fetch_redirect_response=False)
+        page = self.client.get(f'/exams/{exam.id}/')
+        self.assertContains(page, 'data-deadline')
+        first_kind = exam.items.get(order=1).question.kind
+        self.assertContains(page, 'name="q1"' if first_kind == 'mcq' else 'name="a1"')
+
+        items = list(exam.items.select_related('question'))
+        first = items[0]
+        # autosave (JSON), then the form submit carries the rest
+        body = ({'order': 1, 'selected_index': first.question.correct_index} if first.question.kind == 'mcq'
+                else {'order': 1, 'answer': first.question.answer})
+        saved = self.client.post(f'/exams/{exam.id}/save/', json.dumps(body), content_type='application/json')
+        self.assertEqual(saved.status_code, 200)
+        form = {}
+        for it in items[1:]:
+            if it.question.kind == 'mcq':
+                form[f'q{it.order}'] = it.question.correct_index
+            else:
+                form[f'a{it.order}'] = it.question.answer
+        self.client.post(f'/exams/{exam.id}/submit/', form)
+        exam.refresh_from_db()
+        self.assertEqual(exam.score, exam.total)
+        self.assertContains(self.client.get(f'/exams/{exam.id}/'), 'Excellent work!')
+
+    # ------------------------------------------------------------ library and community
+
+    def test_library_shelf_and_reader(self):
+        book = Book.objects.create(title='Maths Form 2', author='KLB', grade='Grade 10', subject='Maths',
+                                   published_date=timezone.localdate(), drive_file_id='x1')
+        book.pdf_file.save('m.pdf', ContentFile(b'%PDF-1.4 test'))
+        self.sign_in()
+        self.assertContains(self.client.get('/library/?grade=Grade 10'), 'Maths Form 2')
+        self.client.post(f'/library/shelf/{book.id}/toggle/')
+        self.assertTrue(UserBook.objects.filter(profile=self.profile, book=book).exists())
+        self.assertContains(self.client.get('/library/shelf/'), 'Maths Form 2')
+        self.assertContains(self.client.get(f'/library/books/{book.id}/'), 'Subscribe to read')
+        self.assertEqual(self.client.get(f'/library/books/{book.id}/pdf/').status_code, 404)
+        self.subscribe()
+        res = self.client.get(f'/library/books/{book.id}/pdf/')
+        self.assertEqual(res['Content-Type'], 'application/pdf')
+
+    def test_community_ask_and_answer(self):
+        self.sign_in()
+        res = self.client.post('/community/', {'subject': 'Maths', 'topic': 'Logs',
+                                               'question_text': 'What is $\\log_2 8$?'})
+        q = AskQuestion.objects.get()
+        self.assertRedirects(res, f'/community/{q.id}/', fetch_redirect_response=False)
+        self.client.post(f'/community/{q.id}/', {'answer_text': '3'})
+        self.assertContains(self.client.get(f'/community/{q.id}/'), '1 answer')
+
+    # ------------------------------------------------------------ compete, trophies, celebrations
+
+    def test_weekly_challenge_from_start_to_leaderboard(self):
+        self.sign_in()
+        page = self.client.get('/compete/')
+        self.assertContains(page, 'Start the challenge')
+        self.assertContains(page, 'XP leaderboard')
+        challenge_id = page.context['challenge']['id']
+        res = self.client.post(f'/compete/challenge/{challenge_id}/start/')
+        exam = Exam.objects.get(profile=self.profile, kind=Exam.Kind.CHALLENGE)
+        self.assertRedirects(res, f'/exams/{exam.id}/', fetch_redirect_response=False)
+        # a second start resumes the same attempt
+        self.client.post(f'/compete/challenge/{challenge_id}/start/')
+        self.assertEqual(Exam.objects.filter(profile=self.profile, kind=Exam.Kind.CHALLENGE).count(), 1)
+
+        first = exam.items.select_related('question').first()
+        q = first.question
+        answer = {f'q{first.order}': q.correct_index} if q.kind == Question.Kind.MCQ else {f'a{first.order}': q.answer}
+        self.client.post(f'/exams/{exam.id}/submit/', answer)
+        results = self.client.get(f'/exams/{exam.id}/')
+        self.assertContains(results, 'Rank 1 of 1')
+        self.assertContains(results, 'Trophy unlocked: Challenger')  # celebrated once, on the results page
+        self.assertNotContains(self.client.get(f'/exams/{exam.id}/'), 'Trophy unlocked: Challenger')
+        board = self.client.get('/compete/')
+        self.assertContains(board, 'Amani W. (you)')
+        self.assertContains(board, f'/exams/{exam.id}/')  # review link
+
+    def test_practice_celebrates_first_trophy_and_trophies_page(self):
+        self.sign_in()
+        q = self.step1.questions.filter(kind=Question.Kind.MCQ).first()
+        res = self.client.post(f'/learn/level/{self.step1.id}/', {'question': q.id, 'choice': q.correct_index})
+        self.assertContains(res, 'data-result="correct"')
+        data = json.loads(res.context['celebrate'] and json.dumps(res.context['celebrate']))
+        self.assertIn('Trophy unlocked: First step', [c['title'] for c in data])
+        page = self.client.get('/trophies/')
+        self.assertContains(page, '1 of ')
+        self.assertContains(page, 'Speed runner')
+        home = self.client.get('/dashboard/')
+        self.assertContains(home, 'First step')
+
+    def test_landing_shows_every_device(self):
+        page = self.client.get('/')
+        for text in ('Study anywhere, on any device', 'device-tablet.jpg', 'device-laptop.jpg', 'iPhone'):
+            self.assertContains(page, text)
+
+    # ------------------------------------------------------------ question review
+
+    def test_staff_review_page_approves_and_rejects(self):
+        Question.objects.update(status=Question.Status.DRAFT)
+        self.sign_in()
+        self.assertEqual(self.client.get('/review/').status_code, 404)  # learners cannot see it
+        self.user.is_staff = True
+        self.user.save()
+        page = self.client.get('/review/')
+        self.assertContains(page, 'Review questions')
+        first, second = [q.id for q in page.context['page'].object_list[:2]]
+        res = self.client.post('/review/decide/', {'decision': 'approve', 'ids': [first], 'back': 'status=draft'})
+        self.assertRedirects(res, '/review/?status=draft', fetch_redirect_response=False)
+        self.client.post('/review/decide/', {'decision': 'reject', 'ids': [second]})
+        self.assertEqual(Question.objects.get(id=first).status, Question.Status.APPROVED)
+        self.assertEqual(Question.objects.get(id=first).reviewed_by, self.user)
+        self.assertEqual(Question.objects.get(id=second).status, Question.Status.REJECTED)
+        self.assertContains(self.client.get('/review/?status=approved'), 'Back to review')
+
+    # ------------------------------------------------------------ monthly exams and tournaments
+
+    def test_compete_shows_monthly_exam_and_tournaments(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from learning.models import Curriculum, Tournament, TournamentRound
+        Question.objects.update(status=Question.Status.APPROVED)
+        now = timezone.now()
+        t = Tournament.objects.create(title='Maths Cup', curriculum=Curriculum.objects.get(code='ke-844'),
+                                      prize='Certificate')
+        TournamentRound.objects.create(tournament=t, number=1, name='Qualifier', opens_at=now - timedelta(hours=1),
+                                       closes_at=now + timedelta(days=2), question_count=10, advance=5)
+        TournamentRound.objects.create(tournament=t, number=2, name='Final', opens_at=now + timedelta(days=2),
+                                       closes_at=now + timedelta(days=3), question_count=10)
+        self.sign_in()
+        page = self.client.get('/compete/')
+        self.assertContains(page, 'Monthly exam')
+        self.assertContains(page, 'Start the exam')
+        self.assertContains(page, 'Maths Cup')
+        self.assertContains(self.client.get('/compete/?ranking=monthly'), "this month's exam")
+
+        # join, then sit the qualifier
+        detail = self.client.get(f'/compete/tournaments/{t.id}/')
+        self.assertContains(detail, 'Join the tournament')
+        self.client.post(f'/compete/tournaments/{t.id}/join/')
+        self.assertContains(self.client.get(f'/compete/tournaments/{t.id}/'), 'Start Qualifier')
+        res = self.client.post(f'/compete/tournaments/{t.id}/rounds/1/start/')
+        exam = Exam.objects.get(profile=self.profile, kind=Exam.Kind.TOURNAMENT)
+        self.assertRedirects(res, f'/exams/{exam.id}/')
+        self.client.post(f'/exams/{exam.id}/submit/')
+        results = self.client.get(f'/exams/{exam.id}/')
+        self.assertContains(results, 'Rank 1 of 1')
+        self.assertContains(self.client.get('/compete/tournaments/'), 'Live now')
+        # the final is not open yet
+        self.client.post(f'/compete/tournaments/{t.id}/rounds/2/start/')
+        self.assertEqual(Exam.objects.filter(profile=self.profile, kind=Exam.Kind.TOURNAMENT).count(), 1)
+
+
+class RetiredRoutesTests(TestCase):
+    """Old pages that skipped the subscription or ownership checks stay switched off."""
+
+    def test_old_unsafe_routes_are_gone(self):
+        user = get_user_model().objects.create_user(email='old@example.com', username='old', password='pass-12345-x')
+        self.client.force_login(user)
+        for url in ('/serve-pdf/1/', '/cloudpdf-config/1/', f'/settings/account/{user.id}/',
+                    '/settings/delete-account/', '/chat/questions/', '/payments/payment/create/1/abc/'):
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+        for url in ('/payments/payment/process-payment/', '/payments/payment/verify-with-paystack/'):
+            self.assertEqual(self.client.post(url, '{"reference": "x"}', content_type='application/json').status_code,
+                             404, url)
+        self.assertRedirects(self.client.get('/payments/subscription-plans/'), '/plans/', fetch_redirect_response=False)

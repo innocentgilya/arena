@@ -1,0 +1,17 @@
+{% extends 'web/base.html' %}
+{% block title %}Trophies{% endblock %}
+{% block content %}
+<div class="card hero pad row trophy-hero">
+  <span class="big-cup"><i class="ph-fill ph-trophy"></i></span>
+  <div class="grow">
+    <div class="eyebrow" style="color:var(--peri)">Your collection</div>
+    <h1 style="color:#fff;margin:4px 0">{{ earned }} of {{ total }} trophies</h1>
+    <div class="bar glass-bar"><i style="width:{{ pct }}%"></i></div>
+  </div>
+  <div class="tier-key"><span class="tier-dot bronze">Bronze</span><span class="tier-dot silver">Silver</span><span class="tier-dot gold">Gold</span><span class="tier-dot diamond">Diamond</span></div>
+</div>
+{% for group, items in groups %}
+<h2 class="section-title">{{ group }}</h2>
+<div class="trophy-grid">{% for t in items %}{% include 'web/partials/trophy.html' %}{% endfor %}</div>
+{% endfor %}
+{% endblock %}
