@@ -773,3 +773,15 @@ a.card:active { transform: scale(.99); }
   .t-hero { padding: 20px; }
   .t-cta { align-items: flex-start; text-align: left; }
 }
+
+/* ---------------------------------------------------------------- renewal reminder banner */
+.renew-banner {
+  display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 16px;
+  background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: var(--radius);
+}
+.renew-banner > i { font-size: 26px; color: var(--blue-700); flex: none; }
+.renew-banner b { display: block; color: var(--ink); }
+.renew-banner span { color: var(--muted); font-size: 14px; }
+.renew-banner.ended { background: var(--blue-100); border-color: var(--blue-300); }
+.renew-banner.ended > i { color: var(--blue-800); }
+@media (max-width: 600px) { .renew-banner { flex-wrap: wrap; } .renew-banner .btn { width: 100%; justify-content: center; } }

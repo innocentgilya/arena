@@ -28,12 +28,40 @@ class Subscription {
   final DateTime validUntil;
 }
 
+/// Where the plan stands, for the renew banner: active, ending (soon), expired (recently) or none.
+class Renewal {
+  Renewal.fromJson(Map<String, dynamic> j)
+    : state = (j['state'] ?? 'none') as String,
+      daysLeft = j['days_left'] as int?,
+      plan = (j['plan'] ?? '') as String,
+      validUntil = j['valid_until'] == null
+          ? null
+          : DateTime.parse(j['valid_until'] as String);
+
+  const Renewal.none()
+    : state = 'none',
+      daysLeft = null,
+      plan = '',
+      validUntil = null;
+
+  final String state;
+  final int? daysLeft;
+  final String plan;
+  final DateTime? validUntil;
+
+  bool get needsAttention => state == 'ending' || state == 'expired';
+  bool get expired => state == 'expired';
+}
+
 class AppUser {
   AppUser.fromJson(Map<String, dynamic> j)
     : id = j['id'] as int,
       email = j['email'] as String,
       username = j['username'] as String,
       profileCount = (j['profile_count'] ?? 0) as int,
+      renewal = j['renewal'] == null
+          ? const Renewal.none()
+          : Renewal.fromJson(j['renewal'] as Map<String, dynamic>),
       subscription = j['subscription'] == null
           ? null
           : Subscription.fromJson(j['subscription'] as Map<String, dynamic>);
@@ -43,6 +71,7 @@ class AppUser {
   final String username;
   final int profileCount;
   final Subscription? subscription;
+  final Renewal renewal;
 
   bool get isSubscribed => subscription != null;
 }

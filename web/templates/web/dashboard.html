@@ -9,6 +9,8 @@
   <a class="btn" href="{% url 'web:learn' %}"><i class="ph-bold ph-play"></i>Practise now</a>
 </div>
 
+{% include 'web/partials/renewal_banner.html' %}
+
 <a class="card hero pad row" href="{% if continue %}{% url 'web:practice' continue.step_id %}{% else %}{% url 'web:learn' %}{% endif %}" style="margin-bottom:16px">
   <div class="grow">
     <div class="small" style="opacity:.8;font-weight:800;letter-spacing:1px">{% if continue %}CONTINUE{% else %}START LEARNING{% endif %}</div>

@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:studyarena/core/api_client.dart';
 import 'package:studyarena/core/learning_models.dart';
+import 'package:studyarena/core/models.dart';
 import 'package:studyarena/core/session.dart';
 import 'package:studyarena/core/studyarena_api.dart';
 import 'package:studyarena/screens/auth_screen.dart';
+import 'package:studyarena/screens/home_screen.dart';
 import 'package:studyarena/screens/tournaments_screen.dart';
 import 'package:studyarena/widgets/adaptive_shell.dart';
 import 'package:studyarena/widgets/celebration.dart';
@@ -250,5 +252,35 @@ void main() {
     expect(find.textContaining('MONTHLY EXAM'), findsOneWidget);
     expect(find.text('40 questions'), findsOneWidget);
     expect(find.text('Start the exam'), findsOneWidget);
+  });
+
+  testWidgets('renewal banner explains when the plan ends', (tester) async {
+    Widget banner(Map<String, dynamic> json) => MaterialApp(
+      home: Scaffold(body: RenewalBanner(renewal: Renewal.fromJson(json))),
+    );
+
+    final ending = {
+      'state': 'ending',
+      'days_left': 2,
+      'plan': 'Oak',
+      'valid_until': '2027-01-10',
+    };
+    expect(Renewal.fromJson(ending).needsAttention, isTrue);
+    await tester.pumpWidget(banner(ending));
+    expect(find.text('Your Oak plan ends in 2 days'), findsOneWidget);
+
+    await tester.pumpWidget(banner({...ending, 'days_left': 0}));
+    expect(find.text('Your Oak plan ends today'), findsOneWidget);
+
+    await tester.pumpWidget(
+      banner({...ending, 'state': 'expired', 'days_left': -3}),
+    );
+    expect(find.text('Your Oak plan has ended'), findsOneWidget);
+    expect(find.text('Renew'), findsOneWidget);
+
+    expect(
+      Renewal.fromJson({'state': 'active', 'days_left': 20}).needsAttention,
+      isFalse,
+    );
   });
 }

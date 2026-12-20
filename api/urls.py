@@ -2,7 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from . import views
+from . import views, webhooks
 
 app_name = 'api'
 
@@ -27,6 +27,7 @@ urlpatterns = [
     path('plans/', views.PlanListView.as_view(), name='plans'),
     path('payments/initialize/', views.PaymentInitializeView.as_view(), name='payment-initialize'),
     path('payments/verify/', views.PaymentVerifyView.as_view(), name='payment-verify'),
+    path('payments/webhook/', webhooks.paystack_webhook, name='payment-webhook'),
 
     # learning paths, practice, streaks and exams
     path('learn/', include('learning.urls')),

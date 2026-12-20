@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from api.subscriptions import (activate, active_payment, new_reference, paystack_initialize,
+from api.subscriptions import (activate, active_payment, new_reference, paystack_initialize, plan_label,
                                paystack_verify, profile_limit_message)
 from learning import achievements, challenges, engine, services, tournaments
 from learning.models import (Curriculum, Exam, Question, Step, Topic, Tournament, TournamentRound,
@@ -123,7 +123,26 @@ def landing(request):
         return redirect('web:dashboard')
     plans = list(SubscriptionPlan.objects.all().order_by('price'))
     featured = plans[len(plans) // 2].id if plans else None
-    return render(request, 'web/landing.html', {'plans': plans, 'featured': featured})
+    cards = []
+    for i, plan in enumerate(plans):
+        n = plan.max_profiles
+        if i == 0:
+            features = ['All maths topics and levels', 'Weekly challenges and monthly exams', 'Tournaments and trophies']
+        else:
+            features = [f'Everything in {plan_label(plans[i - 1])}', f'A profile for each of {n} children', 'Progress for each child']
+        cards.append({
+            'plan': plan,
+            'name': plan_label(plan),
+            'who': '1 child' if n == 1 else (f'Up to {n} children' if i == len(plans) - 1 and i else f'{n} children'),
+            'features': features,
+            'featured': plan.id == featured,
+            'badge': 'Best for two' if n == 2 else 'Recommended',
+        })
+    return render(request, 'web/landing.html', {
+        'plans': cards,
+        'cheapest': plans[0] if plans else None,
+        'most_children': max((p.max_profiles for p in plans), default=0),
+    })
 
 
 def signin(request):
@@ -671,8 +690,8 @@ def plans_verify(request):
     payment = get_object_or_404(Payment, reference=reference, user=request.user)
     if payment.verified:
         messages.success(request, 'Your plan is active.')
-    elif paystack_verify(payment):
-        activate(payment)
+    elif tx := paystack_verify(payment):
+        activate(payment, tx)
         messages.success(request, f'Payment received. Your {payment.plan.name if payment.plan else ""} plan is active!')
     else:
         messages.error(request, 'We could not confirm that payment yet. If you were charged, try again in a minute.')

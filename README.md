@@ -82,8 +82,17 @@ All endpoints need `Authorization: Bearer <access token>` except register, login
 | `GET /api/plans/` | subscription plans |
 | `POST /api/payments/initialize/` | `{plan}` → Paystack checkout URL + reference |
 | `POST /api/payments/verify/` | `{reference}` → the server checks with Paystack, then activates the plan |
+| `POST /api/payments/webhook/` | Paystack calls this after each payment (signed with the secret key), so plans activate even if the student closes the page |
 | `GET/POST /api/questions/`, `POST /api/questions/{id}/answers/` | Q&A, posted as `{profile: id, …}` |
 | `GET /api/meta/` | grade and subject lists |
+
+## Payments and renewals
+
+- A plan starts when Paystack confirms payment: either when the student returns from Paystack, or through the webhook, whichever comes first. Activating twice is harmless.
+- **Renewing early adds the new days after the current plan ends**, so nobody loses days.
+- **Renewal reminders:** `manage.py send_renewal_reminders` (add `--dry-run` to preview) emails the account holder 3 days before the end, on the last day, and once within a week after it ends. Each goes once per payment. Locally the emails print to the console. In production a daily schedule runs it (DEPLOY.md, step 8).
+- The website home and account pages, and the app's Home screen, show a "plan ends in N days / has ended" banner with a Renew button.
+- Payments › Payments in the admin shows how each plan was paid (card, mobile money...), and Payments › Renewal reminders shows what was sent.
 
 ## Production notes
 

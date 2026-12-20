@@ -246,6 +246,22 @@ PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY', default='')
 PAYSTACK_PUBLIC_KEY = config('PAYSTACK_PUBLIC_KEY', default='')
 PAYSTACK_BASE_URL = 'https://api.paystack.co'
 
+# The address people use to reach the site, for links in emails (no trailing slash).
+SITE_URL = config('SITE_URL', default='http://localhost:8000').rstrip('/')
+
+# Email (renewal reminders). With no EMAIL_HOST, emails are printed to the console instead
+# of sent, which is what you want on your own computer. In production use an email
+# provider's SMTP details (Brevo, Mailgun, SendGrid, Zoho, Google Workspace...).
+EMAIL_HOST = config('EMAIL_HOST', default='')
+EMAIL_BACKEND = ('django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST
+                 else 'django.core.mail.backends.console.EmailBackend')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='StudyArena <hello@studyarena.local>')
+
 
 #chennels for the chat function to happen 
 ASGI_APPLICATION = "BookShelf.asgi.application"

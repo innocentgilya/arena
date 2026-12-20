@@ -1,0 +1,17 @@
+{% autoescape off %}Hi {{ name }},
+
+{% if kind == 'ending' %}Your StudyArena {{ plan }} plan ends on {{ valid_until|date:"l j F" }}, in {{ days_left }} day{{ days_left|pluralize }}.
+
+Renew now to keep reading and practising without a break. Renewing early doesn't lose any days: the new days are added after the ones you already have.{% elif kind == 'last-day' %}Your StudyArena {{ plan }} plan ends today.
+
+Renew today so tomorrow's practice, streaks and challenges carry on without a break.{% else %}Your StudyArena {{ plan }} plan ended on {{ valid_until|date:"j F" }}.
+
+Your streaks, levels, trophies and saved books are all kept. Renew to pick up exactly where you left off.{% endif %}
+
+Renew with M-Pesa or card: {{ renew_url }}
+
+Keep learning,
+The StudyArena team
+
+You're getting this because you have a StudyArena account. Questions? Just reply to this email.
+{% endautoescape %}

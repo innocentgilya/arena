@@ -9,7 +9,7 @@ from payments.models import Payment, SubscriptionPlan
 from social.models import AnswerQuestion, AskQuestion
 from userauths.models import GRADE_CHOICES as PROFILE_GRADE_CHOICES, Profile
 
-from .subscriptions import active_payment
+from .subscriptions import active_payment, renewal_status
 
 User = get_user_model()
 
@@ -53,11 +53,19 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
 class UserSerializer(serializers.ModelSerializer):
     subscription = serializers.SerializerMethodField()
+    renewal = serializers.SerializerMethodField()
     profile_count = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ['id', 'email', 'username', 'subscription', 'profile_count']
+        fields = ['id', 'email', 'username', 'subscription', 'renewal', 'profile_count']
+
+    def get_renewal(self, user):
+        """'active', 'ending' (soon), 'expired' (recently) or 'none', for the renew banner."""
+        status = renewal_status(user)
+        if 'valid_until' in status:
+            status['valid_until'] = status['valid_until'].isoformat()
+        return status
 
     def get_subscription(self, user):
         payment = active_payment(user)

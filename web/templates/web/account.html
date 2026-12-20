@@ -3,6 +3,7 @@
 {% block wrapclass %} narrow{% endblock %}
 {% block content %}
 <h1 style="margin-bottom:18px">Account</h1>
+{% include 'web/partials/renewal_banner.html' %}
 <div class="card pad row" style="margin-bottom:16px">
   {% include 'web/partials/avatar.html' with p=me lg=1 %}
   <div class="grow"><h2>{{ me.name }}</h2><p class="muted">{{ me.grade }}{% if me.school %} · {{ me.school }}{% endif %}</p><p class="small muted">{{ user.email }}</p></div>

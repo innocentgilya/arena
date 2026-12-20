@@ -1,3 +1,4 @@
+from api.subscriptions import renewal_status
 from learning import achievements
 from learning.services import stats_payload, trophy_celebrations
 
@@ -13,4 +14,5 @@ def shell(request):
         return {}
     celebrate = request.session.pop('celebrate', []) if hasattr(request, 'session') else []
     celebrate += trophy_celebrations(achievements.pop_unseen(profile))
-    return {'me': profile, 'bar': stats_payload(profile), 'celebrate': celebrate}
+    return {'me': profile, 'bar': stats_payload(profile), 'celebrate': celebrate,
+            'renewal': renewal_status(request.user)}

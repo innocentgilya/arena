@@ -9,6 +9,7 @@ This guide puts the StudyArena **server** (the Django website and the API the ph
 | Uploads (PDFs, covers, profile pictures) | **Cloud Storage** bucket, **private** | PDFs are streamed through Django, which checks the subscription. Images get links that expire after 2 hours. |
 | Passwords and keys | **Secret Manager** | Nothing secret is stored in the code or in git. |
 | Database updates | **Cloud Run job** (`studyarena-migrate`) | Runs `manage.py migrate` before each release. |
+| Renewal reminders | **Cloud Run job** (`studyarena-reminders`) + **Cloud Scheduler** | Emails plans ending soon, every morning at 9:00 Nairobi time. |
 
 Region: `africa-south1` (Johannesburg), the closest to Kenya. If Google says a service isn't available there, use `europe-west1` throughout.
 
@@ -36,7 +37,7 @@ Rough cost for a pilot: **USD 15–40 a month**. Most of it is the always-on dat
 
 ```bash
 gcloud services enable run.googleapis.com sqladmin.googleapis.com secretmanager.googleapis.com \
-  cloudbuild.googleapis.com artifactregistry.googleapis.com storage.googleapis.com iamcredentials.googleapis.com
+  cloudbuild.googleapis.com artifactregistry.googleapis.com storage.googleapis.com iamcredentials.googleapis.com cloudscheduler.googleapis.com
 
 gcloud artifacts repositories create studyarena --repository-format=docker --location=$REGION
 ```
@@ -90,6 +91,7 @@ printf '%s' "postgres://studyarena:$DB_PASSWORD@%2Fcloudsql%2F$PROJECT_ID%3A$REG
   | gcloud secrets create database-url --data-file=-
 printf '%s' 'sk_live_or_test_...' | gcloud secrets create paystack-secret-key --data-file=-
 printf '%s' 'pk_live_or_test_...' | gcloud secrets create paystack-public-key --data-file=-
+printf '%s' 'your-smtp-password' | gcloud secrets create email-password --data-file=-   # see step 8
 ```
 
 The database address points at the Cloud SQL connection socket (`/cloudsql/PROJECT:REGION:INSTANCE`, written with `%2F` and `%3A` because it sits inside a URL). To change a secret later, use `gcloud secrets versions add NAME --data-file=-`, then redeploy.
@@ -118,7 +120,7 @@ gcloud builds submit --region $REGION --tag $IMAGE .
 
 COMMON=(--region $REGION --service-account $SA
   --set-env-vars "DJANGO_DEBUG=False,GS_BUCKET_NAME=$BUCKET,GS_SA_EMAIL=$SA"
-  --set-secrets "DJANGO_SECRET_KEY=django-secret-key:latest,DATABASE_URL=database-url:latest,PAYSTACK_SECRET_KEY=paystack-secret-key:latest,PAYSTACK_PUBLIC_KEY=paystack-public-key:latest")
+  --set-secrets "DJANGO_SECRET_KEY=django-secret-key:latest,DATABASE_URL=database-url:latest,PAYSTACK_SECRET_KEY=paystack-secret-key:latest,PAYSTACK_PUBLIC_KEY=paystack-public-key:latest,EMAIL_HOST_PASSWORD=email-password:latest")
 
 # The job that updates the database before each release:
 gcloud run jobs create studyarena-migrate --image $IMAGE "${COMMON[@]}" \
@@ -136,7 +138,7 @@ Django only answers requests for addresses it knows, so tell it the address Clou
 ```bash
 export URL=$(gcloud run services describe studyarena --region $REGION --format='value(status.url)')
 gcloud run services update studyarena --region $REGION \
-  --update-env-vars "DJANGO_ALLOWED_HOSTS=${URL#https://},CSRF_TRUSTED_ORIGINS=$URL"
+  --update-env-vars "DJANGO_ALLOWED_HOSTS=${URL#https://},CSRF_TRUSTED_ORIGINS=$URL,SITE_URL=$URL"
 echo $URL
 ```
 
@@ -144,7 +146,42 @@ Open the URL: the StudyArena front page should load. Sign in, open a book, and o
 
 `--min-instances 0` is cheapest, but the first visit after a quiet spell takes a few seconds while the server starts. Set `--min-instances 1` (a few dollars a month more) once you have real users.
 
-## 8. Point the apps at the server
+## 8. Payments webhook and renewal reminders
+
+**Paystack webhook.** Paystack tells the server about every successful payment, even when the student closes the page before returning to StudyArena. In the Paystack dashboard › Settings › API Keys & Webhooks, set the **Webhook URL** to:
+
+```
+https://YOUR-CLOUD-RUN-URL/api/payments/webhook/
+```
+
+Do this separately for test mode and live mode. The server only accepts webhooks signed with your Paystack secret key.
+
+**Email.** Reminders need an email provider that offers SMTP. Brevo, Mailgun, SendGrid and Zoho all have free or cheap plans, as does Google Workspace if you use it. Verify your sending domain with the provider so emails don't land in spam. Put the password in the `email-password` secret (step 5), then:
+
+```bash
+gcloud run services update studyarena --region $REGION --update-env-vars \
+  "EMAIL_HOST=smtp-relay.brevo.com,EMAIL_PORT=587,EMAIL_HOST_USER=you@example.com,DEFAULT_FROM_EMAIL=StudyArena <hello@yourdomain.com>"
+```
+
+**Daily reminders.** This is a job that emails plans ending in 3 days, ending today, or ended in the last week, plus a schedule that runs it every morning:
+
+```bash
+gcloud run jobs create studyarena-reminders --image $IMAGE "${COMMON[@]}" \
+  --set-cloudsql-instances $CONN --command python --args manage.py,send_renewal_reminders
+gcloud run jobs update studyarena-reminders --region $REGION --update-env-vars \
+  "SITE_URL=$URL,EMAIL_HOST=smtp-relay.brevo.com,EMAIL_PORT=587,EMAIL_HOST_USER=you@example.com,DEFAULT_FROM_EMAIL=StudyArena <hello@yourdomain.com>"
+
+gcloud run jobs add-iam-policy-binding studyarena-reminders --region $REGION \
+  --member=serviceAccount:$SA --role=roles/run.invoker
+gcloud scheduler jobs create http studyarena-reminders --location $REGION \
+  --schedule "0 9 * * *" --time-zone "Africa/Nairobi" --http-method POST \
+  --uri "https://run.googleapis.com/v2/projects/$PROJECT_ID/locations/$REGION/jobs/studyarena-reminders:run" \
+  --oauth-service-account-email $SA
+```
+
+If Cloud Scheduler isn't offered in `africa-south1`, create only the schedule in `europe-west1`; it can still start the job in Johannesburg. To try it straight away, run `gcloud run jobs execute studyarena-reminders --region $REGION --wait`. Each reminder goes once per payment, so running it twice is harmless. The admin (Payments › Renewal reminders) shows what was sent.
+
+## 9. Point the apps at the server
 
 - **Phone and tablet app:** build it with the new address:
   ```bash
@@ -155,7 +192,7 @@ Open the URL: the StudyArena front page should load. Sign in, open a book, and o
 - **Flutter web build on another address** (only if you host it): add that address to `CORS_ALLOWED_ORIGINS` on the service.
 - **Social sign-in (Google, Microsoft, Apple):** in `/admin/` › Sites, change `example.com` to your domain, and add the new callback URLs in each provider's console.
 
-## 9. Releasing updates
+## 10. Releasing updates
 
 After the first deploy, every update is:
 
@@ -165,16 +202,17 @@ deploy/release.sh
 
 It builds the image, runs `migrate` with it, then switches traffic to the new version. Cloud Run keeps old versions, so to undo a bad release, send traffic back to the previous revision in the Cloud Run console (Revisions tab).
 
-## 10. Keep an eye on it
+## 11. Keep an eye on it
 
 - **Budget alert:** Billing › Budgets & alerts › create a budget (e.g. USD 50) with email alerts.
 - **Logs and errors:** Cloud Run › studyarena › Logs. Django errors appear there.
 - **Backups:** Cloud SQL › studyarena-db › Backups. They run daily, and Google keeps 7 by default.
 
-## 11. Your own domain (later)
+## 12. Your own domain (later)
 
 When you have a domain (e.g. `studyarena.co.ke`):
 
 1. Connect it to the service. Cloud Run's own domain mapping isn't offered in every region, so if `africa-south1` doesn't have it, put **Firebase Hosting** (simplest) or a **load balancer** in front of Cloud Run.
-2. Add the domain: `--update-env-vars "^@^DJANGO_ALLOWED_HOSTS=studyarena.co.ke,www.studyarena.co.ke@CSRF_TRUSTED_ORIGINS=https://studyarena.co.ke,https://www.studyarena.co.ke"` (the `^@^` lets the values contain commas).
-3. Once everything has worked over HTTPS for a few weeks, raise `DJANGO_HSTS_SECONDS` to `31536000` (one year).
+2. Update the Paystack webhook URL and `SITE_URL` (the address used in email links) to the new domain.
+3. Add the domain: `--update-env-vars "^@^DJANGO_ALLOWED_HOSTS=studyarena.co.ke,www.studyarena.co.ke@CSRF_TRUSTED_ORIGINS=https://studyarena.co.ke,https://www.studyarena.co.ke"` (the `^@^` lets the values contain commas).
+4. Once everything has worked over HTTPS for a few weeks, raise `DJANGO_HSTS_SECONDS` to `31536000` (one year).

@@ -213,9 +213,10 @@ class PaymentVerifyView(APIView):
             raise ValidationError({'reference': 'This field is required.'})
         payment = get_object_or_404(Payment, reference=reference, user=request.user)
         if not payment.verified:
-            if not paystack_verify(payment):
+            tx = paystack_verify(payment)
+            if not tx:
                 return Response({'detail': 'Payment not completed yet.'}, status=status.HTTP_402_PAYMENT_REQUIRED)
-            activate(payment)
+            activate(payment, tx)
         return Response(s.UserSerializer(request.user).data)
 
 

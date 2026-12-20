@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../core/learning_models.dart';
+import '../core/models.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/motion.dart';
@@ -137,6 +138,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else ...[
+                if (session.user?.renewal.needsAttention ?? false)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: FadeSlideIn(
+                      child: RenewalBanner(renewal: session.user!.renewal),
+                    ),
+                  ),
                 FadeSlideIn(
                   child: PressScale(child: _ContinueCard(stats: stats)),
                 ),
@@ -595,6 +603,80 @@ class _TrophyStrip extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// "Your plan ends in 2 days" / "Your plan has ended", with a Renew button.
+class RenewalBanner extends StatelessWidget {
+  const RenewalBanner({super.key, required this.renewal});
+
+  final Renewal renewal;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final days = renewal.daysLeft ?? 0;
+    final plan = renewal.plan.isEmpty
+        ? 'Your plan'
+        : 'Your ${renewal.plan} plan';
+    final (title, detail) = renewal.expired
+        ? (
+            '$plan has ended',
+            'Your streaks, levels and trophies are saved. Renew to keep going.',
+          )
+        : days == 0
+        ? ('$plan ends today', 'Renew now so tomorrow\'s practice carries on.')
+        : (
+            '$plan ends in $days day${days == 1 ? '' : 's'}',
+            'Renewing early adds the new days after the ones you have.',
+          );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      decoration: BoxDecoration(
+        color: renewal.expired ? blueWash : const Color(0xFFF4F8FF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: renewal.expired
+              ? const Color(0xFF93C5FD)
+              : const Color(0xFFC7DCFF),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            renewal.expired
+                ? PhosphorIconsFill.hourglassSimpleLow
+                : PhosphorIconsFill.hourglassSimpleMedium,
+            color: renewal.expired ? brandBlueDark : brandBlue,
+            size: 28,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(detail, style: text.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          renewal.expired
+              ? FilledButton(
+                  onPressed: () => context.push('/plans'),
+                  child: const Text('Renew'),
+                )
+              : OutlinedButton(
+                  onPressed: () => context.push('/plans'),
+                  child: const Text('Renew'),
+                ),
+        ],
+      ),
     );
   }
 }

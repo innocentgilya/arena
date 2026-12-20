@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Release a new version of the StudyArena server to Cloud Run.
 #   1. builds the server image with Cloud Build,
-#   2. runs database migrations with that image (Cloud Run job "studyarena-migrate"),
+#   2. runs database migrations with that image (Cloud Run job "studyarena-migrate")
+#      and points the daily reminders job at it,
 #   3. switches the live service to the new image.
 # First-time setup is in DEPLOY.md. Usage:  deploy/release.sh
 set -euo pipefail
@@ -27,6 +28,10 @@ gcloud builds submit --project "$PROJECT_ID" --region "$REGION" --tag "$IMAGE" .
 echo "==> Running database migrations"
 gcloud run jobs update studyarena-migrate --project "$PROJECT_ID" --region "$REGION" --image "$IMAGE"
 gcloud run jobs execute studyarena-migrate --project "$PROJECT_ID" --region "$REGION" --wait
+
+if gcloud run jobs describe studyarena-reminders --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
+  gcloud run jobs update studyarena-reminders --project "$PROJECT_ID" --region "$REGION" --image "$IMAGE"
+fi
 
 echo "==> Deploying the service"
 gcloud run deploy "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --image "$IMAGE"

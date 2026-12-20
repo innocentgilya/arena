@@ -1,0 +1,18 @@
+{% if renewal.state == 'ending' or renewal.state == 'expired' %}
+<div class="renew-banner{% if renewal.state == 'expired' %} ended{% endif %}">
+  <i class="ph-fill {% if renewal.state == 'expired' %}ph-hourglass-simple-low{% else %}ph-hourglass-simple-medium{% endif %}"></i>
+  <div class="grow">
+    {% if renewal.state == 'expired' %}
+    <b>Your {{ renewal.plan }} plan ended on {{ renewal.valid_until|date:'j M' }}.</b>
+    <span>Your streaks, levels and trophies are saved. Renew to keep going.</span>
+    {% elif renewal.days_left == 0 %}
+    <b>Your {{ renewal.plan }} plan ends today.</b>
+    <span>Renew now so tomorrow's practice carries on.</span>
+    {% else %}
+    <b>Your {{ renewal.plan }} plan ends in {{ renewal.days_left }} day{{ renewal.days_left|pluralize }}.</b>
+    <span>Renewing early adds the new days after the ones you have.</span>
+    {% endif %}
+  </div>
+  <a class="btn sm{% if renewal.state != 'expired' %} ghost{% endif %}" href="{% url 'web:plans' %}">Renew</a>
+</div>
+{% endif %}

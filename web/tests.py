@@ -53,7 +53,7 @@ class WebAppTests(TestCase):
     def test_pages_need_sign_in(self):
         res = self.client.get('/dashboard/')
         self.assertRedirects(res, '/signin/?next=/dashboard/', fetch_redirect_response=False)
-        self.assertContains(self.client.get('/'), 'Who are we?')
+        self.assertContains(self.client.get('/'), 'Practice makes')
 
     def test_sign_in_with_one_profile_goes_straight_home(self):
         res = self.sign_in()
@@ -233,7 +233,16 @@ class WebAppTests(TestCase):
 
     def test_landing_shows_every_device(self):
         page = self.client.get('/')
-        for text in ('Study anywhere, on any device', 'device-tablet.jpg', 'device-laptop.jpg', 'iPhone'):
+        for text in ('Start on your phone. Finish on the laptop.', 'device-tablet.jpg', 'device-laptop.jpg', 'iPhone'):
+            self.assertContains(page, text)
+
+    def test_landing_plans_come_from_the_database(self):
+        SubscriptionPlan.objects.create(name='Maple', price=350, max_profiles=1, duration_days=30)
+        SubscriptionPlan.objects.create(name='Oak', price=550, max_profiles=2, duration_days=30)
+        SubscriptionPlan.objects.create(name='Redwood', price=900, max_profiles=4, duration_days=30)
+        page = self.client.get('/')
+        for text in ('Choose Maple', 'KSh 550', 'Best for two', 'Everything in Oak', 'Up to 4 children',
+                     'From KSh 350 for 30 days', 'Example leaderboard'):
             self.assertContains(page, text)
 
     # ------------------------------------------------------------ question review
