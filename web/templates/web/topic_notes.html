@@ -1,0 +1,52 @@
+{% extends 'web/base.html' %}
+{% load notes %}
+{% block title %}Notes: {{ topic.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'web:topic' topic.id %}"><i class="ph ph-arrow-left"></i>{{ topic.name }}</a>
+<div class="page-head">
+  <div class="grow">
+    <span class="eyebrow">Before you start</span>
+    <h1>{{ topic.name }}</h1>
+    <p class="muted">{{ topic.curriculum.short_name }} · {{ topic.grade.name }} · {{ noted|length }} short note{{ noted|length|pluralize }}</p>
+  </div>
+</div>
+
+<div class="notes-layout">
+  {% if noted %}
+  <nav class="notes-toc" aria-label="On this page">
+    <strong class="small muted">On this page</strong>
+    {% if topic.notes %}<a href="#overview"><i class="ph ph-compass"></i>Overview</a>{% endif %}
+    {% for s in noted %}<a href="#level-{{ s.order }}"><span class="toc-num">{{ s.order }}</span>{{ s.title }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+
+  <div class="notes-main">
+    {% if topic.notes %}
+    <section class="card notes-card overview reveal" id="overview">
+      <div class="notes-head"><span class="tile"><i class="ph-fill ph-compass"></i></span><div class="grow"><span class="lvl">Overview</span><h2>What this topic is about</h2></div></div>
+      <div class="notes-body">{{ topic.notes|notes }}</div>
+    </section>
+    {% endif %}
+
+    {% for s in noted %}
+    <section class="card notes-card reveal" id="level-{{ s.order }}">
+      <div class="notes-head">
+        <span class="tile{% if s.mastery.state == 'mastered' %} good{% elif s.mastery.state == 'locked' %} grey{% endif %}"><i class="ph-fill {% if s.mastery.state == 'mastered' %}ph-star{% elif s.mastery.state == 'locked' %}ph-lock-simple{% else %}ph-book-open-text{% endif %}"></i></span>
+        <div class="grow"><span class="lvl">Level {{ s.order }}</span><h2>{{ s.title }}</h2>{% if s.objective %}<p class="small muted">{{ s.objective }}</p>{% endif %}</div>
+      </div>
+      <div class="notes-body">{{ s.notes|notes }}</div>
+      <div class="notes-foot">
+        {% if s.mastery.state == 'locked' %}
+        <span class="small muted"><i class="ph ph-lock-simple"></i> Master level {{ s.order|add:"-1" }} to unlock this level.</span>
+        {% else %}
+        <span class="small muted">{% if s.mastery.state == 'mastered' %}Mastered ✓{% elif s.mastery.answered %}{{ s.mastery.answered }}/{{ s.mastery.required }} answered{% else %}Ready when you are.{% endif %}</span>
+        <a class="btn" href="{% url 'web:practice' s.id %}">{% if s.mastery.state == 'mastered' %}Practise again{% elif s.mastery.answered %}Continue level {{ s.order }}{% else %}Start level {{ s.order }}{% endif %} <i class="ph-bold ph-arrow-right"></i></a>
+        {% endif %}
+      </div>
+    </section>
+    {% empty %}
+    {% if not topic.notes %}<div class="card pad">Notes for this topic are being written. You can still <a href="{% url 'web:topic' topic.id %}">start the levels</a>.</div>{% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

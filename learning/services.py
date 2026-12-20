@@ -68,7 +68,7 @@ def topics_with_progress(profile, curriculum=None, subject=None, grade=None):
         step_count=Count('steps', distinct=True),
         question_count=Count('questions', filter=Q(questions__status=Question.Status.APPROVED),
                              distinct=True),
-    )
+    ).order_by('curriculum__order', 'grade__order', 'order', 'name')
     if curriculum:
         qs = qs.filter(curriculum__code=curriculum)
     if subject:
@@ -87,8 +87,9 @@ def topics_with_progress(profile, curriculum=None, subject=None, grade=None):
 def steps_with_progress(profile, topic):
     mastered = set(StepProgress.objects.filter(profile=profile, mastered_at__isnull=False)
                    .values_list('step_id', flat=True))
+    # order_by is needed: Django drops Meta.ordering from queries with GROUP BY.
     steps = list(topic.steps.annotate(question_count=Count(
-        'questions', filter=Q(questions__status=Question.Status.APPROVED))))
+        'questions', filter=Q(questions__status=Question.Status.APPROVED))).order_by('order'))
     for s in steps:
         s.mastery = engine.step_status(profile, s, mastered)
     return steps

@@ -20,6 +20,7 @@ urlpatterns = [
 
     path('learn/', views.learn, name='learn'),
     path('learn/topic/<int:topic_id>/', views.topic, name='topic'),
+    path('learn/topic/<int:topic_id>/notes/', views.topic_notes, name='topic_notes'),
     path('learn/level/<int:step_id>/', views.practice, name='practice'),
 
     path('exams/', views.exams, name='exams'),

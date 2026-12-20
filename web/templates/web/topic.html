@@ -8,6 +8,16 @@
   <span class="chip blue">{{ mastered }}/{{ steps|length }} mastered</span>
 </div>
 <div class="bar good"><i style="width:{{ pct }}%"></i></div>
+{% if has_notes %}
+<a class="card notes-callout" href="{% url 'web:topic_notes' topic.id %}">
+  <span class="tile"><i class="ph-fill ph-book-open-text"></i></span>
+  <div class="grow">
+    <strong>Before you start: read the notes</strong>
+    <p class="small muted">{% if mastered %}Need a reminder? The key rules and worked examples for every level are here.{% else %}A few minutes on the key rules and worked examples makes the first level much easier.{% endif %}</p>
+  </div>
+  <span class="btn soft">Read notes <i class="ph-bold ph-arrow-right"></i></span>
+</a>
+{% endif %}
 <div class="path">
   {% for s in steps %}
     {% if not forloop.first %}<span class="connector"></span>{% endif %}

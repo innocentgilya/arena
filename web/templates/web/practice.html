@@ -1,4 +1,5 @@
 {% extends 'web/base.html' %}
+{% load notes %}
 {% block title %}{{ step.title }}{% endblock %}
 {% block wrapclass %} narrow{% endblock %}
 {% block content %}
@@ -12,6 +13,13 @@
 {% if result.mastered_now %}
 <div class="celebrate"><i class="ph-fill ph-trophy"></i><h2 style="margin-top:6px">Level mastered!</h2><p class="muted">You unlocked the next level.</p>
   <div class="row" style="justify-content:center;margin-top:14px"><a class="btn ghost" href="{% url 'web:practice' step.id %}">Keep practising</a><a class="btn" href="{% url 'web:topic' step.topic_id %}">Next level <i class="ph-bold ph-arrow-right"></i></a></div></div>
+{% endif %}
+
+{% if step.notes %}
+<details class="card level-notes"{% if notes_open %} open{% endif %}>
+  <summary><span class="tile"><i class="ph-fill ph-book-open-text"></i></span><span class="grow"><strong>Notes for this level</strong><span class="small muted">{% if notes_open %}Read these first, then answer below.{% else %}The key rules and examples, if you need them.{% endif %}</span></span><i class="ph-bold ph-caret-down caret"></i></summary>
+  <div class="notes-body">{{ step.notes|notes }}</div>
+</details>
 {% endif %}
 
 {% if question %}

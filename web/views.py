@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 from api.subscriptions import (activate, active_payment, new_reference, paystack_initialize, plan_label,
                                paystack_verify, profile_limit_message)
 from learning import achievements, challenges, engine, services, tournaments
-from learning.models import (Curriculum, Exam, Question, Step, Topic, Tournament, TournamentRound,
+from learning.models import (Curriculum, Exam, Question, Step, Subject, Topic, Tournament, TournamentRound,
                              WeeklyChallenge)
 from learning.services import LearningError
 from library.models import GRADE_CHOICES, Book, PastPapaer, UserBook
@@ -274,15 +274,27 @@ def set_goal(request):
 def learn(request):
     if request.GET.get('curriculum'):
         request.session[f'curriculum_{request.profile.id}'] = request.GET['curriculum']
+    subjects = list(Subject.objects.all())
+    key = f'subject_{request.profile.id}'
+    if request.GET.get('subject') and any(s.slug == request.GET['subject'] for s in subjects):
+        request.session[key] = request.GET['subject']
+    slug = request.session.get(key, 'mathematics')
+    subject = next((s for s in subjects if s.slug == slug), None) or next(
+        (s for s in subjects if s.is_available), subjects[0] if subjects else None)
+
     code = _curriculum(request, request.profile)
     curricula = list(Curriculum.objects.filter(is_active=True).prefetch_related('grades'))
     current = next((c for c in curricula if c.code == code), curricula[0] if curricula else None)
     grade = request.GET.get('grade') or None
-    topics = services.topics_with_progress(request.profile, current.code if current else None, grade=grade)
+    topics = []
+    if subject and subject.is_available:
+        topics = services.topics_with_progress(request.profile, current.code if current else None,
+                                               subject=subject.slug, grade=grade)
     for t in topics:
         t.pct = round(100 * t.mastered_steps / t.step_count) if t.step_count else 0
     return render(request, 'web/learn.html', {
-        'nav': 'learn', 'curricula': curricula, 'current': current, 'grade': grade,
+        'nav': 'learn', 'subjects': subjects, 'subject': subject,
+        'curricula': curricula, 'current': current, 'grade': grade,
         'paths': [t for t in topics if t.step_count],
         'later': [t for t in topics if not t.step_count],
     })
@@ -299,6 +311,18 @@ def topic(request, topic_id):
     return render(request, 'web/topic.html', {
         'nav': 'learn', 'topic': topic, 'steps': steps, 'mastered': mastered,
         'pct': round(100 * mastered / len(steps)) if steps else 0,
+        'has_notes': bool(topic.notes or any(s.notes for s in steps)),
+    })
+
+
+@profile_required
+def topic_notes(request, topic_id):
+    """The "Before you start" notes: the topic overview, then the notes for each level."""
+    topic = get_object_or_404(Topic.objects.select_related('grade', 'curriculum', 'subject'), id=topic_id)
+    steps = services.steps_with_progress(request.profile, topic)
+    return render(request, 'web/topic_notes.html', {
+        'nav': 'learn', 'topic': topic, 'steps': steps,
+        'noted': [s for s in steps if s.notes],
     })
 
 
@@ -338,6 +362,8 @@ def practice(request, step_id):
         'progress_pct': 100 if p['state'] == 'mastered' else round(100 * min(p['answered'], p['required']) / p['required']),
         'started': int(timezone.now().timestamp() * 1000),
         'praise': ['Correct!', 'Nice one!', 'Sawa sawa!', 'Great work!', 'Spot on!'][p['answered'] % 5],
+        # Open the level's notes above the first question; after that they stay one click away.
+        'notes_open': not result and p['answered'] == 0,
     })
 
 

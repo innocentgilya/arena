@@ -10,7 +10,7 @@ from django.db import transaction
 from django.utils.text import slugify
 
 from learning.models import Curriculum, GradeLevel, Question, Step, Subject, Topic
-from learning.syllabus import kenya, logarithms, paths_844, paths_cbc
+from learning.syllabus import kenya, logarithms, paths_844, paths_cbc, subjects
 
 
 class Command(BaseCommand):
@@ -18,8 +18,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        maths, _ = Subject.objects.get_or_create(
-            slug='mathematics', defaults={'name': 'Mathematics', 'color': '#005246', 'order': 1})
+        subjects.load_subjects(Subject)
+        maths = Subject.objects.get(slug='mathematics')
 
         grades = {}
         for c in kenya.CURRICULA:
@@ -55,8 +55,9 @@ class Command(BaseCommand):
                 for q in s['questions']:
                     questions += self._question(topic, step, q)
 
+        notes = subjects.load_notes(Topic, Step)
         self.stdout.write(self.style.SUCCESS(
-            f'Added {topics} topics, {steps} levels and {questions} draft questions. '
+            f'Added {topics} topics, {steps} levels, {questions} draft questions and {notes} notes. '
             f'Review drafts in the admin under Learning › Questions (filter Status = Draft).'))
 
     def _topic(self, grade, subject, name, order, strand=''):

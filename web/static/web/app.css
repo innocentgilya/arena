@@ -174,7 +174,7 @@ p { margin: 0; }
 .btn.glass:hover { background: rgba(255, 255, 255, .18); }
 .card.hero h2, .card.hero h3 { color: #fff; }
 a.card { display: block; color: inherit; transition: border-color .15s, transform .15s; }
-a.card.row, a.card.topic-card { display: flex; }
+a.card.row, a.card.topic-card, a.card.notes-callout { display: flex; }
 a.card:hover { border-color: var(--blue-300); transform: translateY(-1px); }
 
 .grid { display: grid; gap: 16px; }
@@ -785,3 +785,82 @@ a.card:active { transform: scale(.99); }
 .renew-banner.ended { background: var(--blue-100); border-color: var(--blue-300); }
 .renew-banner.ended > i { color: var(--blue-800); }
 @media (max-width: 600px) { .renew-banner { flex-wrap: wrap; } .renew-banner .btn { width: 100%; justify-content: center; } }
+
+/* ------------------------------------------------ Learn: subjects */
+.subjects { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 14px; margin-bottom: 10px; scrollbar-width: thin; }
+.subject {
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: 112px; padding: 14px 8px 12px; border-radius: 16px; background: #fff; border: 1px solid var(--line);
+  color: var(--ink); text-align: center; transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.subject:hover { border-color: var(--blue-300); transform: translateY(-2px); box-shadow: var(--shadow); color: var(--ink); }
+.subject-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: var(--blue-50); color: var(--blue-600); transition: background .15s, color .15s; }
+.subject-name { font-size: 13px; font-weight: 800; line-height: 1.2; }
+.subject.on { border-color: var(--blue-600); box-shadow: 0 0 0 3px var(--blue-100); }
+.subject.on .subject-icon { background: var(--blue-600); color: #fff; }
+.subject.soon .subject-icon { background: #f1f4f9; color: #9aa6bd; }
+.subject.soon .subject-name { color: var(--muted); }
+.subject.soon.on .subject-icon { background: var(--blue-100); color: var(--blue-700); }
+.subject-soon { position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 800; letter-spacing: .3px; padding: 2px 7px; border-radius: 99px; background: var(--blue-50); color: var(--blue-700); }
+.subject-coming { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.subject-coming h2 { margin-bottom: 4px; }
+
+/* ------------------------------------------------ Notes */
+.notes-callout { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-top: 16px; }
+.notes-callout p { margin-top: 2px; }
+.notes-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.notes-toc { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 2px; }
+.notes-toc strong { margin: 0 0 6px 10px; }
+.notes-toc a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; color: var(--muted); font-weight: 700; font-size: 14px; line-height: 1.3; }
+.notes-toc a:hover { background: var(--blue-50); color: var(--blue-700); }
+.notes-toc a.on { background: var(--blue-100); color: var(--blue-700); }
+.notes-toc .ph { font-size: 18px; width: 22px; text-align: center; }
+.toc-num { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--blue-50); color: var(--blue-700); }
+.notes-toc a.on .toc-num { background: var(--blue-600); color: #fff; }
+.notes-main { display: flex; flex-direction: column; gap: 18px; max-width: 760px; }
+.notes-card { padding: 22px 26px; scroll-margin-top: 84px; }
+.notes-head { display: flex; gap: 14px; align-items: flex-start; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.notes-head h2 { margin: 0; }
+.notes-head .lvl { font-size: 12px; font-weight: 800; color: var(--blue-600); text-transform: uppercase; letter-spacing: .6px; }
+.notes-card.overview { background: linear-gradient(180deg, var(--blue-50), #fff 70%); }
+.tile.good { background: #e8f7ee; color: var(--good); }
+.notes-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+.notes-body { font-size: 15.5px; line-height: 1.65; color: var(--ink); }
+.notes-body > * + * { margin-top: 12px; }
+.notes-body h3 { font-size: 16px; margin-top: 20px; color: var(--blue-800); }
+.notes-body ul { padding-left: 20px; }
+.notes-body li + li { margin-top: 4px; }
+.notes-body li::marker { color: var(--blue-500); }
+.notes-body strong { color: var(--blue-800); }
+.note-rule, .note-ex { border-radius: 14px; padding: 12px 16px 14px; }
+.note-rule { background: var(--blue-50); border: 1px solid var(--blue-200); }
+.note-rule p { font-size: 16.5px; }
+.note-rule p + p { margin-top: 8px; }
+.note-ex { background: #fbfcfe; border: 1px dashed #cfdcf0; }
+.note-ex p + p { margin-top: 6px; }
+.note-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--blue-700); margin-bottom: 6px; }
+.note-ex .note-tag { color: var(--muted); }
+.notes-body .katex { font-size: 1.08em; }
+
+.level-notes { margin-bottom: 16px; overflow: hidden; }
+.level-notes summary { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; }
+.level-notes summary::-webkit-details-marker { display: none; }
+.level-notes summary .grow { display: flex; flex-direction: column; }
+.level-notes .caret { color: var(--muted); transition: transform .2s; }
+.level-notes[open] .caret { transform: rotate(180deg); }
+.level-notes[open] summary { border-bottom: 1px solid var(--line); }
+.level-notes .notes-body { padding: 16px 22px 20px; }
+
+@media (max-width: 900px) {
+  .notes-layout { grid-template-columns: 1fr; gap: 14px; }
+  .notes-toc { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+  .notes-toc strong { display: none; }
+  .notes-toc a { flex: none; background: #fff; border: 1px solid var(--line); }
+}
+@media (max-width: 600px) {
+  .subject { width: 96px; padding: 12px 6px 10px; }
+  .notes-card { padding: 18px 16px; }
+  .notes-foot .btn { width: 100%; justify-content: center; }
+  .subject-coming .btn { width: 100%; justify-content: center; }
+}

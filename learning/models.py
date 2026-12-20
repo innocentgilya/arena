@@ -45,10 +45,19 @@ class GradeLevel(models.Model):
         return f'{self.curriculum.short_name} {self.name}'
 
 
+NOTES_HELP = ('Short notes shown before the learner starts. Each line is a paragraph, or starts with '
+              '"## " (heading), "- " (list item), "> " (worked example) or "! " (key rule). '
+              '**bold**, maths in $...$.')
+
+
 class Subject(models.Model):
     name = models.CharField(max_length=60)
     slug = models.SlugField(unique=True)
     color = models.CharField(max_length=7, default='#005246', help_text='Hex colour for the app')
+    icon = models.CharField(max_length=40, default='book-open',
+                            help_text='Phosphor icon name, e.g. "math-operations" (phosphoricons.com)')
+    is_available = models.BooleanField(
+        default=True, help_text='Untick to show the subject as "Coming soon" on the Learn page')
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -66,6 +75,7 @@ class Topic(models.Model):
     name = models.CharField(max_length=120)
     slug = models.SlugField(max_length=140)
     description = models.TextField(blank=True)
+    notes = models.TextField(blank=True, help_text=NOTES_HELP)
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -82,6 +92,7 @@ class Step(models.Model):
     order = models.PositiveIntegerField(default=1)
     title = models.CharField(max_length=120)
     objective = models.TextField(blank=True, help_text='What the learner can do after this level')
+    notes = models.TextField(blank=True, help_text=NOTES_HELP)
     mastery_questions = models.PositiveIntegerField(
         default=20, help_text='Mastery is judged on this many most recent answers')
     mastery_accuracy = models.PositiveIntegerField(

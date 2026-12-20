@@ -102,6 +102,42 @@ class WebAppTests(TestCase):
         self.assertContains(page, 'Level 1')
         self.assertContains(page, 'Locked')
 
+    def test_learn_lists_subjects_and_coming_soon(self):
+        self.sign_in()
+        page = self.client.get('/learn/')
+        for name in ('Mathematics', 'Physics', 'Chemistry', 'Biology', 'Geography', 'History', 'Social Studies', 'Music'):
+            self.assertContains(page, name)
+        self.assertContains(page, 'Indices and Logarithms')
+        page = self.client.get('/learn/?subject=physics')
+        self.assertContains(page, 'Physics is coming soon')
+        self.assertNotContains(page, 'Indices and Logarithms')
+        # The choice is remembered, and maths comes back when picked.
+        self.assertContains(self.client.get('/learn/'), 'Physics is coming soon')
+        self.assertContains(self.client.get('/learn/?subject=mathematics'), 'Indices and Logarithms')
+
+    def test_notes_before_the_levels(self):
+        self.sign_in()
+        self.assertContains(self.client.get(f'/learn/topic/{self.topic.id}/'), 'Before you start: read the notes')
+        page = self.client.get(f'/learn/topic/{self.topic.id}/notes/')
+        self.assertContains(page, 'What this topic is about')
+        self.assertContains(page, 'Laws of indices')
+        self.assertContains(page, 'a^m \\times a^n = a^{m+n}')  # maths left for KaTeX
+        self.assertContains(page, 'class="note-rule"')
+        self.assertContains(page, 'Start level 1')
+        self.assertContains(page, 'Master level 1 to unlock this level.')
+        # The level's notes open above the first question, then fold away once you've answered.
+        page = self.client.get(f'/learn/level/{self.step1.id}/')
+        self.assertContains(page, 'Notes for this level')
+        self.assertContains(page, '<details class="card level-notes" open>')
+
+    def test_notes_markup_is_escaped(self):
+        from web.templatetags.notes import notes
+        html = notes('## Rules\n! $a^0 = 1$\n- **one** <b>two</b>\n- three\n> worked\n> still worked\nplain')
+        self.assertIn('<h3>Rules</h3>', html)
+        self.assertIn('<ul><li><strong>one</strong> &lt;b&gt;two&lt;/b&gt;</li><li>three</li></ul>', html)
+        self.assertEqual(html.count('class="note-ex"'), 1)
+        self.assertIn('<p>plain</p>', html)
+
     def test_practice_marks_answers_and_unlocks_the_next_level(self):
         self.sign_in()
         self.assertRedirects(self.client.get(f'/learn/level/{self.step2.id}/'),

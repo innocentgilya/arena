@@ -2,10 +2,30 @@
 {% block title %}Learn{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div class="grow"><h1>Learn</h1><p class="muted">Pick a topic and climb its levels.</p></div>
-  <div class="segmented">{% for c in curricula %}<a href="?curriculum={{ c.code }}" class="{% if c == current %}on{% endif %}"><i class="ph {% if 'cbc' in c.code %}ph-puzzle-piece{% else %}ph-graduation-cap{% endif %}"></i>{{ c.short_name }}</a>{% endfor %}</div>
+  <div class="grow"><h1>Learn</h1><p class="muted">Choose a subject, read the short notes, then climb the levels.</p></div>
+  {% if subject.is_available %}<div class="segmented">{% for c in curricula %}<a href="?curriculum={{ c.code }}" class="{% if c == current %}on{% endif %}"><i class="ph {% if 'cbc' in c.code %}ph-puzzle-piece{% else %}ph-graduation-cap{% endif %}"></i>{{ c.short_name }}</a>{% endfor %}</div>{% endif %}
 </div>
-{% if current %}
+{% if subjects %}
+<nav class="subjects" aria-label="Subjects">
+  {% for s in subjects %}
+  <a class="subject{% if s == subject %} on{% endif %}{% if not s.is_available %} soon{% endif %}" href="?subject={{ s.slug }}"{% if s == subject %} aria-current="page"{% endif %}>
+    <span class="subject-icon"><i class="ph{% if s == subject %}-fill{% endif %} ph-{{ s.icon }}"></i></span>
+    <span class="subject-name">{{ s.name }}</span>
+    {% if not s.is_available %}<span class="subject-soon">Soon</span>{% endif %}
+  </a>
+  {% endfor %}
+</nav>
+{% endif %}
+{% if subject and not subject.is_available %}
+<div class="card pad subject-coming">
+  <span class="tile lg"><i class="ph ph-{{ subject.icon }}"></i></span>
+  <div class="grow">
+    <h2>{{ subject.name }} is coming soon</h2>
+    <p class="muted">We're writing the notes and questions for {{ subject.name }} now. Mathematics is ready to practise today.</p>
+  </div>
+  <a class="btn" href="?subject=mathematics">Go to Mathematics <i class="ph-bold ph-arrow-right"></i></a>
+</div>
+{% elif current %}
 <div class="pills" style="margin-bottom:8px">
   <a class="pill{% if not grade %} on{% endif %}" href="?">All</a>
   {% for g in current.grades.all %}<a class="pill{% if grade == g.code %} on{% endif %}" href="?grade={{ g.code }}">{{ g.name }}</a>{% endfor %}

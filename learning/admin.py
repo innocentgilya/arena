@@ -20,14 +20,15 @@ class CurriculumAdmin(admin.ModelAdmin):
 
 @admin.register(Subject)
 class SubjectAdmin(admin.ModelAdmin):
-    list_display = ['name', 'slug', 'color', 'order']
+    list_display = ['name', 'slug', 'icon', 'is_available', 'order']
+    list_editable = ['is_available', 'order']
     prepopulated_fields = {'slug': ('name',)}
 
 
-class StepInline(admin.TabularInline):
+class StepInline(admin.StackedInline):
     model = Step
     extra = 0
-    fields = ['order', 'title', 'objective', 'mastery_questions', 'mastery_accuracy', 'xp_reward']
+    fields = [('order', 'title'), 'objective', 'notes', ('mastery_questions', 'mastery_accuracy', 'xp_reward')]
 
 
 @admin.register(Topic)
