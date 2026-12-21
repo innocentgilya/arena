@@ -10,6 +10,11 @@
   </div>
   <div class="tier-key"><span class="tier-dot bronze">Bronze</span><span class="tier-dot silver">Silver</span><span class="tier-dot gold">Gold</span><span class="tier-dot diamond">Diamond</span></div>
 </div>
+<h2 class="section-title">Your exam grades</h2>
+<div class="card pad grade-shelf-card">
+  <p class="small muted" style="margin:0 0 12px">Every exam of 10 or more questions gets a KCSE-style grade. Better grades earn more XP.</p>
+  <div class="grade-shelf">{% for g in shelf %}<div class="grade-chip{% if not g.count %} none{% endif %}" style="--g:{{ g.colour }}"><strong>{{ g.grade }}</strong><span>{% if g.count %}×{{ g.count }}{% else %}–{% endif %}</span></div>{% endfor %}</div>
+</div>
 {% for group, items in groups %}
 <h2 class="section-title">{{ group }}</h2>
 <div class="trophy-grid">{% for t in items %}{% include 'web/partials/trophy.html' %}{% endfor %}</div>

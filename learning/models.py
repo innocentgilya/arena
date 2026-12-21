@@ -372,6 +372,7 @@ class Exam(models.Model):
     score = models.PositiveIntegerField(default=0)
     total = models.PositiveIntegerField(default=0)
     xp_earned = models.PositiveIntegerField(default=0)
+    grade = models.CharField(max_length=2, blank=True, help_text='KCSE-style grade, for exams of 10+ questions')
 
     class Meta:
         ordering = ['-started_at']
@@ -487,3 +488,49 @@ class ExamFeedback(models.Model):
     liked = models.BooleanField(default=False)
     feel = models.CharField(max_length=5, choices=Feel.choices, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class Announcement(models.Model):
+    """A billboard slide staff post on the home screen, e.g. "Holiday revision week starts Monday"."""
+    class Colour(models.TextChoices):
+        SKY = 'sky', 'Sky blue'
+        YELLOW = 'yellow', 'Sunshine yellow'
+        CORAL = 'coral', 'Coral'
+        MINT = 'mint', 'Mint'
+        LILAC = 'lilac', 'Lilac'
+        NAVY = 'navy', 'Navy'
+
+    title = models.CharField(max_length=80)
+    text = models.CharField(max_length=160, blank=True)
+    button_label = models.CharField(max_length=30, blank=True)
+    url = models.CharField(max_length=300, blank=True, help_text='Where the button goes, e.g. /learn/ or a full link')
+    image = models.ImageField(upload_to='announcements/', null=True, blank=True)
+    colour = models.CharField(max_length=10, choices=Colour.choices, default=Colour.SKY)
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+    curriculum = models.ForeignKey(Curriculum, on_delete=models.CASCADE, null=True, blank=True,
+                                   help_text='Leave blank to show it to everyone')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-starts_on']
+
+    def __str__(self):
+        return self.title
+
+
+class BillboardReaction(models.Model):
+    """A clap, fire or heart on a billboard slide, such as last week's winners."""
+    class Emoji(models.TextChoices):
+        CLAP = 'clap', 'Clap'
+        FIRE = 'fire', 'Fire'
+        HEART = 'heart', 'Heart'
+
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='billboard_reactions')
+    key = models.CharField(max_length=60, db_index=True, help_text='Which slide, e.g. winners:42')
+    emoji = models.CharField(max_length=5, choices=Emoji.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['profile', 'key', 'emoji'], name='one_reaction_each')]

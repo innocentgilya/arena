@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from django.db.models import Count, F, Q
 
-from . import engine
+from . import engine, grades
 from .models import Attempt, DailyActivity, EarnedAchievement, Exam, StepProgress, Topic
 
 
@@ -51,6 +51,13 @@ TROPHIES = [
     Trophy('exams-10', 'Exam veteran', 'Finish 10 exams.', 'files', 'silver', 'Exams', 'exams', 10),
     Trophy('exam-fast', 'Speed runner', 'Finish an exam of 10+ questions within 30 minutes, scoring 70% or more.', 'timer', 'silver', 'Exams', 'fast_exams', 1),
     Trophy('exam-perfect', 'Flawless', 'Score 100% in an exam of 10+ questions.', 'seal-check', 'gold', 'Exams', 'perfect_exams', 1),
+    # grades: exams of 10+ questions get a KCSE-style grade (learning.grades)
+    Trophy('grade-c', 'Pass mark', 'Get a C or better in an exam.', 'check-fat', 'bronze', 'Grades', 'grade_c', 1),
+    Trophy('grade-b', 'Solid B', 'Get a B or better in an exam.', 'star-half', 'silver', 'Grades', 'grade_b', 1),
+    Trophy('grade-b-5', 'Consistent', 'Get a B or better in 5 exams.', 'stack', 'gold', 'Grades', 'grade_b', 5),
+    Trophy('grade-a-minus', 'A- achiever', 'Get an A- or better in an exam.', 'star', 'gold', 'Grades', 'grade_am', 1),
+    Trophy('grade-a', 'Top grade', 'Get an A in an exam.', 'crown', 'gold', 'Grades', 'grade_a', 1),
+    Trophy('grade-a-3', 'Triple A', 'Get an A in 3 exams.', 'diamond', 'diamond', 'Grades', 'grade_a', 3),
     # challenges
     Trophy('challenge-1', 'Challenger', 'Take part in a weekly challenge.', 'sword', 'bronze', 'Challenges', 'challenges', 1),
     Trophy('challenges-5', 'Regular contender', 'Take part in 5 weekly challenges.', 'shield-star', 'silver', 'Challenges', 'challenges', 5),
@@ -105,6 +112,8 @@ def numbers(profile):
         full_topics = sum(1 for tid, n in mastered_by_topic.items() if n and n >= steps_per_topic.get(tid, 0))
     done = Exam.objects.filter(profile=profile, submitted_at__isnull=False)
     big = done.filter(total__gte=10)
+    graded = list(done.exclude(grade='').values_list('grade', flat=True))
+    pts = [grades.POINTS[g] for g in graded if g in grades.POINTS]
     placings = set(EarnedAchievement.objects.filter(profile=profile, code__in=PLACINGS)
                    .values_list('code', flat=True))
     return {
@@ -125,7 +134,16 @@ def numbers(profile):
         'monthly': done.filter(kind=Exam.Kind.MONTHLY).count(),
         **{code: 1 for code in placings},
         'xp': stats.xp,
+        'grade_c': sum(p >= 6 for p in pts), 'grade_b': sum(p >= 9 for p in pts),
+        'grade_am': sum(p >= 11 for p in pts), 'grade_a': sum(p >= 12 for p in pts),
     }
+
+
+def grade_shelf(profile):
+    """How many times the learner has earned each grade, best first, for the trophy cabinet."""
+    counts = dict(Exam.objects.filter(profile=profile, submitted_at__isnull=False).exclude(grade='')
+                  .values('grade').annotate(n=Count('id')).values_list('grade', 'n'))
+    return [{**grades.info(g), 'count': counts.get(g, 0)} for g in grades.LETTERS]
 
 
 def as_dict(trophy, earned_at=None, value=None):

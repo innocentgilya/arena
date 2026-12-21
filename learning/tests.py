@@ -239,7 +239,7 @@ class CompeteTests(APITestCase):
         self.assertEqual(submit.data['rank'], 2)  # no answers: behind the rival
         self.assertEqual(submit.data['xp_earned'], ch.bonus_xp)
         board = self.client.get(f'/api/learn/challenges/{cid}/leaderboard/?profile={self.me.id}').data
-        self.assertEqual([r['name'] for r in board['rows']], ['Zawadi', 'Amani K.'])
+        self.assertEqual([r['name'] for r in board['rows']], ['@zawadi', '@amani.k'])
         self.assertTrue(board['rows'][1]['is_me'])
 
     def test_closed_week_gives_placing_trophies_once_and_celebrates_them(self):
@@ -266,12 +266,12 @@ class CompeteTests(APITestCase):
         LearnerStats.objects.filter(profile=self.rival).update(xp=1000)  # old XP from earlier weeks
 
         week = self.client.get(f'/api/learn/leaderboard/?profile={self.me.id}&period=week').data
-        self.assertEqual([r['name'] for r in week['rows']], ['Baraka', 'Zawadi', 'Amani K.'])
+        self.assertEqual([r['name'] for r in week['rows']], ['@baraka', '@zawadi', '@amani.k'])
         self.assertEqual(week['me']['rank'], 3)
         school = self.client.get(f'/api/learn/leaderboard/?profile={self.me.id}&period=week&scope=school').data
-        self.assertEqual([r['name'] for r in school['rows']], ['Zawadi', 'Amani K.'])
+        self.assertEqual([r['name'] for r in school['rows']], ['@zawadi', '@amani.k'])
         alltime = self.client.get(f'/api/learn/leaderboard/?profile={self.me.id}&period=all').data
-        self.assertEqual(alltime['rows'][0]['name'], 'Zawadi')
+        self.assertEqual(alltime['rows'][0]['name'], '@zawadi')
 
     def test_trophies_and_celebrations_from_practice(self):
         q = self.step1.questions.filter(kind=Question.Kind.MCQ).first()

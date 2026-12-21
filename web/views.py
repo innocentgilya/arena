@@ -22,14 +22,14 @@ from django.views.decorators.http import require_POST
 
 from api.subscriptions import (activate, active_payment, new_reference, paystack_initialize, plan_label,
                                paystack_verify, profile_limit_message)
-from learning import achievements, challenges, engine, feedback, services, thinking, tournaments
+from learning import achievements, challenges, engine, feedback, grades, services, thinking, tournaments
 from learning.models import (Curriculum, Exam, ExamFeedback, Question, QuestionReport, Step, Subject, Topic, Tournament, TournamentRound,
                              WeeklyChallenge)
 from learning.services import LearningError
 from library.models import GRADE_CHOICES, Book, PastPapaer, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
-from userauths.models import Profile
+from userauths.models import Profile, School
 
 from .forms import AnswerForm, AskForm, ProfileForm, SignInForm, SignUpForm
 
@@ -220,29 +220,95 @@ def profile_form(request, profile_id=None):
             return redirect('web:dashboard')
         messages.success(request, 'Profile updated.')
         return redirect('web:account')
-    return render(request, 'web/profile_form.html', {'form': form, 'editing': instance})
+    return render(request, 'web/profile_form.html', {
+        'form': form, 'editing': instance,
+        'schools': School.objects.filter(approved=True).values_list('name', flat=True),
+    })
 
 
 # ---------------------------------------------------------------- home
 
 @profile_required
 def dashboard(request):
-    stats = services.stats_payload(request.profile)
+    from . import home
+    profile = request.profile
+    stats = services.stats_payload(profile)
     span = stats['next_level_xp'] - stats['level_start_xp']
+    cur = _curriculum_obj(request, profile)
+    own = CLASS_OF.get(profile.grade)
+    grade_code = own[1] if cur and own and own[0] == cur.code else None
+    weekly, monthly = _challenge_card(request), _challenge_card(request, challenges.MONTHLY)
+    scheduled = home.scheduled_monthly(cur, grade_code)
+    cups = [tournaments.summary(t, profile) for t in tournaments.visible(profile)
+            if tournaments.status(t) != 'finished'][:2]
+    schools = home.school_board(profile)
+    cont = services.continue_ref(profile)
+    if cont:
+        step = Step.objects.filter(id=cont['step_id']).first()
+        if step:
+            st = engine.step_status(profile, step)
+            cont.update(answered=min(st['answered'], st['required']), required=st['required'],
+                        levels=step.topic.steps.count(), state=st['state'])
+    rec = home.recommended(profile, cur)
+    next_trophy = _next_trophy(profile)
     return render(request, 'web/dashboard.html', {
         'nav': 'home',
         'stats': stats,
-        'first_name': (request.profile.name.split() or [''])[0],
+        'first_name': (profile.name.split() or [''])[0],
         'remaining': max(0, stats['daily_goal'] - stats['answered_today']),
         'goal_pct': min(100, round(100 * stats['answered_today'] / max(stats['daily_goal'], 1))),
         'level_pct': round(100 * (stats['xp'] - stats['level_start_xp']) / span) if span else 0,
         'xp_to_next': stats['next_level_xp'] - stats['xp'],
-        'week': _week(request.profile, stats['daily_goal']),
-        'continue': services.continue_ref(request.profile),
+        'week': _week(profile, stats['daily_goal']),
+        'continue': cont,
         'goals': [(5, 'Casual'), (10, 'Regular'), (20, 'Serious'), (40, 'Intense')],
-        'challenge': _challenge_card(request),
-        'trophies': achievements.recent(request.profile, 4),
+        'slides': home.slides(profile, cur, grade_code, weekly, monthly, scheduled, cups, stats,
+                              _challenge_cover, _tournament_cover, schools),
+        'upcoming': home.upcoming(profile, weekly, monthly, cups, scheduled),
+        'rank': home.rank_neighbours(profile), 'schools': schools,
+        'weak': rec.get('weak'), 'redo': rec.get('redo'), 'next_trophy': next_trophy,
+        'greeting': _greeting(),
     })
+
+
+def _greeting():
+    h = timezone.localtime().hour
+    return 'Good morning' if h < 12 else 'Good afternoon' if h < 17 else 'Good evening'
+
+
+def _next_trophy(profile):
+    """The unearned trophy the learner is closest to (placings excluded: those can't be worked towards)."""
+    todo = [t for t in achievements.catalogue(profile)
+            if not t['earned'] and t['code'] not in achievements.PLACINGS and t['target']]
+    if not todo:
+        return None
+    best = max(todo, key=lambda t: ((t['progress'] or 0) / t['target'], -t['target']))
+    best['pct'] = round(100 * (best['progress'] or 0) / best['target'])
+    return best
+
+
+@profile_required
+@require_POST
+def billboard_react(request):
+    from . import home
+    try:
+        rows = home.toggle_reaction(request.profile, request.POST.get('key', ''), request.POST.get('emoji', ''))
+    except ValueError as exc:
+        return JsonResponse({'detail': str(exc)}, status=400)
+    return JsonResponse({'reactions': rows})
+
+
+@profile_required
+@require_POST
+def exam_redo(request):
+    """A short practice exam of questions the learner got wrong in the last two weeks."""
+    from . import home
+    ids = home.recommended(request.profile, None).get('redo') or []
+    if not ids:
+        messages.info(request, 'Nothing to redo. You have fixed every recent mistake!')
+        return redirect('web:dashboard')
+    exam = services.exam_from_questions(request.profile, ids, 'Redo: questions you got wrong', 10)
+    return redirect('web:exam', exam_id=exam.id)
 
 
 def _challenge_card(request, kind=challenges.WEEKLY):
@@ -619,6 +685,7 @@ def exam(request, exam_id):
         feedback.mark_liked(request.profile, [it.question for it in items])
         return render(request, 'web/exam_results.html', {
             'fb': feedback.feedback_of(exam), 'feels': ExamFeedback.Feel.choices,
+            'grade': grades.info(exam.grade),
             'nav': 'exams' if exam.kind == Exam.Kind.CUSTOM else 'compete', 'exam': exam, 'items': items, 'pct': pct,
             'rank': rank, 'players': players,
             'verdict': ('Excellent work!' if pct >= 70 else
@@ -802,6 +869,7 @@ def trophies(request):
     earned = sum(1 for t in items if t['earned'])
     return render(request, 'web/trophies.html', {
         'nav': 'trophies', 'groups': groups.items(), 'earned': earned, 'total': len(items),
+        'shelf': achievements.grade_shelf(request.profile),
         'pct': round(100 * earned / len(items)) if items else 0,
     })
 

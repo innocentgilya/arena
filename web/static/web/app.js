@@ -549,4 +549,59 @@
   // Dashboard filters apply as soon as they change.
   var dash = document.getElementById('dash-filters');
   if (dash) dash.addEventListener('change', function () { dash.submit(); });
+
+  // Home billboard: one slide at a time, moves on every 7 seconds. Pauses on hover, focus or
+  // the pause button, and never moves by itself when the learner prefers reduced motion.
+  var bb = document.querySelector('[data-billboard]');
+  if (bb) {
+    var slidesEl = bb.querySelectorAll('.bb-slide'), pips = bb.querySelectorAll('.bb-pip');
+    var at = 0, timer = null, held = false, stopped = false;
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function show(n) {
+      at = (n + slidesEl.length) % slidesEl.length;
+      slidesEl.forEach(function (s, i) { s.classList.toggle('on', i === at); s.setAttribute('aria-hidden', i === at ? 'false' : 'true'); });
+      pips.forEach(function (p, i) { p.classList.toggle('on', i === at); });
+    }
+    function run() {
+      clearInterval(timer); timer = null;
+      if (slidesEl.length > 1 && !held && !stopped && !still.matches) timer = setInterval(function () { show(at + 1); }, 7000);
+    }
+    pips.forEach(function (p, i) { p.addEventListener('click', function () { show(i); run(); }); });
+    var pause = bb.querySelector('.bb-pause');
+    if (pause) {
+      if (still.matches) { stopped = true; bb.classList.add('paused'); }
+      pause.addEventListener('click', function () {
+        stopped = !stopped; bb.classList.toggle('paused', stopped);
+        pause.setAttribute('aria-label', stopped ? 'Play the billboard' : 'Pause the billboard'); run();
+      });
+    }
+    bb.addEventListener('mouseenter', function () { held = true; run(); });
+    bb.addEventListener('mouseleave', function () { held = false; run(); });
+    bb.addEventListener('focusin', function () { held = true; run(); });
+    bb.addEventListener('focusout', function () { held = false; run(); });
+    var x0 = null;
+    bb.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; held = true; run(); }, { passive: true });
+    bb.addEventListener('touchend', function (e) {
+      var dx = e.changedTouches[0].clientX - (x0 === null ? 0 : x0);
+      if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1));
+      x0 = null; held = false; run();
+    });
+    if (still.addEventListener) still.addEventListener('change', run);
+    run();
+    // reactions on the winners slide
+    bb.querySelectorAll('.bb-reactions').forEach(function (box) {
+      box.addEventListener('click', function (e) {
+        var btn = e.target.closest('.react');
+        if (!btn) return;
+        postForm('/billboard/react/', { key: box.dataset.key, emoji: btn.dataset.emoji }).then(function (d) {
+          d.reactions.forEach(function (r) {
+            var b = box.querySelector('[data-emoji=' + r.emoji + ']');
+            b.classList.toggle('on', r.on); b.setAttribute('aria-pressed', r.on ? 'true' : 'false');
+            b.querySelector('span').textContent = r.n;
+            if (r.on && b === btn) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+          });
+        });
+      });
+    });
+  }
 })();

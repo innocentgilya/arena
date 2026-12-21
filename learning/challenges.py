@@ -61,10 +61,8 @@ def is_open(challenge):
 
 
 def display_name(profile):
-    parts = profile.name.split()
-    if not parts:
-        return 'Learner'
-    return parts[0] if len(parts) == 1 else f'{parts[0]} {parts[1][0]}.'
+    """What other learners see: the public username, never the real name."""
+    return f'@{profile.handle}' if profile.handle else 'A learner'
 
 
 # ---------------------------------------------------------------- the weekly challenge
@@ -169,7 +167,7 @@ def start(profile, challenge):
 def ranking(challenge):
     """Submitted attempts, best first: highest score, then fastest."""
     done = list(Exam.objects.filter(challenge=challenge, submitted_at__isnull=False)
-                .select_related('profile'))
+                .select_related('profile__school_ref'))
     done.sort(key=lambda e: (-e.score, e.duration_seconds or 0, e.submitted_at))
     return done
 
@@ -177,9 +175,10 @@ def ranking(challenge):
 def board_row(rank, exam, profile):
     p = exam.profile
     return {
-        'rank': rank, 'profile_id': p.id, 'name': display_name(p), 'school': p.school, 'grade': p.grade,
+        'rank': rank, 'profile_id': p.id, 'name': display_name(p), 'school': p.public_school, 'grade': p.grade,
         'score': exam.score, 'total': exam.total, 'seconds': exam.duration_seconds,
-        'picture': p.profile_picture.url if p.profile_picture else None,
+        # other learners see an initial, never a photo
+        'picture': p.profile_picture.url if p.profile_picture and p.id == profile.id else None,
         'is_me': p.id == profile.id,
     }
 
@@ -245,7 +244,7 @@ def xp_board(profile, period='week', scope='all', limit=BOARD_SIZE):
     scope = scope if scope in SCOPES else 'all'
     people = Profile.objects.all()
     if scope == 'school':
-        people = people.filter(school__iexact=profile.school.strip()) if profile.school.strip() else people.none()
+        people = people.filter(school_ref=profile.school_ref_id) if profile.school_ref_id else people.none()
     elif scope == 'grade':
         people = people.filter(grade=profile.grade)
     if period == 'week':
@@ -256,15 +255,16 @@ def xp_board(profile, period='week', scope='all', limit=BOARD_SIZE):
         points = dict(LearnerStats.objects.filter(profile__in=people, xp__gt=0)
                       .values_list('profile_id', 'xp'))
     order = sorted(points.items(), key=lambda kv: (-kv[1], kv[0]))
-    shown = dict(Profile.objects.in_bulk([pid for pid, _ in order[:limit]] + [profile.id]))
+    shown = dict(Profile.objects.select_related('school_ref').in_bulk([pid for pid, _ in order[:limit]] + [profile.id]))
     streaks = dict(LearnerStats.objects.filter(profile_id__in=shown).values_list('profile_id', 'current_streak'))
 
     def row(rank, pid, xp):
         p = shown[pid]
         return {
-            'rank': rank, 'profile_id': pid, 'name': display_name(p), 'school': p.school, 'grade': p.grade,
+            'rank': rank, 'profile_id': pid, 'name': display_name(p), 'school': p.public_school, 'grade': p.grade,
             'xp': xp, 'streak': streaks.get(pid, 0),
-            'picture': p.profile_picture.url if p.profile_picture else None, 'is_me': pid == profile.id,
+            'picture': p.profile_picture.url if p.profile_picture and pid == profile.id else None,
+            'is_me': pid == profile.id,
         }
 
     rows = [row(i + 1, pid, xp) for i, (pid, xp) in enumerate(order[:limit])]

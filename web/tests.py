@@ -59,7 +59,8 @@ class WebAppTests(TestCase):
         res = self.sign_in()
         self.assertRedirects(res, '/dashboard/', fetch_redirect_response=False)
         page = self.client.get('/dashboard/')
-        self.assertContains(page, 'Habari, Amani')
+        self.assertContains(page, ', Amani</h1>')  # real name for the learner themselves
+        self.assertContains(page, '@amani.w')
         self.assertContains(page, 'data-label="Learn"')  # slim rail with hover labels
 
     def test_wrong_password_is_refused(self):
@@ -207,7 +208,7 @@ class WebAppTests(TestCase):
             mastered = mastered or 'Level mastered!' in res.content.decode()
         self.assertTrue(mastered)
         self.assertEqual(self.client.get(f'/learn/level/{self.step2.id}/').status_code, 200)
-        self.assertContains(self.client.get('/dashboard/'), 'CONTINUE')
+        self.assertContains(self.client.get('/dashboard/'), 'Continue where you left off')
 
     def test_wrong_answer_shows_the_working(self):
         self.sign_in()
@@ -220,7 +221,7 @@ class WebAppTests(TestCase):
     def test_daily_goal(self):
         self.sign_in()
         self.client.post('/dashboard/goal/', {'daily_goal': 20})
-        self.assertContains(self.client.get('/dashboard/'), '20 questions a day')
+        self.assertContains(self.client.get('/dashboard/'), '/20</strong>')
 
     # ------------------------------------------------------------ exams
 
@@ -428,6 +429,106 @@ class WebAppTests(TestCase):
         for f in ('?period=all', '?curriculum=ke-844&grade=form-2', '?sort=liked', '?period=bogus'):
             self.assertEqual(self.client.get('/manage/' + f).status_code, 200)
 
+    # ------------------------------------------------------------ usernames, schools, home, grades
+
+    def test_profile_form_sets_username_and_school(self):
+        from userauths.models import School
+        self.sign_in()
+        url = f'/profiles/{self.profile.id}/edit/'
+        page = self.client.get(url)
+        self.assertContains(page, 'Alliance Girls High School')  # in the school list
+        other = Profile.objects.create(user=self.user, name='Kip', school='Hill', grade='Form 2', handle='kip.k')
+        bad = self.client.post(url, {'name': 'Amani Wanjiku', 'handle': '@Kip.K', 'school': 'Kenya High School',
+                                     'grade': 'Form 2', 'show_school': 'on'})
+        self.assertContains(bad, '@kip.k is taken')
+        self.client.post(url, {'name': 'Amani Wanjiku', 'handle': '@Amani_Maths', 'school': 'kenya high school',
+                               'grade': 'Form 2', 'show_school': 'on'})
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.handle, 'amani_maths')
+        self.assertEqual(self.profile.school_ref.name, 'Kenya High School')  # matched the list
+        self.assertEqual(self.profile.public_school, 'Kenya High School')
+        self.client.post(url, {'name': 'Amani Wanjiku', 'handle': 'amani_maths', 'school': 'Tiny Hills Academy',
+                               'grade': 'Form 2'})
+        self.profile.refresh_from_db()
+        self.assertFalse(School.objects.get(name='Tiny Hills Academy').approved)
+        self.assertEqual(self.profile.public_school, '')  # not approved yet, and switched off
+        other.delete()
+
+    def test_boards_show_usernames_not_names(self):
+        from learning import challenges
+        rival_user = User.objects.create_user(email='z@example.com', username='z', password='pw-123456789')
+        rival = Profile.objects.create(user=rival_user, name='Zawadi Otieno', school='Kenya High School',
+                                       grade='Grade 10', handle='zee.solves')
+        from learning import engine
+        engine.award(rival, answered=1, correct=1, xp=50)
+        rows = challenges.xp_board(self.profile, 'week')['rows']
+        self.assertEqual(rows[0]['name'], '@zee.solves')
+        self.assertEqual(rows[0]['school'], 'Kenya High School')
+        self.assertNotIn('Zawadi', str(rows))
+
+    def test_home_billboard_rank_and_schools(self):
+        from learning import engine
+        from userauths.models import School
+        school = School.objects.get(name='Maseno School')
+        self.profile.grade, self.profile.school_ref = 'Form 2', school
+        self.profile.save()
+        for i in range(5):
+            u = User.objects.create_user(email=f's{i}@example.com', username=f's{i}', password='pw-123456789')
+            p = Profile.objects.create(user=u, name=f'S {i}', school='Maseno School', grade='Form 2')
+            engine.award(p, answered=1, correct=1, xp=10 + i)
+        engine.award(self.profile, answered=1, correct=1, xp=12)
+        self.sign_in()
+        page = self.client.get('/dashboard/')
+        self.assertContains(page, 'data-billboard')
+        self.assertContains(page, 'Weekly challenge')          # this week's challenge slide
+        self.assertContains(page, 'XP to overtake')            # rank neighbours
+        self.assertContains(page, 'Maseno School')              # 6 learners: the school is ranked
+        self.assertContains(page, 'Coming up')
+
+    def test_winners_reactions_toggle(self):
+        self.sign_in()
+        url = '/billboard/react/'
+        r = self.client.post(url, {'key': 'winners:1', 'emoji': 'fire'}).json()['reactions']
+        self.assertEqual({x['emoji']: (x['n'], x['on']) for x in r}['fire'], (1, True))
+        r = self.client.post(url, {'key': 'winners:1', 'emoji': 'fire'}).json()['reactions']
+        self.assertEqual({x['emoji']: x['n'] for x in r}['fire'], 0)
+        self.assertEqual(self.client.post(url, {'key': 'other', 'emoji': 'fire'}).status_code, 400)
+
+    def test_exam_grade_bonus_and_grade_trophies(self):
+        from learning import services
+        self.sign_in()
+        self.client.post('/exams/new/', {'topics': [self.topic.id], 'count': 10, 'minutes': 20})
+        exam = Exam.objects.get(profile=self.profile)
+        for it in exam.items.select_related('question'):
+            q = it.question
+            if q.kind == Question.Kind.MCQ:
+                services.save_exam_answer(exam, it.order, q.correct_index, '')
+            else:
+                services.save_exam_answer(exam, it.order, None, q.answer)
+        self.client.post(f'/exams/{exam.id}/submit/')
+        exam.refresh_from_db()
+        self.assertEqual(exam.grade, 'A')
+        self.assertGreaterEqual(exam.xp_earned, 60)  # includes the A bonus
+        page = self.client.get(f'/exams/{exam.id}/')
+        self.assertContains(page, '12 points')
+        self.assertContains(page, '+60 XP grade bonus')
+        trophies = self.client.get('/trophies/')
+        self.assertContains(trophies, 'Your exam grades')
+        self.assertContains(trophies, '×1')
+        from learning.models import EarnedAchievement
+        codes = set(EarnedAchievement.objects.filter(profile=self.profile).values_list('code', flat=True))
+        self.assertTrue({'grade-c', 'grade-b', 'grade-a-minus', 'grade-a'} <= codes)
+
+    def test_redo_wrong_answers(self):
+        self.sign_in()
+        q = Question.objects.filter(step=self.step1, kind=Question.Kind.MCQ).first()
+        self.client.post(f'/learn/level/{self.step1.id}/', {'question': q.id, 'choice': (q.correct_index + 1) % 4})
+        self.assertContains(self.client.get('/dashboard/'), 'you got wrong')
+        res = self.client.post('/exams/redo/')
+        exam = Exam.objects.get(profile=self.profile)
+        self.assertRedirects(res, f'/exams/{exam.id}/', fetch_redirect_response=False)
+        self.assertEqual(list(exam.items.values_list('question_id', flat=True)), [q.id])
+
     def test_weekly_challenge_from_start_to_leaderboard(self):
         self.sign_in()
         page = self.client.get('/compete/')
@@ -450,7 +551,7 @@ class WebAppTests(TestCase):
         self.assertContains(results, 'Trophy unlocked: Challenger')  # celebrated once, on the results page
         self.assertNotContains(self.client.get(f'/exams/{exam.id}/'), 'Trophy unlocked: Challenger')
         board = self.client.get('/compete/')
-        self.assertContains(board, 'Amani W. (you)')
+        self.assertContains(board, '@amani.w (you)')
         self.assertContains(board, f'/exams/{exam.id}/')  # review link
 
     def test_practice_celebrates_first_trophy_and_trophies_page(self):
@@ -464,7 +565,7 @@ class WebAppTests(TestCase):
         self.assertContains(page, '1 of ')
         self.assertContains(page, 'Speed runner')
         home = self.client.get('/dashboard/')
-        self.assertContains(home, 'First step')
+        self.assertContains(home, 'Next trophy')
 
     def test_landing_shows_every_device(self):
         page = self.client.get('/')

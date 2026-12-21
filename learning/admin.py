@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
-from .models import (Attempt, Curriculum, DailyActivity, EarnedAchievement, Exam, ExamFeedback, ExamPlan, GradeLevel,
+from .models import (Announcement, Attempt, Curriculum, DailyActivity, EarnedAchievement, Exam, ExamFeedback, ExamPlan, GradeLevel,
                      LearnerStats, QuestionReport,
                      Question, Step, StepProgress, Subject, Topic, Tournament, TournamentEntry,
                      TournamentRound, WeeklyChallenge)
@@ -231,3 +231,10 @@ class ExamFeedbackAdmin(admin.ModelAdmin):
     list_display = ['exam', 'liked', 'feel', 'updated_at']
     list_filter = ['liked', 'feel']
     raw_id_fields = ['exam']
+
+
+@admin.register(Announcement)
+class AnnouncementAdmin(admin.ModelAdmin):
+    """Billboard slides on the home screen."""
+    list_display = ['title', 'colour', 'starts_on', 'ends_on', 'curriculum', 'is_active']
+    list_filter = ['is_active', 'colour']

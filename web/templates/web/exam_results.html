@@ -5,6 +5,7 @@
 {% if exam.round_id %}<a class="back" href="{% url 'web:tournament' exam.round.tournament_id %}"><i class="ph ph-arrow-left"></i>Tournament</a>{% elif exam.challenge_id %}<a class="back" href="{% url 'web:compete' %}"><i class="ph ph-arrow-left"></i>Compete</a>{% else %}<a class="back" href="{% url 'web:exams' %}"><i class="ph ph-arrow-left"></i>Exams</a>{% endif %}
 <div class="card pad" style="text-align:center">
   <div class="ring score-ring" style="--p:{{ pct }};--c:{% if tone == 'good' %}var(--good){% elif tone == 'ok' %}var(--flame){% else %}var(--bad){% endif %};margin:0 auto">{{ pct }}%</div>
+  {% if grade %}<div class="grade-badge" style="--g:{{ grade.colour }}"><strong>{{ grade.grade }}</strong><span>{{ grade.points }} point{{ grade.points|pluralize }}{% if grade.bonus %} · +{{ grade.bonus }} XP grade bonus{% endif %}</span></div>{% endif %}
   <h2 style="margin-top:14px">{{ verdict }}</h2>
   <p class="muted">{{ exam.score }} of {{ exam.total }} correct · {{ exam.title }}</p>
   <div class="row" style="justify-content:center;margin-top:12px;flex-wrap:wrap">

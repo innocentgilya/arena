@@ -8,7 +8,7 @@ from datetime import timedelta
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from . import achievements, engine
+from . import achievements, engine, grades
 from .models import Attempt, DailyActivity, Exam, ExamQuestion, Question, StepProgress, Topic
 
 EXAM_MAX_QUESTIONS = 60
@@ -295,8 +295,10 @@ def submit_exam(exam):
         score += int(it.is_correct)
     if exam.challenge_id:
         xp += exam.challenge.bonus_xp  # for taking part
+    exam.grade = grades.grade_for(score, len(items))
+    xp += grades.BONUS.get(exam.grade, 0)  # the better the grade, the more XP
     exam.score, exam.xp_earned, exam.submitted_at = score, xp, timezone.now()
-    exam.save(update_fields=['score', 'xp_earned', 'submitted_at'])
+    exam.save(update_fields=['score', 'xp_earned', 'submitted_at', 'grade'])
     answered_count = sum(1 for it in items if it.selected_index is not None or it.answer_text)
     if answered_count or xp:
         engine.award(exam.profile, answered=answered_count, correct=score, xp=xp)

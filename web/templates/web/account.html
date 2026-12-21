@@ -6,7 +6,7 @@
 {% include 'web/partials/renewal_banner.html' %}
 <div class="card pad row" style="margin-bottom:16px">
   {% include 'web/partials/avatar.html' with p=me lg=1 %}
-  <div class="grow"><h2>{{ me.name }}</h2><p class="muted">{{ me.grade }}{% if me.school %} · {{ me.school }}{% endif %}</p><p class="small muted">{{ user.email }}</p></div>
+  <div class="grow"><h2>{{ me.name }}</h2><p class="muted"><strong style="color:var(--ink)">@{{ me.handle }}</strong> · {{ me.grade }}{% if me.school_ref %} · {{ me.school_ref.name }}{% if not me.school_ref.approved %} <span class="small">(waiting for us to add it)</span>{% endif %}{% endif %}</p><p class="small muted">Other learners see your username{% if me.show_school %} and school{% endif %}, never your name.</p><p class="small muted">{{ user.email }}</p></div>
   <a class="btn ghost sm" href="{% url 'web:profile_edit' me.id %}"><i class="ph ph-pencil-simple"></i>Edit</a>
 </div>
 <div class="card pad" style="margin-bottom:16px">
