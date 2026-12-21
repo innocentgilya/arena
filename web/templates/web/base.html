@@ -7,9 +7,9 @@
 <body>
 <header class="topbar">
   <a class="brand" href="{% url 'web:dashboard' %}" aria-label="StudyArena home"><span class="brand-name">StudyArena</span></a>
-  <form class="search" action="{% url 'web:library' %}" method="get" role="search">
+  <form class="search" action="{% url 'web:search' %}" method="get" role="search">
     <i class="ph ph-magnifying-glass"></i>
-    <input type="search" name="q" placeholder="Search books and past papers" value="{{ term|default:'' }}" aria-label="Search">
+    <input type="search" name="q" placeholder="Search topics, books and past papers" value="{{ term|default:'' }}" aria-label="Search">
   </form>
   <span class="spacer"></span>
   <button type="button" class="icon-btn" id="sound-toggle" title="Sounds on" aria-label="Turn sounds off"><i class="ph ph-speaker-high"></i></button>

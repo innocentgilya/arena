@@ -108,12 +108,49 @@ class WebAppTests(TestCase):
         for name in ('Mathematics', 'Physics', 'Chemistry', 'Biology', 'Geography', 'History', 'Social Studies', 'Music'):
             self.assertContains(page, name)
         self.assertContains(page, 'Indices and Logarithms')
+        # The button shows the subject that is open.
+        self.assertContains(page, '<summary title="Change subject">Mathematics</summary>', html=False)
         page = self.client.get('/learn/?subject=physics')
         self.assertContains(page, 'Physics is coming soon')
+        self.assertContains(page, '<summary title="Change subject">Physics</summary>', html=False)
         self.assertNotContains(page, 'Indices and Logarithms')
         # The choice is remembered, and maths comes back when picked.
         self.assertContains(self.client.get('/learn/'), 'Physics is coming soon')
         self.assertContains(self.client.get('/learn/?subject=mathematics'), 'Indices and Logarithms')
+
+    def test_learn_starts_on_own_class_and_continues(self):
+        from learning.models import Attempt
+        self.profile.grade = 'Form 2'
+        self.profile.save()
+        self.sign_in()
+        page = self.client.get('/learn/?subject=mathematics')
+        self.assertContains(page, '8-4-4 syllabus · Form 2')
+        self.assertContains(page, 'Start here')
+        self.assertNotContains(page, 'Natural Numbers')  # a Form 1 topic is not on the page
+        self.assertContains(self.client.get('/learn/?grade=all'), 'Natural Numbers')
+        self.client.get('/learn/?grade=form-2')
+        q = self.step1.questions.first()
+        Attempt.objects.create(profile=self.profile, question=q, step=self.step1, is_correct=True)
+        page = self.client.get('/learn/')
+        self.assertContains(page, 'Continue where you left off')
+        self.assertContains(page, f'/learn/level/{self.step1.id}/')
+        self.assertContains(page, 'In progress')
+        self.assertContains(page, 'Not started')
+
+    def test_syllabus_is_set_in_account(self):
+        self.sign_in()
+        self.assertContains(self.client.get('/account/'), 'Kenya CBC')
+        self.client.post('/learn/syllabus/', {'curriculum': 'ke-cbc'})
+        self.assertContains(self.client.get('/learn/'), 'CBC syllabus')
+        self.client.post('/learn/syllabus/', {'curriculum': 'nope'})
+        self.assertContains(self.client.get('/learn/'), 'CBC syllabus')
+
+    def test_search_finds_topics(self):
+        self.sign_in()
+        page = self.client.get('/search/?q=logarith')
+        self.assertContains(page, 'Indices and Logarithms')
+        self.assertContains(page, f'/learn/topic/{self.topic.id}/')
+        self.assertContains(self.client.get('/search/?q=zzzz'), 'No topics match')
 
     def test_history_is_open_and_kept_out_of_maths(self):
         from learning import engine
@@ -121,7 +158,9 @@ class WebAppTests(TestCase):
         self.sign_in()
         page = self.client.get('/learn/?subject=history&curriculum=ke-844')
         self.assertContains(page, 'Introduction to History and Government')
-        self.assertContains(page, 'Citizenship')  # in "More topics"
+        self.assertContains(page, 'Citizenship')  # in the Topics menu, as coming soon
+        self.assertContains(page, 'See every topic')
+        self.assertNotContains(page, 'More topics')
         self.assertNotContains(page, 'Indices and Logarithms')
         self.assertContains(self.client.get('/learn/?curriculum=ke-cbc'), 'History for CBC is coming soon')
         pool = engine.compete_pool(Curriculum.objects.get(code='ke-844'))

@@ -270,34 +270,94 @@ def set_goal(request):
 
 # ---------------------------------------------------------------- learn
 
+# A learner's class, as (curriculum code, grade code), from the class on their profile.
+CLASS_OF = {**{f'Form {n}': ('ke-844', f'form-{n}') for n in range(1, 5)},
+            **{f'Grade {n}': ('ke-cbc', f'grade-{n}') for n in (7, 8, 9)}}
+
+
+def _learn_grade(request, profile, current):
+    """The class shown on Learn: the one picked last, else the learner's own class, else all."""
+    if current is None:
+        return None
+    codes = {g.code for g in current.grades.all()}
+    key = f'learn_grade_{profile.id}_{current.code}'
+    if 'grade' in request.GET:
+        request.session[key] = request.GET['grade'] if request.GET['grade'] in codes else 'all'
+    grade = request.session.get(key)
+    if grade is None:
+        own = CLASS_OF.get(profile.grade)
+        grade = own[1] if own and own[0] == current.code else 'all'
+    return grade if grade in codes else None
+
+
 @profile_required
 def learn(request):
+    profile = request.profile
     if request.GET.get('curriculum'):
-        request.session[f'curriculum_{request.profile.id}'] = request.GET['curriculum']
+        request.session[f'curriculum_{profile.id}'] = request.GET['curriculum']
     subjects = list(Subject.objects.all())
-    key = f'subject_{request.profile.id}'
+    key = f'subject_{profile.id}'
     if request.GET.get('subject') and any(s.slug == request.GET['subject'] for s in subjects):
         request.session[key] = request.GET['subject']
     slug = request.session.get(key, 'mathematics')
     subject = next((s for s in subjects if s.slug == slug), None) or next(
         (s for s in subjects if s.is_available), subjects[0] if subjects else None)
 
-    code = _curriculum(request, request.profile)
+    code = _curriculum(request, profile)
     curricula = list(Curriculum.objects.filter(is_active=True).prefetch_related('grades'))
     current = next((c for c in curricula if c.code == code), curricula[0] if curricula else None)
-    grade = request.GET.get('grade') or None
-    topics = []
-    if subject and subject.is_available:
-        topics = services.topics_with_progress(request.profile, current.code if current else None,
-                                               subject=subject.slug, grade=grade)
+    grade = _learn_grade(request, profile, current)
+    topics, resume = [], None
+    if subject and subject.is_available and current:
+        topics = services.topics_with_progress(profile, current.code, subject=subject.slug, grade=grade)
+        resume = services.continue_point(profile, subject.slug, current.code)
+    started = services.started_topic_ids(profile) if topics else set()
     for t in topics:
         t.pct = round(100 * t.mastered_steps / t.step_count) if t.step_count else 0
+        t.started = t.id in started or t.mastered_steps > 0
+        t.dots = [i < t.mastered_steps for i in range(t.step_count)]
+    paths = [t for t in topics if t.step_count]
+    if resume:
+        resume['dots'] = [i < resume['mastered'] for i in range(resume['total'])]
     return render(request, 'web/learn.html', {
         'nav': 'learn', 'subjects': subjects, 'subject': subject,
         'curricula': curricula, 'current': current, 'grade': grade,
-        'paths': [t for t in topics if t.step_count],
+        'grade_name': next((g.name for g in current.grades.all() if g.code == grade), '') if current else '',
+        'all_topics': topics, 'paths': paths,
+        'in_progress': [t for t in paths if t.started and t.pct < 100],
+        'not_started': [t for t in paths if not t.started],
+        'mastered': [t for t in paths if t.pct == 100],
         'later': [t for t in topics if not t.step_count],
+        'resume': resume,
+        'start': None if resume else next((t for t in paths if not t.started), None),
     })
+
+
+@profile_required
+@require_POST
+def set_syllabus(request):
+    code = request.POST.get('curriculum')
+    if Curriculum.objects.filter(code=code, is_active=True).exists():
+        request.session[f'curriculum_{request.profile.id}'] = code
+        messages.success(request, 'Syllabus updated.')
+    return redirect(_safe_next(request, reverse('web:learn')))
+
+
+@profile_required
+def search(request):
+    term = request.GET.get('q', '').strip()
+    topics, books = [], []
+    if term:
+        topics = list(Topic.objects.filter(name__icontains=term, subject__is_available=True,
+                                           curriculum__is_active=True)
+                      .select_related('grade', 'curriculum', 'subject')
+                      .annotate(step_count=Count('steps', distinct=True))
+                      .order_by('-step_count', 'curriculum__order', 'grade__order', 'order')[:30])
+        books = list(Book.objects.filter(Q(title__icontains=term) | Q(subject__icontains=term)
+                                         | Q(author__icontains=term)).order_by('-id')[:12])
+    saved = set(UserBook.objects.filter(profile=request.profile).values_list('book_id', flat=True))
+    return render(request, 'web/search.html', {'nav': 'learn', 'term': term, 'topics': topics,
+                                               'books': books, 'kind': 'books', 'saved': saved})
 
 
 @profile_required
@@ -688,6 +748,8 @@ def account(request):
         'profiles': request.user.user_profiles.all().order_by('id'),
         'stats': services.stats_payload(request.profile),
         'goals': [(5, 'Casual'), (10, 'Regular'), (20, 'Serious'), (40, 'Intense')],
+        'curricula': Curriculum.objects.filter(is_active=True),
+        'syllabus': _curriculum(request, request.profile),
     })
 
 

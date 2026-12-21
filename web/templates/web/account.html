@@ -20,6 +20,12 @@
     {% for n, label in goals %}<button class="pill{% if n == stats.daily_goal %} on{% endif %}" name="daily_goal" value="{{ n }}">{{ n }} · {{ label }}</button>{% endfor %}
   </form>
 </div>
+<div class="card pad" id="syllabus" style="margin-bottom:16px">
+  <h3>Syllabus</h3><p class="muted small">The syllabus {{ me.name }} studies. Learn shows its topics.</p>
+  <form class="goal-form" method="post" action="{% url 'web:set_syllabus' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'web:account' %}#syllabus">
+    {% for c in curricula %}<button class="pill{% if c.code == syllabus %} on{% endif %}" name="curriculum" value="{{ c.code }}">{{ c.name }}</button>{% endfor %}
+  </form>
+</div>
 <div class="card">
   <ul class="list">
     <li><i class="ph ph-users-three" style="font-size:20px;color:var(--muted)"></i><span class="grow">Profiles ({{ profiles|length }})</span><a class="btn sm ghost" href="{% url 'web:profiles' %}">Switch</a></li>

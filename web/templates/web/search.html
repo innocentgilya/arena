@@ -1,0 +1,23 @@
+{% extends 'web/base.html' %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow"><h1>Search</h1><p class="muted">{% if term %}Results for “{{ term }}”{% else %}Type a topic, a book or a past paper in the search box.{% endif %}</p></div>
+</div>
+{% if term %}
+<h2 class="section-title">Topics</h2>
+{% if topics %}
+<div class="card search-topics"><ul class="list">
+  {% for t in topics %}<li>{% if t.step_count %}<a class="grow" href="{% url 'web:topic' t.id %}"><span class="tile" style="width:36px;height:36px;font-size:17px"><i class="ph ph-{{ t.subject.icon }}"></i></span><span class="grow"><strong>{{ t.name }}</strong><span class="small muted" style="display:block">{{ t.subject.name }} · {{ t.curriculum.short_name }} {{ t.grade.name }}</span></span><i class="ph ph-caret-right muted"></i></a>{% else %}<span class="tile grey" style="width:36px;height:36px;font-size:17px"><i class="ph ph-lock-simple"></i></span><span class="grow"><strong>{{ t.name }}</strong><span class="small muted" style="display:block">{{ t.subject.name }} · {{ t.curriculum.short_name }} {{ t.grade.name }}</span></span><span class="small muted">Coming soon</span>{% endif %}</li>{% endfor %}
+</ul></div>
+{% else %}
+<div class="card pad"><p class="muted">No topics match “{{ term }}”. Try a shorter word, such as “log” or “matri”.</p></div>
+{% endif %}
+<h2 class="section-title">Books and past papers</h2>
+{% if books %}
+<div class="covers">{% for item in books %}{% include 'web/partials/cover.html' %}{% endfor %}</div>
+{% else %}
+<div class="card pad"><p class="muted">No books match “{{ term }}”. Textbooks and past papers are coming soon.</p></div>
+{% endif %}
+{% endif %}
+{% endblock %}

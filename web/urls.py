@@ -19,6 +19,8 @@ urlpatterns = [
     path('dashboard/goal/', views.set_goal, name='set_goal'),
 
     path('learn/', views.learn, name='learn'),
+    path('learn/syllabus/', views.set_syllabus, name='set_syllabus'),
+    path('search/', views.search, name='search'),
     path('learn/topic/<int:topic_id>/', views.topic, name='topic'),
     path('learn/topic/<int:topic_id>/notes/', views.topic_notes, name='topic_notes'),
     path('learn/level/<int:step_id>/', views.practice, name='practice'),

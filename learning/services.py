@@ -9,7 +9,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from . import achievements, engine
-from .models import DailyActivity, Exam, ExamQuestion, Question, StepProgress, Topic
+from .models import Attempt, DailyActivity, Exam, ExamQuestion, Question, StepProgress, Topic
 
 EXAM_MAX_QUESTIONS = 60
 EXAM_GRACE = timedelta(minutes=1)
@@ -82,6 +82,39 @@ def topics_with_progress(profile, curriculum=None, subject=None, grade=None):
     for t in topics:
         t.mastered_steps = mastered.get(t.id, 0)
     return topics
+
+
+def started_topic_ids(profile):
+    """Topics where the learner has answered at least one level question."""
+    return set(Attempt.objects.filter(profile=profile, step__isnull=False)
+               .values_list('step__topic_id', flat=True).distinct())
+
+
+def continue_point(profile, subject=None, curriculum=None):
+    """Where to carry on: the first unmastered level of the topic practised most recently.
+    None when nothing has been practised yet, or that topic is fully mastered."""
+    qs = Attempt.objects.filter(profile=profile, step__isnull=False).select_related(
+        'step__topic__grade')
+    if subject:
+        qs = qs.filter(step__topic__subject__slug=subject)
+    if curriculum:
+        qs = qs.filter(step__topic__curriculum__code=curriculum)
+    last = qs.order_by('-created_at').first()
+    if last is None:
+        return None
+    topic = last.step.topic
+    mastered = set(StepProgress.objects.filter(profile=profile, mastered_at__isnull=False)
+                   .values_list('step_id', flat=True))
+    steps = list(topic.steps.order_by('order'))
+    nxt = next((s for s in steps if s.id not in mastered), None)
+    if nxt is None:
+        return None
+    status = engine.step_status(profile, nxt, mastered)
+    if status['state'] == 'locked':
+        return None
+    return {'topic': topic, 'step': nxt, 'number': steps.index(nxt) + 1, 'total': len(steps),
+            'mastered': sum(1 for s in steps if s.id in mastered),
+            'answered': min(status['answered'], status['required']), 'required': status['required']}
 
 
 def steps_with_progress(profile, topic):
