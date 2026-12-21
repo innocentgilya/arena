@@ -3,19 +3,20 @@
 {% block content %}
 <div class="page-head">
   <div class="grow"><h1>Learn</h1><p class="muted">Choose a subject, read the short notes, then climb the levels.</p></div>
-  {% if subject.is_available %}<div class="segmented">{% for c in curricula %}<a href="?curriculum={{ c.code }}" class="{% if c == current %}on{% endif %}"><i class="ph {% if 'cbc' in c.code %}ph-puzzle-piece{% else %}ph-graduation-cap{% endif %}"></i>{{ c.short_name }}</a>{% endfor %}</div>{% endif %}
+  <div class="learn-controls">
+    {% if subject.is_available %}<div class="segmented">{% for c in curricula %}<a href="?curriculum={{ c.code }}" class="{% if c == current %}on{% endif %}">{{ c.short_name }}</a>{% endfor %}</div>{% endif %}
+    {% if subjects %}
+    <details class="segmented subject-pick">
+      <summary>Subjects</summary>
+      <div class="menu-panel sp-panel">
+        <div class="who"><strong>Subjects</strong><div class="small muted">{{ subject.name }}{% if subject.is_available %} is open{% else %} is coming soon{% endif %}</div></div>
+        {% for s in subjects %}<a href="?subject={{ s.slug }}"{% if s == subject %} class="on" aria-current="page"{% endif %}><i class="ph ph-{{ s.icon }}"></i><span class="sp-text">{{ s.name }}</span>{% if not s.is_available %}<span class="small muted">Soon</span>{% endif %}</a>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+  </div>
 </div>
-{% if subjects %}
-<nav class="subjects" aria-label="Subjects">
-  {% for s in subjects %}
-  <a class="subject{% if s == subject %} on{% endif %}{% if not s.is_available %} soon{% endif %}" href="?subject={{ s.slug }}"{% if s == subject %} aria-current="page"{% endif %}>
-    <span class="subject-icon"><i class="ph{% if s == subject %}-fill{% endif %} ph-{{ s.icon }}"></i></span>
-    <span class="subject-name">{{ s.name }}</span>
-    {% if not s.is_available %}<span class="subject-soon">Soon</span>{% endif %}
-  </a>
-  {% endfor %}
-</nav>
-{% endif %}
 {% if subject and not subject.is_available %}
 <div class="card pad subject-coming">
   <span class="tile lg"><i class="ph ph-{{ subject.icon }}"></i></span>
@@ -35,7 +36,7 @@
 <div class="grid c2">
   {% for t in paths %}
   <a class="card topic-card" href="{% url 'web:topic' t.id %}">
-    <div class="ring" style="--p:{{ t.pct }};{% if t.pct == 100 %}--c:var(--good){% endif %}"><i class="ph-fill {% if t.pct == 100 %}ph-seal-check{% else %}ph-math-operations{% endif %}" style="font-size:24px;color:{% if t.pct == 100 %}var(--good){% else %}var(--blue-600){% endif %}"></i></div>
+    <div class="ring" style="--p:{{ t.pct }};{% if t.pct == 100 %}--c:var(--good){% endif %}"><i class="ph-fill {% if t.pct == 100 %}ph-seal-check{% else %}ph-{{ t.subject.icon }}{% endif %}" style="font-size:24px;color:{% if t.pct == 100 %}var(--good){% else %}var(--blue-600){% endif %}"></i></div>
     <div class="grow">
       <h3>{{ t.name }}</h3>
       <p class="small muted">{{ t.grade.name }} · {{ t.mastered_steps }} of {{ t.step_count }} levels mastered</p>
@@ -51,6 +52,15 @@
 <div class="card"><ul class="list">
   {% for t in later %}<li><span class="tile grey" style="width:36px;height:36px;font-size:17px"><i class="ph ph-lock-simple"></i></span><div class="grow"><strong>{{ t.name }}</strong><div class="small muted">{{ t.grade.name }}{% if t.strand %} · {{ t.strand }}{% endif %}</div></div><span class="small muted">{% if t.question_count %}{{ t.question_count }} questions{% else %}Coming soon{% endif %}</span></li>{% endfor %}
 </ul></div>
+{% endif %}
+{% if not paths and not later %}
+<div class="card pad subject-coming">
+  <span class="tile lg"><i class="ph ph-{{ subject.icon }}"></i></span>
+  <div class="grow">
+    <h2>{% if grade %}No {{ subject.name }} topics for this class yet{% else %}{{ subject.name }} for {{ current.short_name }} is coming soon{% endif %}</h2>
+    <p class="muted">We're writing these topics now.{% if not grade %}{% for c in curricula %}{% if c != current %} Try {{ c.short_name }} to see what's ready.{% endif %}{% endfor %}{% endif %}</p>
+  </div>
+</div>
 {% endif %}
 {% else %}
 <div class="card pad">No syllabus loaded yet.</div>

@@ -38,7 +38,8 @@ class LearningTests(APITestCase):
     # ------------------------------------------------------------ seed data
 
     def test_seed_loads_both_curricula_as_drafts_and_is_repeatable(self):
-        self.assertEqual(Topic.objects.filter(curriculum__code='ke-844').count(), 67)
+        self.assertEqual(Topic.objects.filter(curriculum__code='ke-844', subject__slug='mathematics').count(), 67)
+        self.assertEqual(Topic.objects.filter(curriculum__code='ke-844', subject__slug='history').count(), 9)
         self.assertTrue(Topic.objects.filter(curriculum__code='ke-cbc', strand='Numbers').exists())
         before = Question.objects.count()
         call_command('seed_kenya_maths', stdout=mock.MagicMock())
@@ -479,9 +480,13 @@ class SyllabusDataTests(SimpleTestCase):
     def test_question_banks_are_well_formed(self):
         from fractions import Fraction
 
-        from learning.syllabus import logarithms, paths_844, paths_cbc
+        from learning.syllabus.notes import NOTES
+        from learning.syllabus.subjects import PATHS
 
-        for path in logarithms.PATHS + paths_844.PATHS + paths_cbc.PATHS:
+        for path in PATHS:
+            notes = NOTES.get(path['topic'])
+            self.assertIsNotNone(notes, f"{path['topic']} has no notes")
+            self.assertEqual(len(notes['levels']), len(path['steps']), path['topic'])
             self.assertNotIn('$', path['description'], path['topic'])
             for step in path['steps']:
                 where = f"{path['topic']} / {step['title']}"

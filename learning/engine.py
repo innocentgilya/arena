@@ -134,6 +134,15 @@ def approved():
     return Question.objects.filter(status=Question.Status.APPROVED)
 
 
+# Weekly challenges, monthly exams and tournaments are maths papers for now.
+COMPETE_SUBJECT = 'mathematics'
+
+
+def compete_pool(curriculum):
+    """Approved questions that competitions may use for a curriculum."""
+    return approved().filter(topic__curriculum=curriculum, topic__subject__slug=COMPETE_SUBJECT)
+
+
 def next_question(profile, step):
     """A random approved question for the level, avoiding the ones seen most recently."""
     pool = list(approved().filter(step=step).values_list('id', flat=True))

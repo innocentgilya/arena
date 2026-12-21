@@ -104,7 +104,7 @@ def current(curriculum, kind=WEEKLY):
     found = WeeklyChallenge.objects.filter(curriculum=curriculum, kind=kind, week_start=start).first()
     if found:
         return found
-    pool = list(engine.approved().filter(topic__curriculum=curriculum)
+    pool = list(engine.compete_pool(curriculum)
                 .values_list('id', 'topic_id', 'difficulty'))
     if not pool:
         return None

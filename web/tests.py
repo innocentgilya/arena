@@ -115,6 +115,19 @@ class WebAppTests(TestCase):
         self.assertContains(self.client.get('/learn/'), 'Physics is coming soon')
         self.assertContains(self.client.get('/learn/?subject=mathematics'), 'Indices and Logarithms')
 
+    def test_history_is_open_and_kept_out_of_maths(self):
+        from learning import engine
+        from learning.models import Curriculum
+        self.sign_in()
+        page = self.client.get('/learn/?subject=history&curriculum=ke-844')
+        self.assertContains(page, 'Introduction to History and Government')
+        self.assertContains(page, 'Citizenship')  # in "More topics"
+        self.assertNotContains(page, 'Indices and Logarithms')
+        self.assertContains(self.client.get('/learn/?curriculum=ke-cbc'), 'History for CBC is coming soon')
+        pool = engine.compete_pool(Curriculum.objects.get(code='ke-844'))
+        self.assertTrue(pool.exists())
+        self.assertFalse(pool.exclude(topic__subject__slug='mathematics').exists())
+
     def test_notes_before_the_levels(self):
         self.sign_in()
         self.assertContains(self.client.get(f'/learn/topic/{self.topic.id}/'), 'Before you start: read the notes')

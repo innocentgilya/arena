@@ -1,4 +1,4 @@
-{% load static %}<meta charset="utf-8">
+{% load static assets %}<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1769e8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,5 +10,5 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-<link rel="stylesheet" href="{% static 'web/app.css' %}">
-<script defer src="{% static 'web/app.js' %}" data-sounds="{% static 'web/sounds/' %}"></script>
+<link rel="stylesheet" href="{% asset 'web/app.css' %}">
+<script defer src="{% asset 'web/app.js' %}" data-sounds="{% static 'web/sounds/' %}"></script>

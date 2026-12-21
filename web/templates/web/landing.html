@@ -1,8 +1,8 @@
-{% load static %}<!DOCTYPE html>
+{% load static assets %}<!DOCTYPE html>
 <html lang="en">
 <head>
 {% include 'web/partials/head.html' %}
-<link rel="stylesheet" href="{% static 'web/landing.css' %}">
+<link rel="stylesheet" href="{% asset 'web/landing.css' %}">
 <title>StudyArena: Kenyan maths practice, one level at a time</title>
 <meta name="description" content="Short levels, worked answers, weekly challenges and monthly exams for Kenyan 8-4-4 Form 1 to 4 and CBC Grade 7 to 9 maths. On your phone, tablet or laptop.">
 </head>
@@ -248,6 +248,6 @@
 </main>
 
 {% include 'web/partials/footer.html' %}
-<script defer src="{% static 'web/landing.js' %}"></script>
+<script defer src="{% asset 'web/landing.js' %}"></script>
 </body>
 </html>

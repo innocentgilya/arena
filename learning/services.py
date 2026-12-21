@@ -64,7 +64,7 @@ def continue_ref(profile):
 # ---------------------------------------------------------------- browsing
 
 def topics_with_progress(profile, curriculum=None, subject=None, grade=None):
-    qs = Topic.objects.select_related('grade').annotate(
+    qs = Topic.objects.select_related('grade', 'subject').annotate(
         step_count=Count('steps', distinct=True),
         question_count=Count('questions', filter=Q(questions__status=Question.Status.APPROVED),
                              distinct=True),

@@ -1,4 +1,4 @@
-"""Load Kenya 8-4-4 and CBC maths topics plus the starter logarithm paths.
+"""Load the Kenyan syllabus (8-4-4 and CBC): maths and History topics, learning paths and notes.
 
     python manage.py seed_kenya_maths
 
@@ -10,16 +10,16 @@ from django.db import transaction
 from django.utils.text import slugify
 
 from learning.models import Curriculum, GradeLevel, Question, Step, Subject, Topic
-from learning.syllabus import kenya, logarithms, paths_844, paths_cbc, subjects
+from learning.syllabus import kenya, subjects
 
 
 class Command(BaseCommand):
-    help = 'Load the Kenyan maths syllabus (8-4-4 and CBC) and starter logarithm questions.'
+    help = 'Load the Kenyan syllabus (maths and History), learning paths as draft questions, and notes.'
 
     @transaction.atomic
     def handle(self, *args, **options):
         subjects.load_subjects(Subject)
-        maths = Subject.objects.get(slug='mathematics')
+        by_slug = {s.slug: s for s in Subject.objects.all()}
 
         grades = {}
         for c in kenya.CURRICULA:
@@ -31,19 +31,21 @@ class Command(BaseCommand):
                     curriculum=cur, code=code, defaults={'name': name, 'order': i})
 
         topics = 0
-        for grade_code, names in kenya.MATHS_844.items():
-            for i, name in enumerate(names, start=1):
-                topics += self._topic(grades[grade_code], maths, name, i)[1]
-        for grade_code, strands in kenya.MATHS_CBC.items():
-            order = 0
-            for strand, names in strands:
-                for name in names:
-                    order += 1
-                    topics += self._topic(grades[grade_code], maths, name, order, strand)[1]
+        for slug, (lists_844, lists_cbc) in subjects.SYLLABUS.items():
+            subject = by_slug[slug]
+            for grade_code, names in lists_844.items():
+                for i, name in enumerate(names, start=1):
+                    topics += self._topic(grades[grade_code], subject, name, i)[1]
+            for grade_code, strands in lists_cbc.items():
+                order = 0
+                for strand, names in strands:
+                    for name in names:
+                        order += 1
+                        topics += self._topic(grades[grade_code], subject, name, order, strand)[1]
 
         steps = questions = 0
-        for path in logarithms.PATHS + paths_844.PATHS + paths_cbc.PATHS:
-            topic, _ = self._topic(grades[path['grade']], maths, path['topic'], 0)
+        for path in subjects.PATHS:
+            topic, _ = self._topic(grades[path['grade']], by_slug[subjects.subject_of(path)], path['topic'], 0)
             if not topic.description:
                 topic.description = path['description']
                 topic.save(update_fields=['description'])

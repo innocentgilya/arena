@@ -100,7 +100,7 @@ def ensure_questions(rnd):
     if rnd.question_ids:
         return rnd.question_ids
     t = rnd.tournament
-    qs = engine.approved().filter(topic__curriculum=t.curriculum)
+    qs = engine.compete_pool(t.curriculum)
     topic_ids = list(t.topics.values_list('id', flat=True))
     if topic_ids:
         qs = qs.filter(topic_id__in=topic_ids)

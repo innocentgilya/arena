@@ -343,4 +343,230 @@ If the bottom looks like $a + \sqrt{b}$, multiply by its **conjugate** $a - \sqr
 > 6 workers take 10 days to build a wall. 1 worker would take 60 days, so 4 workers take $\frac{60}{4} = 15$ days.''',
         ],
     },
+
+    # ------------------------------------------------------------------ Form 3 (more)
+    'Quadratic Expressions and Equations II': {
+        'intro': r'''In Form 2 you solved quadratic equations by factorising. Many quadratics don't factorise neatly, so this topic gives you two methods that always work: **completing the square** and the **quadratic formula**.
+You will finish by turning word problems into quadratic equations.''',
+        'levels': [
+            r'''A perfect square looks like $(x + a)^2 = x^2 + 2ax + a^2$. The number at the end is **half the coefficient of $x$, squared**.
+! $x^2 + bx = \left(x + \dfrac{b}{2}\right)^2 - \left(\dfrac{b}{2}\right)^2$
+> $x^2 + 6x + 2 = (x + 3)^2 - 9 + 2 = (x + 3)^2 - 7$
+## Solving by completing the square
+- Move the number to the other side.
+- Add $\left(\frac{b}{2}\right)^2$ to **both** sides.
+- Take the square root of both sides. Remember the $\pm$.
+> $x^2 + 4x - 5 = 0$: $x^2 + 4x = 5$, so $x^2 + 4x + 4 = 9$
+> $(x + 2)^2 = 9$, so $x + 2 = \pm 3$ and $x = 1$ or $x = -5$.
+- If the $x^2$ term has a number in front, divide everything by it first.''',
+            r'''Completing the square on $ax^2 + bx + c = 0$ gives a formula you can always use:
+! $x = \dfrac{-b \pm \sqrt{b^2 - 4ac}}{2a}$
+> $2x^2 - 7x + 3 = 0$: $a = 2$, $b = -7$, $c = 3$
+> $x = \frac{7 \pm \sqrt{49 - 24}}{4} = \frac{7 \pm 5}{4}$, so $x = 3$ or $x = \frac{1}{2}$.
+## The discriminant
+The part under the root, $b^2 - 4ac$, tells you how many real roots there are:
+- Positive: two different roots.
+- Zero: two equal roots (one repeated answer).
+- Negative: no real roots.
+## Watch out
+- Keep the signs of $a$, $b$ and $c$. If $b = -7$, then $-b = 7$ and $b^2 = 49$.
+- Divide the **whole** top by $2a$, not just the square root.''',
+            r'''- Choose a letter for the unknown and write down what it stands for.
+- Write the other quantities in terms of it.
+- Form the equation, rearrange it to $= 0$, and solve.
+- **Check** each answer makes sense: lengths, ages and numbers of people can't be negative.
+> A rectangle's length is 2 m more than its width and its area is 48 m².
+> $w(w + 2) = 48$, so $w^2 + 2w - 48 = 0$ and $(w + 8)(w - 6) = 0$.
+> $w = -8$ is impossible, so the width is 6 m and the length 8 m.
+## Useful facts
+- Consecutive numbers: $n$ and $n + 1$. Consecutive even or odd numbers: $n$ and $n + 2$.
+- Pythagoras gives quadratics: $a^2 + b^2 = c^2$.''',
+        ],
+    },
+    'Sequences and Series': {
+        'intro': r'''A **sequence** is a list of numbers that follows a rule, such as $2, 5, 8, 11$. Each number is a **term**. A **series** is the sum of the terms: $2 + 5 + 8 + 11$.
+The two most important kinds are **arithmetic** (add the same number each time) and **geometric** (multiply by the same number each time).''',
+        'levels': [
+            r'''Look at how you get from one term to the next.
+- Adding or subtracting the same number: $4, 7, 10, 13$ (add 3)
+- Multiplying by the same number: $3, 6, 12, 24$ (multiply by 2)
+- Squares and other patterns: $1, 4, 9, 16$
+The **nth term** is a rule that gives any term from its position $n$.
+> If $T_n = 3n + 2$: $T_1 = 5$, $T_2 = 8$, $T_{10} = 32$.
+## Finding a linear rule
+- The difference between terms goes in front of $n$.
+- Then adjust with a number so the first term is right.
+> $5, 9, 13, 17$: difference 4, so $4n$. When $n = 1$, $4n = 4$, and we need 5, so $T_n = 4n + 1$.''',
+            r'''In an arithmetic progression (AP) you add the **common difference** $d$ each time. The first term is $a$.
+! $T_n = a + (n - 1)d$
+! $S_n = \dfrac{n}{2}\left[2a + (n - 1)d\right]$ or $S_n = \dfrac{n}{2}(a + l)$, where $l$ is the last term
+> $3, 7, 11, \ldots$: $a = 3$, $d = 4$, so $T_{15} = 3 + 14 \times 4 = 59$.
+> $S_{15} = \frac{15}{2}(3 + 59) = 465$
+- Find $d$ by subtracting: $d = T_2 - T_1$. It can be negative.
+- To find how many terms there are, solve $a + (n - 1)d = l$ for $n$.''',
+            r'''In a geometric progression (GP) you multiply by the **common ratio** $r$ each time.
+! $T_n = ar^{n - 1}$
+! $S_n = \dfrac{a(r^n - 1)}{r - 1}$ (use $S_n = \dfrac{a(1 - r^n)}{1 - r}$ when $r < 1$)
+> $2, 6, 18, \ldots$: $a = 2$, $r = 3$, so $T_5 = 2 \times 3^4 = 162$.
+> $S_5 = \frac{2(3^5 - 1)}{3 - 1} = 242$
+## Where GPs appear
+- Compound interest and growth: multiply by $1 + \frac{\text{rate}}{100}$ each year.
+- Depreciation: a machine losing 10% a year keeps $0.9$ of its value each year.
+- Find $r$ by dividing: $r = \frac{T_2}{T_1}$.''',
+        ],
+    },
+    'Matrices': {
+        'intro': r'''A **matrix** is a rectangular table of numbers in brackets. Matrices store information neatly, such as sales in different shops, and they let you solve simultaneous equations in a new way.
+The **order** of a matrix is its number of rows $\times$ number of columns.''',
+        'levels': [
+            r'''$\begin{pmatrix} 1 & 4 & 2 \\ 3 & 0 & 5 \end{pmatrix}$ has 2 rows and 3 columns, so its order is $2 \times 3$.
+## Adding and subtracting
+Only matrices of the **same order** can be added or subtracted. Work entry by entry.
+> $\begin{pmatrix} 2 & 1 \\ 0 & 3 \end{pmatrix} + \begin{pmatrix} 4 & 5 \\ 1 & 2 \end{pmatrix} = \begin{pmatrix} 6 & 6 \\ 1 & 5 \end{pmatrix}$
+## Multiplying by a number
+Multiply **every** entry.
+> $2\begin{pmatrix} 3 & -1 \\ 0 & 4 \end{pmatrix} = \begin{pmatrix} 6 & -2 \\ 0 & 8 \end{pmatrix}$
+- Two matrices are equal only if every matching entry is equal. Use this to find unknowns.''',
+            r'''Multiply each **row** of the first matrix by each **column** of the second, and add.
+> $\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}\begin{pmatrix} 5 \\ 6 \end{pmatrix} = \begin{pmatrix} 1 \times 5 + 2 \times 6 \\ 3 \times 5 + 4 \times 6 \end{pmatrix} = \begin{pmatrix} 17 \\ 39 \end{pmatrix}$
+## When can you multiply?
+! An $m \times n$ matrix times an $n \times p$ matrix gives an $m \times p$ matrix.
+The inside numbers must match. A $2 \times 3$ times a $3 \times 1$ works and gives $2 \times 1$.
+## The identity matrix
+! $I = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}$ and $AI = IA = A$
+## Watch out
+- Order matters: $AB$ is usually not equal to $BA$.
+- $A^2$ means $A \times A$, not squaring each entry.''',
+            r'''For $A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$:
+! Determinant: $|A| = ad - bc$
+! Inverse: $A^{-1} = \dfrac{1}{ad - bc}\begin{pmatrix} d & -b \\ -c & a \end{pmatrix}$
+To find the inverse: swap $a$ and $d$, change the signs of $b$ and $c$, then divide by the determinant.
+> $A = \begin{pmatrix} 3 & 1 \\ 5 & 2 \end{pmatrix}$: $|A| = 6 - 5 = 1$, so $A^{-1} = \begin{pmatrix} 2 & -1 \\ -5 & 3 \end{pmatrix}$.
+- If the determinant is 0, the matrix is **singular** and has no inverse.
+## Solving simultaneous equations
+> $3x + y = 7$ and $5x + 2y = 12$ become $\begin{pmatrix} 3 & 1 \\ 5 & 2 \end{pmatrix}\begin{pmatrix} x \\ y \end{pmatrix} = \begin{pmatrix} 7 \\ 12 \end{pmatrix}$.
+> Multiply both sides by $A^{-1}$: $x = 2(7) - 1(12) = 2$ and $y = -5(7) + 3(12) = 1$.''',
+        ],
+    },
+    # ------------------------------------------------------------------ History, Form 1
+    'Introduction to History and Government': {
+        'intro': r'''**History** is the study of past events in the lives of human beings. **Government** is the system of people and institutions that rule a country or community.
+In this topic you will learn why we study them, and how historians find out about the past when there are no written records.''',
+        'levels': [
+            r'''## Key words
+- **History:** the study of past events in human life.
+- **Government:** the people and institutions that make laws, keep order and provide services.
+- **Pre-history:** the long period before people could write.
+## Why study History and Government?
+- To understand how the present grew out of the past.
+- To learn our rights and duties as citizens.
+- To appreciate our own culture and that of other communities, which builds national unity.
+- To learn lessons from past mistakes and successes.
+- To prepare for careers such as law, teaching, journalism, diplomacy and administration.
+! Today's government grew out of past systems of rule, such as councils of elders and kingdoms. That is why the two subjects are studied together.''',
+            r'''Historians collect information from many sources, then compare them.
+## Unwritten sources
+- **Oral traditions:** stories, songs, proverbs and legends passed on by word of mouth.
+- **Archaeology and palaeontology:** remains such as tools, bones, pottery and fossils.
+- **Linguistics:** the study of languages. Related languages suggest a shared origin.
+- **Anthropology:** the study of people's cultures and ways of life.
+## Written and electronic sources
+- Books, diaries, letters, newspapers, inscriptions and government records.
+- Films, photographs, radio and TV recordings, and the internet.
+## Strengths and weaknesses
+- Oral traditions are cheap and record the views of ordinary people, but details can be **forgotten or exaggerated** and dates are often missing.
+- Written records give dates and detail, but the writer may be **biased**, and they only cover the recent past in much of Africa.''',
+            r'''**Archaeology** is the study of the material remains people left behind. **Fossils** are the remains or traces of plants and animals preserved in rock.
+## Finding sites
+- By chance, for example while digging, farming or building roads.
+- By surveying likely areas, such as old lake shores and caves.
+- From oral traditions that mention old settlements.
+## Dating methods
+- **Stratigraphy:** lower layers of rock or soil are usually older than the layers above them.
+- **Carbon-14 dating:** for remains of things that were once alive, such as bones, wood and charcoal.
+- **Potassium-argon dating:** for volcanic rock at very old sites, such as in the Rift Valley.
+- **Dendrochronology:** counting the growth rings of trees.
+## Weaknesses of archaeology
+- It is expensive and slow, and needs trained experts and equipment.
+- Remains can be damaged, and they don't tell us people's names or ideas.''',
+        ],
+    },
+    'Origin and Early Development of Human Beings': {
+        'intro': r'''Where did human beings come from? People have different answers, from religious beliefs to scientific theories.
+East Africa is central to this story: many of the oldest human fossils and stone tools in the world have been found in Kenya, Tanzania and Ethiopia.''',
+        'levels': [
+            r'''## Theories of origin
+- **Creation theory:** God, a supreme being, created human beings. This is held by many religions.
+- **Mythical theory:** each community has its own story of how its first people came to be, such as the Gikuyu story of Gikuyu and Mumbi.
+- **Evolution theory:** human beings developed slowly over millions of years from earlier ape-like forms. It was explained by **Charles Darwin** in "On the Origin of Species" (1859).
+## Stages of human evolution
+- **Australopithecus:** walked upright on two legs.
+- **Homo habilis**, "handy man": made simple pebble tools.
+- **Homo erectus**, "upright man": walked fully upright, made hand axes and used fire.
+- **Homo sapiens**, "wise man": modern human beings.
+! Order to remember: Australopithecus, Homo habilis, Homo erectus, Homo sapiens.''',
+            r'''The Stone Age was the long period when people made most of their tools from stone. It is divided into three parts.
+## Old Stone Age
+- Simple **pebble tools** (the Oldowan culture), later shaped **hand axes** (the Acheulian culture).
+- People were hunters and gatherers and moved from place to place.
+## Middle Stone Age
+- Better, lighter tools such as spear points and scrapers.
+- Wider use of fire for cooking, warmth and protection.
+## Late Stone Age
+- **Microliths:** tiny, sharp stone blades fixed to handles to make arrows and spears.
+- Rock painting, ornaments, and the first steps towards farming.
+## How they lived
+- In caves and rock shelters, close to water.
+- In small groups, sharing food from hunting and gathering.''',
+            r'''Kenya and East Africa have some of the most important prehistoric sites in the world.
+- **Olorgesailie** (Kajiado): a huge number of stone hand axes.
+- **Koobi Fora** (east of Lake Turkana): many early human fossils and tools.
+- **Nariokotome**, near Lake Turkana: the "Turkana Boy", a nearly complete Homo erectus skeleton.
+- **Rusinga Island** (Lake Victoria): the Proconsul skull found by Mary Leakey in 1948.
+- **Kariandusi** (near Gilgil): hand axes and other stone tools.
+- **Hyrax Hill** (Nakuru): pottery and the remains of settlements.
+- **Olduvai Gorge** (Tanzania): many tools and fossils found by Louis and Mary Leakey.
+## Why so many sites in the Rift Valley?
+- Lakes, rivers and game attracted early people.
+- Volcanic ash and lake mud covered and preserved their remains, and volcanic rock can be dated.''',
+        ],
+    },
+    'Development of Agriculture': {
+        'intro': r'''**Agriculture** means growing crops and keeping animals. Its beginning, about 10 000 years ago, was one of the biggest changes in human history.
+Farming let people settle in one place, and settled life led to villages, trade, towns and government.''',
+        'levels': [
+            r'''**Domestication** means taming plants and animals so that people can grow and keep them. The dog is thought to be one of the first animals domesticated.
+## Why did people start farming?
+- The climate became drier, so wild plants and animals became scarce.
+- The population grew and needed more food.
+- People wanted a steady, reliable food supply.
+- Through gathering, people had learnt how seeds grow.
+## Theories of origin
+- **Diffusion theory:** farming began in one place, the Fertile Crescent, and spread to other areas.
+- **Independent invention theory:** farming began separately in different places, such as Ethiopia and West Africa.''',
+            r'''## Mesopotamia
+- Between the **Tigris and Euphrates** rivers, in present-day Iraq. It is part of the **Fertile Crescent**.
+- Farmers dug canals to bring river water to their fields and used the **ox-drawn plough**.
+- They grew wheat and barley and kept sheep, goats and cattle.
+## Egypt
+- Farming depended on the **River Nile**, because Egypt has very little rain.
+- Every year the Nile flooded and left fertile **silt** on the land.
+- **Basin irrigation:** flood water was trapped in fields surrounded by earth banks.
+- The **shaduf**, a bucket on a weighted pole, lifted water into channels.
+- Crops included wheat, barley and flax (for linen cloth).''',
+            r'''## Early crops of Africa
+- **Ethiopia:** teff, coffee and ensete (false banana).
+- **West Africa:** yams, African rice, sorghum and millet.
+- Maize and cassava came much later, from the Americas.
+## How farming changed people's lives
+- People settled in permanent villages.
+- Population grew because food was more reliable.
+- Surplus food led to **trade**.
+- **Specialisation:** some people became potters, smiths, weavers and traders.
+- Leaders and laws developed to share land and settle disputes, the start of **government**.
+## Negative effects
+- Clearing forests and overgrazing led to soil erosion.
+- Disputes and wars over land and cattle became more common.''',
+        ],
+    },
 }

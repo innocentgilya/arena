@@ -81,3 +81,14 @@ MATHS_CBC = {
         ('Data Handling and Probability', ['Data Interpretation', 'Probability']),
     ],
 }
+
+# 8-4-4 History and Government, by form. Form 1 first; later forms will follow.
+HISTORY_844 = {
+    'form-1': [
+        'Introduction to History and Government', 'Origin and Early Development of Human Beings',
+        'Development of Agriculture', 'People and Population of Kenya up to the 19th Century',
+        'Socio-economic and Political Organisation of Kenyan Communities in the 19th Century',
+        'Contacts between East Africa and the Outside World up to the 19th Century',
+        'Citizenship', 'National Integration', 'Constitution and Constitution Making',
+    ],
+}
