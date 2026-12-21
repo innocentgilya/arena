@@ -16,3 +16,20 @@
   </div>
 {% endif %}
 {% if reveal and q.explanation %}<div class="explain"><i class="ph-fill ph-lightbulb"></i><div>{{ q.explanation }}</div></div>{% endif %}
+{% if reveal and not noreact %}
+<div class="q-react" data-qid="{{ q.id }}">
+  <button type="button" class="react-like{% if q.liked %} on{% endif %}" data-url="{% url 'web:question_like' q.id %}" aria-pressed="{% if q.liked %}true{% else %}false{% endif %}" aria-label="Like this question" title="Like this question"><i class="ph ph-heart"></i><i class="ph-fill ph-heart"></i></button>
+  <button type="button" class="react-report" aria-expanded="false" title="Report a problem with this question"><i class="ph ph-flag"></i><span>Report a problem</span></button>
+  <div class="report-box" hidden data-url="{% url 'web:question_report' q.id %}">
+    <p class="small"><strong>What's wrong with this question?</strong></p>
+    <div class="report-reasons">
+      <label><input type="radio" name="reason-{{ q.id }}" value="wrong_answer"> The answer is wrong</label>
+      <label><input type="radio" name="reason-{{ q.id }}" value="typo"> Typo or display problem</label>
+      <label><input type="radio" name="reason-{{ q.id }}" value="unclear"> The question is unclear</label>
+      <label><input type="radio" name="reason-{{ q.id }}" value="other"> Something else</label>
+    </div>
+    <textarea class="input" rows="2" maxlength="300" placeholder="Tell us more (optional)" aria-label="More details"></textarea>
+    <div class="row"><button type="button" class="btn sm report-send">Send</button><button type="button" class="btn sm ghost report-cancel">Cancel</button><span class="small muted report-msg" aria-live="polite"></span></div>
+  </div>
+</div>
+{% endif %}

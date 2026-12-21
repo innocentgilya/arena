@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 {% include 'web/partials/head.html' %}
+<meta name="csrf-token" content="{{ csrf_token }}">
 <title>{% block title %}StudyArena{% endblock %} · StudyArena</title>
 </head>
 <body>
@@ -25,7 +26,9 @@
       <a href="{% url 'web:account' %}"><i class="ph ph-user-circle"></i>Account</a>
       <a href="{% url 'web:profiles' %}"><i class="ph ph-users-three"></i>Switch profile</a>
       <a href="{% url 'web:plans' %}"><i class="ph ph-crown"></i>Plans</a>
-      {% if user.is_staff %}<a href="{% url 'web:review' %}"><i class="ph ph-check-square-offset"></i>Review questions</a>
+      {% if user.is_staff %}<a href="{% url 'web:manage_dashboard' %}"><i class="ph ph-chart-bar"></i>Dashboard</a>
+      <a href="{% url 'web:manage_exams' %}"><i class="ph ph-magic-wand"></i>Exam builder</a>
+      <a href="{% url 'web:review' %}"><i class="ph ph-check-square-offset"></i>Review questions</a>
       <a href="{% url 'admin:index' %}"><i class="ph ph-wrench"></i>Admin</a>{% endif %}
       <a href="{% url 'web:signout' %}"><i class="ph ph-sign-out"></i>Sign out</a>
     </div>
@@ -42,6 +45,8 @@
   <a href="{% url 'web:library' %}" data-label="Library" aria-label="Library" class="{% if nav == 'library' %}active{% endif %}"><i class="ph ph-books"></i><i class="ph-fill ph-books"></i></a>
   <a href="{% url 'web:community' %}" data-label="Community" aria-label="Community" class="{% if nav == 'community' %}active{% endif %}"><i class="ph ph-chats-circle"></i><i class="ph-fill ph-chats-circle"></i></a>
   <span class="push"></span>
+  {% if user.is_staff %}<a href="{% url 'web:manage_dashboard' %}" data-label="Dashboard" aria-label="Dashboard" class="rail-extra {% if nav == 'dashboard' %}active{% endif %}"><i class="ph ph-chart-bar"></i><i class="ph-fill ph-chart-bar"></i></a>{% endif %}
+  {% if user.is_staff %}<a href="{% url 'web:manage_exams' %}" data-label="Exam builder" aria-label="Exam builder" class="rail-extra {% if nav == 'manage' %}active{% endif %}"><i class="ph ph-magic-wand"></i><i class="ph-fill ph-magic-wand"></i></a>{% endif %}
   {% if user.is_staff %}<a href="{% url 'web:review' %}" data-label="Review questions" aria-label="Review questions" class="rail-extra {% if nav == 'review' %}active{% endif %}"><i class="ph ph-check-square-offset"></i><i class="ph-fill ph-check-square-offset"></i></a>{% endif %}
   <a href="{% url 'web:account' %}" data-label="Account" aria-label="Account" class="rail-extra {% if nav == 'account' %}active{% endif %}"><i class="ph ph-gear-six"></i><i class="ph-fill ph-gear-six"></i></a>
 </nav>

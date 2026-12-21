@@ -1,0 +1,11 @@
+{# c: a cover dict. Links to c.url, or starts a topic test when c.topic_id is set. #}
+{% if c.topic_id %}
+<form class="shelf-form" method="post" action="{% url 'web:exam_new' %}">{% csrf_token %}
+  <input type="hidden" name="topics" value="{{ c.topic_id }}"><input type="hidden" name="count" value="10"><input type="hidden" name="minutes" value="15">
+  <button type="submit" class="shelf-item">{% include 'web/partials/exam_cover.html' %}<span class="shelf-cap"><strong>{{ c.name }}</strong><span>{{ c.line }}</span></span></button>
+</form>
+{% elif c.url %}
+<a class="shelf-item" href="{{ c.url }}">{% include 'web/partials/exam_cover.html' %}<span class="shelf-cap"><strong>{{ c.name }}</strong><span>{{ c.line }}</span></span></a>
+{% else %}
+<div class="shelf-item">{% include 'web/partials/exam_cover.html' %}<span class="shelf-cap"><strong>{{ c.name }}</strong><span>{{ c.line }}</span></span></div>
+{% endif %}

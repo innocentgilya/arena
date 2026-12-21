@@ -1,23 +1,39 @@
 {% extends 'web/base.html' %}
 {% block title %}Exams{% endblock %}
 {% block content %}
-<div class="page-head"><div class="grow"><h1>Exams</h1><p class="muted">Test yourself under exam conditions.</p></div><a class="btn" href="{% url 'web:exam_new' %}"><i class="ph-bold ph-plus"></i>New exam</a></div>
-<div class="grid c3">
-  <a class="card pad" href="{% url 'web:exam_new' %}"><span class="tile lg"><i class="ph-fill ph-shuffle"></i></span><h2 style="margin:14px 0 4px">Custom exam</h2><p class="muted">Pick topics and a question count. We shuffle questions from the bank.</p></a>
-  <a class="card pad" href="{% url 'web:compete' %}"><span class="tile lg flame"><i class="ph-fill ph-lightning"></i></span><h2 style="margin:14px 0 4px">Weekly challenge</h2><p class="muted">Same questions for everyone, one attempt, ranked by score and speed. A new one every Monday.</p></a>
-  <a class="card pad" href="{% url 'web:compete' %}?ranking=monthly"><span class="tile lg indigo"><i class="ph-fill ph-calendar-star"></i></span><h2 style="margin:14px 0 4px">Monthly exam</h2><p class="muted">A full 40-question mock paper, one attempt, with a leaderboard. A new one on the 1st of every month.</p></a>
+<div class="page-head">
+  <div class="grow"><h1>Exams</h1><p class="muted">Sit papers, climb the boards and see how you're improving.</p></div>
+  <a class="btn" href="{% url 'web:exam_new' %}"><i class="ph-bold ph-plus"></i>New custom exam</a>
 </div>
-<h2 class="section-title">Your exams</h2>
-<div class="card">
-  {% if history %}<ul class="list">
-  {% for e in history %}
-    <li>
-      {% if e.submitted_at %}<div class="ring" style="--size:46px;--w:5px;--p:{{ e.pct }};--c:{% if e.pct >= 70 %}var(--good){% elif e.pct >= 40 %}var(--flame){% else %}var(--bad){% endif %};font-size:12px">{{ e.pct }}</div>
-      {% else %}<span class="tile flame"><i class="ph-fill ph-hourglass-medium"></i></span>{% endif %}
-      <div class="grow"><strong>{{ e.title }}</strong>{% if e.kind == 'challenge' %} <span class="chip blue" style="height:22px;font-size:11px"><i class="ph-fill ph-lightning"></i>Challenge</span>{% elif e.kind == 'monthly' %} <span class="chip blue" style="height:22px;font-size:11px"><i class="ph-fill ph-calendar-star"></i>Monthly</span>{% elif e.kind == 'tournament' %} <span class="chip blue" style="height:22px;font-size:11px"><i class="ph-fill ph-flag-banner"></i>Tournament</span>{% endif %}<div class="small muted">{% if e.submitted_at %}{{ e.score }}/{{ e.total }} · {{ e.started_at|date:'j M Y' }}{% else %}In progress · {{ e.total }} questions{% endif %}</div></div>
-      <a class="btn sm {% if e.submitted_at %}ghost{% endif %}" href="{% url 'web:exam' e.id %}">{% if e.submitted_at %}Review{% else %}Continue{% endif %}</a>
-    </li>
-  {% endfor %}</ul>
-  {% else %}<p class="muted" style="padding:20px">No exams yet. Start a custom exam to test yourself.</p>{% endif %}
-</div>
+<ul class="kind-key" aria-label="Exam colours">
+  <li><span class="kd monthly"></span>Monthly exam</li>
+  <li><span class="kd weekly"></span>Weekly challenge</li>
+  <li><span class="kd special"></span>Special: tournaments</li>
+  <li><span class="kd custom"></span>Your own practice</li>
+</ul>
+
+<section class="shelf-block">
+  <div class="shelf-head"><h2>Open now</h2><span class="muted small">Same paper for everyone, one attempt, ranked</span></div>
+  <div class="shelf scroll">
+    {% for c in open_now %}{% include 'web/partials/exam_shelf_item.html' %}{% endfor %}
+    {% include 'web/partials/exam_shelf_item.html' with c=build_your_own %}
+  </div>
+</section>
+
+<section class="shelf-block">
+  <div class="shelf-head"><h2>Practice papers</h2><span class="muted small">Take them any time, as often as you like</span></div>
+  <div class="shelf scroll">
+    {% for c in practice %}{% include 'web/partials/exam_shelf_item.html' %}{% endfor %}
+    {% if papers_soon %}{% include 'web/partials/exam_shelf_item.html' with c=papers_coming %}{% endif %}
+  </div>
+</section>
+
+<section class="shelf-block">
+  <div class="shelf-head"><h2>Your results</h2><span class="muted small">Open one to review your answers</span></div>
+  {% if history %}
+  <div class="shelf">{% for c in history %}{% include 'web/partials/exam_shelf_item.html' %}{% endfor %}</div>
+  {% else %}
+  <div class="card pad"><p class="muted">No exams yet. Start with this month's exam or build your own.</p></div>
+  {% endif %}
+</section>
 {% endblock %}

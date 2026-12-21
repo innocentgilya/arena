@@ -1,0 +1,12 @@
+{# c: a cover dict from web.views (_challenge_cover, _tournament_cover, _exam_cover ...). Colour comes from c.kind. #}
+<div class="xcover {{ c.kind }}{% if c.image %} has-image{% endif %}">
+  {% if c.image %}<img class="xc-image" src="{{ c.image }}" alt="">{% endif %}
+  <div class="xc-top"><span class="xc-brand">StudyArena</span><i class="ph-fill {% if c.kind == 'monthly' %}ph-calendar-star{% elif c.kind == 'weekly' %}ph-lightning{% elif c.kind == 'special' %}ph-trophy{% elif c.kind == 'paper' %}ph-scroll{% else %}ph-shuffle{% endif %}" aria-hidden="true"></i></div>
+  {% if c.ribbon %}<span class="xc-ribbon {{ c.tone }}">{% if c.tone == 'live' %}<i class="dot"></i>{% endif %}{{ c.ribbon }}</span>{% endif %}
+  <span class="xc-fill"></span>
+  <span class="xc-eyebrow">{{ c.eyebrow }}</span>
+  <span class="xc-big">{{ c.big }}</span>
+  <span class="xc-title">{{ c.title }}</span>
+  {% if c.sub %}<span class="xc-sub">{{ c.sub }}</span>{% endif %}
+  <span class="xc-meta">{{ c.meta }}</span>
+</div>

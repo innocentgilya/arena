@@ -21,25 +21,35 @@
   <div class="review-actions">
     <label class="row small"><input type="checkbox" id="select-all"> Select all on this page</label>
     <span class="grow"></span>
+    {% if status == 'reported' %}
+    <button class="btn good sm" name="decision" value="fixed"><i class="ph-bold ph-check"></i>Mark fixed</button>
+    <button class="btn ghost sm" name="decision" value="dismiss"><i class="ph-bold ph-x"></i>Dismiss reports</button>
+    {% else %}
     {% if status != 'approved' %}<button class="btn good sm" name="decision" value="approve"><i class="ph-bold ph-check"></i>Approve selected</button>{% endif %}
     {% if status != 'rejected' %}<button class="btn ghost sm" name="decision" value="reject"><i class="ph-bold ph-x"></i>Reject selected</button>{% endif %}
     {% if status != 'draft' %}<button class="btn ghost sm" name="decision" value="draft"><i class="ph-bold ph-arrow-counter-clockwise"></i>Back to review</button>{% endif %}
+    {% endif %}
   </div>
   {% for q in page.object_list %}
   <article class="card pad review-item">
     <div class="row top">
       <input type="checkbox" name="ids" value="{{ q.id }}" class="pick" aria-label="Select question {{ q.id }}">
       <div class="grow">
-        <div class="small muted" style="margin-bottom:6px">{{ q.topic.curriculum.short_name }} · {{ q.topic.grade.name }} · {{ q.topic.name }}{% if q.step %} · Level {{ q.step.order }}{% endif %} · <span class="tag">{{ q.get_source_display }}</span></div>
-        {% include 'web/partials/question.html' with q=q reveal=1 sel=None %}
+        <div class="small muted" style="margin-bottom:6px">{{ q.topic.curriculum.short_name }} · {{ q.topic.grade.name }} · {{ q.topic.name }}{% if q.step %} · Level {{ q.step.order }}{% endif %} · <span class="tag">{{ q.get_source_display }}</span> · Difficulty {{ q.difficulty }} ·
+          <label>Thinking <select class="level-pick" data-id="{{ q.id }}" aria-label="Thinking level for question {{ q.id }}">{% for k, l in levels %}<option value="{{ k }}"{% if k == q.thinking_level %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label></div>
+        {% if q.open_reports %}<div class="report-list"><strong><i class="ph-fill ph-flag"></i> Reported {{ q.n_reports }} time{{ q.n_reports|pluralize }}</strong>
+          <ul>{% for r in q.open_reports %}<li><strong>{{ r.get_reason_display }}</strong>{% if r.note %}: “{{ r.note }}”{% endif %} <span class="muted">· {{ r.created_at|timesince }} ago</span></li>{% endfor %}</ul>
+          <p class="small muted">Edit the question if needed, then mark the reports fixed. Status: {{ q.get_status_display }}.</p></div>{% endif %}
+        {% include 'web/partials/question.html' with q=q reveal=1 sel=None noreact=1 %}
         {% if q.hint %}<p class="small muted"><i class="ph ph-lightbulb"></i> Hint: {{ q.hint }}</p>{% endif %}
       </div>
     </div>
     <div class="review-buttons">
       <a class="btn ghost sm" href="{% url 'admin:learning_question_change' q.id %}"><i class="ph-bold ph-pencil-simple"></i>Edit</a>
       <span class="grow"></span>
+      {% if status == 'reported' %}<button class="btn ghost sm" name="decision" value="dismiss" onclick="this.form.querySelectorAll('.pick').forEach(function(c){c.checked=false});this.closest('.review-item').querySelector('.pick').checked=true"><i class="ph-bold ph-x"></i>Dismiss</button><button class="btn good sm" name="decision" value="fixed" onclick="this.form.querySelectorAll('.pick').forEach(function(c){c.checked=false});this.closest('.review-item').querySelector('.pick').checked=true"><i class="ph-bold ph-check"></i>Mark fixed</button>{% else %}
       {% if status != 'rejected' %}<button class="btn ghost sm" name="decision" value="reject" onclick="this.form.querySelectorAll('.pick').forEach(function(c){c.checked=false});this.closest('.review-item').querySelector('.pick').checked=true"><i class="ph-bold ph-x"></i>Reject</button>{% endif %}
-      {% if status != 'approved' %}<button class="btn good sm" name="decision" value="approve" onclick="this.form.querySelectorAll('.pick').forEach(function(c){c.checked=false});this.closest('.review-item').querySelector('.pick').checked=true"><i class="ph-bold ph-check"></i>Approve</button>{% endif %}
+      {% if status != 'approved' %}<button class="btn good sm" name="decision" value="approve" onclick="this.form.querySelectorAll('.pick').forEach(function(c){c.checked=false});this.closest('.review-item').querySelector('.pick').checked=true"><i class="ph-bold ph-check"></i>Approve</button>{% endif %}{% endif %}
     </div>
   </article>
   {% endfor %}
@@ -52,7 +62,7 @@
 </div>
 {% endif %}
 {% else %}
-<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph-fill ph-check-circle"></i></span><h3>Nothing here</h3><p class="muted">{% if status == 'draft' %}No questions are waiting for review.{% else %}No {{ status }} questions match these filters.{% endif %}</p></div>
+<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph-fill ph-check-circle"></i></span><h3>Nothing here</h3><p class="muted">{% if status == 'draft' %}No questions are waiting for review.{% elif status == 'reported' %}No open reports. Learners haven't flagged anything.{% else %}No {{ status }} questions match these filters.{% endif %}</p></div>
 {% endif %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {

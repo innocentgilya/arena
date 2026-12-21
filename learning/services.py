@@ -220,6 +220,47 @@ def create_exam(profile, topic_ids, count=20, time_limit_minutes=None, difficult
     return exam
 
 
+def exam_from_questions(profile, question_ids, title, time_limit_minutes=None):
+    """An unranked practice copy of a set paper (e.g. a closed monthly exam)."""
+    ids = list(approved_ids(question_ids))
+    if not ids:
+        raise LearningError('The questions in this paper are no longer available.')
+    first = Question.objects.select_related('topic__curriculum').get(id=ids[0])
+    exam = Exam.objects.create(
+        profile=profile, title=title, curriculum=first.topic.curriculum,
+        time_limit_minutes=time_limit_minutes or None,
+        config={'practice_of': list(question_ids)}, total=len(ids))
+    ExamQuestion.objects.bulk_create(
+        [ExamQuestion(exam=exam, question_id=qid, order=i + 1) for i, qid in enumerate(ids)])
+    return exam
+
+
+def approved_ids(question_ids):
+    """The ids that are still approved, in the order given."""
+    ok = set(Question.objects.filter(id__in=question_ids, status=Question.Status.APPROVED)
+             .values_list('id', flat=True))
+    return [q for q in question_ids if q in ok]
+
+
+def weak_topics(profile, curriculum=None, limit=2, min_answers=5):
+    """Topics this learner gets wrong most often (with enough answers to judge)."""
+    qs = Attempt.objects.filter(profile=profile)
+    if curriculum:
+        qs = qs.filter(question__topic__curriculum__code=curriculum)
+    rows = (qs.values('question__topic_id')
+            .annotate(n=Count('id'), right=Count('id', filter=Q(is_correct=True)))
+            .filter(n__gte=min_answers))
+    rows = sorted(rows, key=lambda r: r['right'] / r['n'])[:limit]
+    by_id = Topic.objects.select_related('grade').in_bulk([r['question__topic_id'] for r in rows])
+    out = []
+    for r in rows:
+        t = by_id.get(r['question__topic_id'])
+        if t:
+            t.accuracy = round(100 * r['right'] / r['n'])
+            out.append(t)
+    return out
+
+
 def save_exam_answer(exam, order, selected_index=None, answer_text=''):
     if exam.submitted_at:
         raise LearningError('This exam has already been submitted.')

@@ -1,0 +1,58 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ c.title }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'web:exams' %}"><i class="ph-bold ph-caret-left"></i>Exams</a>
+<div class="xdetail">
+  <div class="xdetail-cover">{% include 'web/partials/exam_cover.html' with c=cover %}</div>
+  <div class="xdetail-main">
+    <div>
+      <span class="eyebrow kind-{{ cover.kind }}">{{ c.kind_label }} · {{ c.curriculum }} syllabus</span>
+      <h1>{{ c.title }}</h1>
+      <p class="muted">{% if c.kind == 'monthly' %}A full mock paper across the term's topics.{% else %}A short weekly sprint.{% endif %} Everyone sits the same questions, ranked by score, then by time.</p>
+    </div>
+    <div class="xfacts">
+      <div><strong>{{ c.question_count }}</strong><span>questions</span></div>
+      <div><strong>{{ c.time_limit_minutes }} min</strong><span>time limit</span></div>
+      <div><strong>{{ topics|length }}</strong><span>topic{{ topics|length|pluralize }}</span></div>
+      <div>{% if c.open %}<strong>{{ last_day }}</strong><span>last day to sit it</span>{% else %}<strong>{{ c.players }}</strong><span>took part</span>{% endif %}</div>
+    </div>
+    {% if topics %}
+    <div class="xtopics"><strong>Topics in this paper</strong>
+      <div class="pills">{% for t in topics %}<span class="pill">{{ t.name }}</span>{% endfor %}</div>
+    </div>
+    {% endif %}
+    <div class="xrules">
+      <ul>
+        <li>One attempt. The timer keeps running if you leave.</li>
+        <li>Ranked by score, then by time.</li>
+        <li>+{{ c.bonus_xp }} XP for taking part.</li>
+      </ul>
+      {% if c.top %}
+      <div class="card xboard"><strong>{% if c.open %}Top of the board so far{% else %}Final board{% endif %}</strong>
+        {% for r in c.top|slice:":3" %}<span class="{% if r.is_me %}me{% endif %}"><span>{{ r.rank }} · {{ r.name }}</span><b>{{ r.score }}/{{ r.total }}</b></span>{% endfor %}
+        {% if c.my_rank and c.my_rank > 3 %}<span class="me"><span>{{ c.my_rank }} · You</span><b>{{ c.attempt.score }}/{{ c.attempt.total }}</b></span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="xactions">
+      {% if c.attempt and c.attempt.submitted %}
+        <a class="btn" href="{% url 'web:exam' c.attempt.exam_id %}"><i class="ph-bold ph-check-circle"></i>See your result</a>
+        <span class="muted">You scored {{ c.attempt.score }}/{{ c.attempt.total }}{% if c.my_rank %} · rank {{ c.my_rank }} of {{ c.players }}{% endif %}</span>
+      {% elif c.attempt %}
+        <a class="btn" href="{% url 'web:exam' c.attempt.exam_id %}"><i class="ph-fill ph-play"></i>Continue your attempt</a>
+      {% elif c.open %}
+        <form method="post" action="{% url 'web:challenge_start' c.id %}" onsubmit="return confirm('You get one attempt and the timer starts now. Ready?')">{% csrf_token %}
+          <button class="btn lg">{% if c.kind == 'monthly' %}Start the exam{% else %}Start the challenge{% endif %}<i class="ph-bold ph-arrow-right"></i></button>
+        </form>
+        <span class="muted">Find a quiet place. You'll need {{ c.time_limit_minutes }} minutes.</span>
+      {% endif %}
+      {% if not c.open %}
+        <form method="post" action="{% url 'web:challenge_practice' c.id %}">{% csrf_token %}
+          <button class="btn {% if c.attempt %}ghost{% endif %}"><i class="ph-bold ph-arrows-clockwise"></i>Practise this paper</button>
+        </form>
+        <span class="muted small">An unranked copy, as often as you like.</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -81,7 +81,7 @@ class WebAppTests(TestCase):
         self.assertEqual(self.client.session['profile_id'], Profile.objects.get(name='Zawadi').id)
 
     def test_cannot_use_someone_elses_profile(self):
-        other = User.objects.create_user(email='o@example.com', username='o', password='pw-123456789')
+        other = get_user_model().objects.create_user(email='o@example.com', username='o', password='pw-123456789')
         theirs = Profile.objects.create(user=other, name='Other', school='X', grade='Grade 9')
         self.sign_in()
         self.assertEqual(self.client.post(f'/profiles/{theirs.id}/use/').status_code, 404)
@@ -280,6 +280,153 @@ class WebAppTests(TestCase):
         self.assertContains(self.client.get(f'/community/{q.id}/'), '1 answer')
 
     # ------------------------------------------------------------ compete, trophies, celebrations
+
+    def test_exams_page_shows_colour_coded_covers(self):
+        from learning import challenges
+        self.sign_in()
+        page = self.client.get('/exams/')
+        self.assertContains(page, 'xcover monthly')
+        self.assertContains(page, 'xcover weekly')
+        self.assertContains(page, 'Build your own')
+        self.assertContains(page, 'Past papers')
+        monthly = challenges.current(self.topic.curriculum, challenges.MONTHLY)
+        detail = self.client.get(f'/exams/challenge/{monthly.id}/')
+        self.assertContains(detail, 'Start the exam')
+        # An open paper can't be practised: that would give the questions away.
+        self.client.post(f'/exams/challenge/{monthly.id}/practise/')
+        self.assertFalse(Exam.objects.filter(profile=self.profile).exists())
+
+    def test_closed_paper_can_be_practised_unranked(self):
+        from learning import challenges
+        from learning.models import WeeklyChallenge
+        self.sign_in()
+        old = challenges.current(self.topic.curriculum, challenges.MONTHLY)
+        old.week_start = old.week_start.replace(year=old.week_start.year - 1)
+        old.save()
+        self.assertContains(self.client.get('/exams/'), 'Practise again')
+        self.assertContains(self.client.get(f'/exams/challenge/{old.id}/'), 'Practise this paper')
+        res = self.client.post(f'/exams/challenge/{old.id}/practise/')
+        exam = Exam.objects.get(profile=self.profile)
+        self.assertRedirects(res, f'/exams/{exam.id}/', fetch_redirect_response=False)
+        self.assertEqual(exam.kind, Exam.Kind.CUSTOM)
+        self.assertIsNone(exam.challenge)
+        self.assertEqual(WeeklyChallenge.objects.get(id=old.id).attempts.count(), 0)
+
+    def test_weak_topic_offered_as_a_topic_test(self):
+        from learning.models import Attempt
+        self.sign_in()
+        for q in self.step1.questions.all()[:6]:
+            Attempt.objects.create(profile=self.profile, question=q, step=self.step1, is_correct=False)
+        page = self.client.get('/exams/')
+        self.assertContains(page, 'Topic test · Indices and Logarithms')
+        self.assertContains(page, 'you get 0% right')
+
+    def test_exam_builder_is_staff_only(self):
+        self.sign_in()
+        self.assertEqual(self.client.get('/manage/exams/').status_code, 404)
+        self.assertEqual(self.client.post('/manage/exams/new/', {}).status_code, 404)
+
+    def test_build_swap_and_publish_an_exam(self):
+        from learning.models import ExamPlan
+        self.user.is_staff = True
+        self.user.save()
+        self.profile.grade = 'Form 2'
+        self.profile.save()
+        self.sign_in()
+        self.assertContains(self.client.get('/manage/exams/new/'), 'Build the paper')
+        self.assertContains(self.client.get('/manage/exams/count/?curriculum=ke-844&grade=form-2'), 'pool')
+        res = self.client.post('/manage/exams/new/', {
+            'kind': 'monthly', 'curriculum': 'ke-844', 'grade': 'form-2', 'count': 12,
+            'opens_on': timezone.localdate().isoformat(), 'd_easy': 30, 'd_medium': 50, 'd_hard': 20,
+            'avoid_recent_days': 0, 'max_topic_share': 50, 'title': 'Form 2 Mock'})
+        plan = ExamPlan.objects.get()
+        self.assertRedirects(res, f'/manage/exams/{plan.id}/', fetch_redirect_response=False)
+        self.assertEqual(len(plan.question_ids), 12)
+        page = self.client.get(f'/manage/exams/{plan.id}/')
+        self.assertContains(page, 'Form 2 Mock')
+        self.assertContains(page, 'expected average score')
+        first = plan.question_ids[0]
+        self.client.post(f'/manage/exams/{plan.id}/do/', {'action': 'swap', 'question': first})
+        plan.refresh_from_db()
+        self.assertNotIn(first, plan.question_ids)
+        self.client.post(f'/manage/exams/{plan.id}/do/', {'action': 'publish'})
+        plan.refresh_from_db()
+        self.assertEqual(plan.status, 'published')
+        # a Form 2 learner now gets this paper as the monthly exam
+        exams = self.client.get('/exams/')
+        self.assertContains(exams, 'Form 2 Mock')
+        self.assertContains(self.client.get('/manage/exams/'), 'Live')
+
+    def test_review_sets_thinking_level(self):
+        self.user.is_staff = True
+        self.user.save()
+        self.sign_in()
+        q = Question.objects.first()
+        self.assertEqual(self.client.post('/review/level/', {'id': q.id, 'level': 'analyse'}).status_code, 200)
+        q.refresh_from_db()
+        self.assertEqual(q.thinking_level, 'analyse')
+        self.assertEqual(self.client.post('/review/level/', {'id': q.id, 'level': 'iq'}).status_code, 400)
+
+    def test_like_and_report_a_question(self):
+        from learning.models import QuestionLike, QuestionReport
+        self.sign_in()
+        q = Question.objects.filter(status='approved').first()
+        url = f'/questions/{q.id}/like/'
+        self.assertEqual(self.client.post(url).json(), {'liked': True})
+        self.assertEqual(QuestionLike.objects.count(), 1)
+        self.assertEqual(self.client.post(url, {'liked': '1'}).json(), {'liked': True})
+        self.assertEqual(QuestionLike.objects.count(), 1)
+        self.assertEqual(self.client.post(url).json(), {'liked': False})
+        self.assertEqual(QuestionLike.objects.count(), 0)
+        rep = f'/questions/{q.id}/report/'
+        self.assertEqual(self.client.post(rep, {'reason': 'nonsense'}).status_code, 400)
+        self.client.post(rep, {'reason': 'typo', 'note': 'x' * 400})
+        self.client.post(rep, {'reason': 'wrong_answer', 'note': 'Should be 12'})
+        r = QuestionReport.objects.get()  # the second report updated the first
+        self.assertEqual((r.reason, r.note), ('wrong_answer', 'Should be 12'))
+        # staff see it on the Reported tab and close it
+        self.user.is_staff = True
+        self.user.save()
+        page = self.client.get('/review/?status=reported')
+        self.assertContains(page, 'Should be 12')
+        self.client.post('/review/decide/', {'decision': 'fixed', 'ids': [q.id]})
+        r.refresh_from_db()
+        self.assertEqual(r.status, 'fixed')
+        self.assertContains(self.client.get('/review/?status=reported'), 'No open reports')
+
+    def test_paper_feedback(self):
+        from learning.models import ExamFeedback
+        self.sign_in()
+        self.client.post('/exams/new/', {'topics': [self.topic.id], 'count': 3, 'minutes': 10})
+        exam = Exam.objects.get(profile=self.profile)
+        url = f'/exams/{exam.id}/feedback/'
+        self.assertEqual(self.client.post(url, {'liked': '1'}).status_code, 400)  # not finished yet
+        self.client.post(f'/exams/{exam.id}/submit/')
+        page = self.client.get(f'/exams/{exam.id}/')
+        self.assertContains(page, 'How was this paper?')
+        self.assertContains(page, 'Report a problem')
+        self.assertEqual(self.client.post(url, {'liked': '1'}).json(), {'liked': True, 'feel': ''})
+        self.assertEqual(self.client.post(url, {'feel': 'hard'}).json(), {'liked': True, 'feel': 'hard'})
+        self.assertEqual(ExamFeedback.objects.get().feel, 'hard')
+        other = get_user_model().objects.create_user(email='o@example.com', username='o', password='pass-12345')
+        self.client.force_login(other)
+        self.assertNotEqual(self.client.post(url, {'liked': '0'}).status_code, 200)
+
+    def test_dashboard_is_staff_only_and_hides_small_groups(self):
+        self.sign_in()
+        self.assertEqual(self.client.get('/manage/').status_code, 404)
+        self.user.is_staff = True
+        self.user.save()
+        # one learner practises: the topic shows, but its accuracy is hidden (fewer than 5 learners)
+        step = self.topic.steps.order_by('order').first()
+        q = Question.objects.filter(step=step, status='approved').first()
+        self.client.post(f'/learn/level/{step.id}/', {'question': q.id, 'choice': q.correct_index})
+        page = self.client.get('/manage/?period=7&sort=busy')
+        self.assertContains(page, 'Learners active each day')
+        self.assertContains(page, self.topic.name)
+        self.assertContains(page, 'not enough yet')
+        for f in ('?period=all', '?curriculum=ke-844&grade=form-2', '?sort=liked', '?period=bogus'):
+            self.assertEqual(self.client.get('/manage/' + f).status_code, 200)
 
     def test_weekly_challenge_from_start_to_leaderboard(self):
         self.sign_in()

@@ -1,6 +1,6 @@
 """Create a tournament with the usual rounds, ready for learners to join.
 
-    python manage.py create_tournament --title "Form 3 Maths Cup" --curriculum 844 \
+    python manage.py create_tournament --title "Form 3 Maths Cup" --curriculum ke-844 \
         --starts 2027-01-11 --rounds 3 --days 7 --grade "Grade 11" --prize "Certificate and 300 XP"
 
 Round 1 (the qualifier) is open to everyone who joins. Each later round takes

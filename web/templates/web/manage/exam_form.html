@@ -1,0 +1,61 @@
+{% extends 'web/base.html' %}
+{% block title %}{% if plan %}Edit settings{% else %}Build an exam{% endif %}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% if plan %}{% url 'web:manage_exam' plan.id %}{% else %}{% url 'web:manage_exams' %}{% endif %}"><i class="ph-bold ph-caret-left"></i>{% if plan %}Back to the paper{% else %}Exam builder{% endif %}</a>
+<h1>{% if plan %}Edit settings and rebuild{% else %}Build an exam{% endif %}</h1>
+<p class="muted" style="margin:4px 0 22px">Say what the paper should look like. The builder picks the questions that fit best, and you can check and swap any of them before publishing.</p>
+<form method="post" class="builder" id="builder" data-count-url="{% url 'web:manage_exam_count' %}">{% csrf_token %}
+  <section class="card pad bsec">
+    <h2>1 · Who sits it, and when</h2>
+    <div class="bgrid">
+      <label class="field"><span>Type</span><select name="kind">{% for k, l in kinds %}<option value="{{ k }}"{% if k == v.kind %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Syllabus</span><select name="curriculum" id="b-cur">{% for c in curricula %}<option value="{{ c.code }}"{% if c.code == v.curriculum %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Class</span><select name="grade" id="b-grade"><option value="">All classes</option>{% for c in curricula %}{% for g in c.grades.all %}<option value="{{ g.code }}" data-cur="{{ c.code }}"{% if g.code == v.grade and c.code == v.curriculum %} selected{% endif %}>{{ g.name }}</option>{% endfor %}{% endfor %}</select></label>
+      <label class="field"><span>Opens</span><input type="date" name="opens_on" value="{{ v.opens_on }}"><small class="muted">Monthly: the month of this date. Weekly: the week (Monday to Sunday).</small></label>
+    </div>
+    <label class="check"><input type="checkbox" name="include_earlier" id="b-earlier"{% if v.include_earlier %} checked{% endif %}> Include topics from earlier classes too (e.g. a Form 3 mock covering Forms 1 to 3)</label>
+  </section>
+
+  <section class="card pad bsec">
+    <h2>2 · Topics <span class="muted small">optional: leave all unticked to use every topic of the class</span></h2>
+    <div class="btopics" id="b-topics">
+      {% regroup topics by grade as by_grade %}
+      {% for g in by_grade %}<fieldset data-cur="{{ g.grouper.curriculum.code }}" data-grade="{{ g.grouper.code }}" data-order="{{ g.grouper.order }}"><legend>{{ g.grouper.name }}</legend>
+        {% for t in g.list %}<label class="check"><input type="checkbox" name="topics" value="{{ t.id }}"{% if t.id in v.topics %} checked{% endif %}> {{ t.name }} <span class="muted small">{{ t.n }}</span></label>{% endfor %}
+      </fieldset>{% endfor %}
+    </div>
+    <p class="small muted" id="b-pool" aria-live="polite"></p>
+  </section>
+
+  <section class="card pad bsec">
+    <h2>3 · Length and difficulty</h2>
+    <div class="bgrid">
+      <label class="field"><span>Questions</span><input type="number" name="count" min="5" max="100" value="{{ v.count }}"></label>
+      <label class="field"><span>Time limit (minutes)</span><input type="number" name="minutes" min="0" max="300" value="{{ v.minutes }}" placeholder="Suggested from the paper"></label>
+      <label class="field"><span>XP for taking part</span><input type="number" name="bonus_xp" min="0" max="1000" value="{{ v.bonus_xp }}"></label>
+    </div>
+    <div class="mix" data-mix="d">
+      <div class="mix-head"><strong>Difficulty mix</strong>{% for k, label, m in difficulty_presets %}<button type="button" class="pill" data-preset='{"easy":{{ m.easy }},"medium":{{ m.medium }},"hard":{{ m.hard }}}'>{{ label }}</button>{% endfor %}</div>
+      <div class="mix-row">{% for k, label, n in bands %}<label class="field sm"><span>{{ label }} %</span><input type="number" name="d_{{ k }}" min="0" max="100" value="{{ n }}" data-key="{{ k }}"></label>{% endfor %}<span class="mix-sum muted small"></span></div>
+      <p class="small muted">Difficulty uses each question's label, corrected by how learners actually did on it.</p>
+    </div>
+    <div class="mix" data-mix="t">
+      <div class="mix-head"><strong>Thinking levels</strong>{% for k, label, m in thinking_presets %}<button type="button" class="pill" data-preset='{"recall":{{ m.recall|default:0 }},"understand":{{ m.understand|default:0 }},"apply":{{ m.apply|default:0 }},"analyse":{{ m.analyse|default:0 }}}'>{{ label }}</button>{% endfor %}</div>
+      <div class="mix-row">{% for k, label, n in levels %}<label class="field sm"><span>{{ label }} %</span><input type="number" name="t_{{ k }}" min="0" max="100" value="{{ n }}" data-key="{{ k }}"></label>{% endfor %}<span class="mix-sum muted small"></span></div>
+      <p class="small muted">Recall: remember a fact or rule. Understand: rewrite or explain. Apply: use a method. Analyse: reason through several steps. All zero means any mix.</p>
+    </div>
+  </section>
+
+  <section class="card pad bsec">
+    <h2>4 · Fairness</h2>
+    <div class="bgrid">
+      <label class="field"><span>Leave out questions used in set papers within</span><select name="avoid_recent_days">{% for d, l in recent_choices %}<option value="{{ d }}"{% if d == v.avoid_recent_days %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Most of the paper one topic may take</span><select name="max_topic_share">{% for d, l in share_choices %}<option value="{{ d }}"{% if d == v.max_topic_share %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    </div>
+    <p class="small muted">The builder also spreads questions over each topic's levels, prefers questions fewer learners have seen, and balances which option (A to D) is correct.</p>
+  </section>
+
+  <label class="field"><span>Title <span class="muted small">optional</span></span><input type="text" name="title" maxlength="120" value="{{ v.title }}" placeholder="e.g. January 2027 Form 3 Mock"></label>
+  <div class="xactions" style="margin-top:18px"><button class="btn lg"><i class="ph-bold ph-magic-wand"></i>{% if plan %}Rebuild the paper{% else %}Build the paper{% endif %}</button><span class="muted small">Nothing goes live until you publish it.</span></div>
+</form>
+{% endblock %}

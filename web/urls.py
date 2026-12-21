@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import manage_views, views
 
 app_name = 'web'
 
@@ -27,6 +27,8 @@ urlpatterns = [
 
     path('exams/', views.exams, name='exams'),
     path('exams/new/', views.exam_new, name='exam_new'),
+    path('exams/challenge/<int:challenge_id>/', views.challenge_detail, name='challenge'),
+    path('exams/challenge/<int:challenge_id>/practise/', views.challenge_practice, name='challenge_practice'),
     path('exams/<int:exam_id>/', views.exam, name='exam'),
     path('exams/<int:exam_id>/save/', views.exam_save, name='exam_save'),
     path('exams/<int:exam_id>/submit/', views.exam_submit, name='exam_submit'),
@@ -50,8 +52,19 @@ urlpatterns = [
     path('community/', views.community, name='community'),
     path('community/<int:question_id>/', views.question, name='question'),
 
+    path('questions/<int:question_id>/like/', views.question_like, name='question_like'),
+    path('questions/<int:question_id>/report/', views.question_report, name='question_report'),
+    path('exams/<int:exam_id>/feedback/', views.exam_feedback, name='exam_feedback'),
     path('review/', views.review, name='review'),
+    path('manage/', manage_views.dashboard, name='manage_dashboard'),
+    path('manage/exams/', manage_views.exams, name='manage_exams'),
+    path('manage/exams/new/', manage_views.exam_new, name='manage_exam_new'),
+    path('manage/exams/count/', manage_views.preview_count, name='manage_exam_count'),
+    path('manage/exams/<int:plan_id>/', manage_views.exam, name='manage_exam'),
+    path('manage/exams/<int:plan_id>/edit/', manage_views.exam_edit, name='manage_exam_edit'),
+    path('manage/exams/<int:plan_id>/do/', manage_views.exam_action, name='manage_exam_action'),
     path('review/decide/', views.review_decide, name='review_decide'),
+    path('review/level/', views.review_level, name='review_level'),
 
     path('account/', views.account, name='account'),
     path('plans/', views.plans, name='plans'),

@@ -1,0 +1,25 @@
+{% extends 'web/base.html' %}
+{% block title %}Exam builder{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow"><h1>Exam builder</h1><p class="muted">Set the monthly exams and weekly challenges. Months without one get a balanced paper built by the app.</p></div>
+  <a class="btn" href="{% url 'web:manage_exam_new' %}"><i class="ph-bold ph-plus"></i>Build an exam</a>
+</div>
+{% if empty %}
+<div class="card pad subject-coming"><span class="tile lg"><i class="ph ph-magic-wand"></i></span><div class="grow"><h2>No exams built yet</h2><p class="muted">Choose the class, topics, length, difficulty and thinking levels. The builder picks a balanced paper you can check and adjust before it goes live.</p></div><a class="btn" href="{% url 'web:manage_exam_new' %}">Build the first one</a></div>
+{% endif %}
+{% for key, label, items in groups %}{% if items %}
+<h2 class="section-title">{{ label }}</h2>
+<div class="card"><ul class="list">
+  {% for p in items %}
+  <li>
+    <span class="kd {% if p.kind == 'weekly' %}weekly{% else %}monthly{% endif %}" style="width:12px;height:40px;border-radius:6px"></span>
+    <div class="grow"><a href="{% url 'web:manage_exam' p.id %}"><strong>{{ p.title }}</strong></a>
+      <div class="small muted">{{ p.get_kind_display }} · {{ p.curriculum.short_name }} · {% if p.grade %}{{ p.grade.name }}{% else %}All classes{% endif %} · {{ p.question_ids|length }} questions · {{ p.time_limit_minutes }} min · opens {{ p.opens_on|date:'j M Y' }}{% if p.sat %} · {{ p.sat }} sat it{% endif %}</div></div>
+    <span class="state-chip s-{{ key }}">{{ p.state|capfirst }}</span>
+    <a class="btn sm ghost" href="{% url 'web:manage_exam' p.id %}">Open</a>
+  </li>
+  {% endfor %}
+</ul></div>
+{% endif %}{% endfor %}
+{% endblock %}

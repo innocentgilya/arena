@@ -10,6 +10,7 @@ from django.db import transaction
 from django.utils.text import slugify
 
 from learning.models import Curriculum, GradeLevel, Question, Step, Subject, Topic
+from learning import thinking
 from learning.syllabus import kenya, subjects
 
 
@@ -80,5 +81,6 @@ class Command(BaseCommand):
         _, created = Question.objects.get_or_create(
             topic=topic, stem=stem,
             defaults={**fields, 'step': step, 'status': Question.Status.DRAFT,
-                      'source': Question.Source.AI})
+                      'source': Question.Source.AI,
+                      'thinking_level': thinking.guess(stem, fields['difficulty'], topic.subject.slug)})
         return int(created)

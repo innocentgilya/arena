@@ -405,4 +405,148 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') document.querySelectorAll('details.subject-pick[open]').forEach(function (d) { d.removeAttribute('open'); });
   });
+
+  // Exam builder form: presets, totals, class and topic filters, and a live count of matching questions.
+  var builder = document.getElementById('builder');
+  if (builder) {
+    var cur = document.getElementById('b-cur'), grade = document.getElementById('b-grade');
+    var earlier = document.getElementById('b-earlier'), poolNote = document.getElementById('b-pool');
+    function sums() {
+      builder.querySelectorAll('.mix').forEach(function (mix) {
+        var total = 0;
+        mix.querySelectorAll('input[type=number]').forEach(function (i) { total += Number(i.value) || 0; });
+        var out = mix.querySelector('.mix-sum');
+        var any = mix.dataset.mix === 't' && total === 0;
+        out.textContent = any ? 'Any mix' : 'Total ' + total + '%' + (total === 100 ? '' : ' (scaled to 100%)');
+        out.classList.toggle('bad', !any && total === 0);
+      });
+    }
+    function filter() {
+      var c = cur.value, g = grade.value, order = null;
+      grade.querySelectorAll('option[data-cur]').forEach(function (o) {
+        o.hidden = o.dataset.cur !== c;
+        if (o.hidden && o.selected) grade.value = '';
+      });
+      g = grade.value;
+      var sets = builder.querySelectorAll('#b-topics fieldset');
+      sets.forEach(function (f) { if (f.dataset.grade === g && f.dataset.cur === c) order = Number(f.dataset.order); });
+      sets.forEach(function (f) {
+        var show = f.dataset.cur === c && (!g || f.dataset.grade === g ||
+          (earlier.checked && order !== null && Number(f.dataset.order) < order));
+        f.hidden = !show;
+        if (!show) f.querySelectorAll('input').forEach(function (i) { i.checked = false; });
+      });
+      count();
+    }
+    var timer;
+    function count() {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var q = new URLSearchParams(new FormData(builder)); q.delete('csrfmiddlewaretoken');
+        fetch(builder.dataset.countUrl + '?' + q.toString(), { credentials: 'same-origin' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            poolNote.textContent = d.pool + ' approved questions match across ' + d.topics + ' topics' +
+              (d.fresh < d.pool ? ' (' + d.fresh + ' not used in a recent paper).' : '.');
+          }).catch(function () {});
+      }, 250);
+    }
+    builder.querySelectorAll('[data-preset]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = JSON.parse(b.dataset.preset), mix = b.closest('.mix');
+        mix.querySelectorAll('input[type=number]').forEach(function (i) { i.value = m[i.dataset.key] || 0; });
+        sums();
+      });
+    });
+    builder.addEventListener('input', function (e) { if (e.target.type === 'number') sums(); });
+    builder.addEventListener('change', function (e) {
+      if (e.target === cur || e.target === grade || e.target === earlier) filter(); else count();
+    });
+    sums(); filter();
+  }
+
+  // Review page: change a question's thinking level straight away.
+  document.querySelectorAll('select.level-pick').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      var token = document.querySelector('input[name=csrfmiddlewaretoken]');
+      var body = new FormData(); body.append('id', sel.dataset.id); body.append('level', sel.value);
+      fetch('/review/level/', { method: 'POST', body: body, credentials: 'same-origin',
+        headers: { 'X-CSRFToken': token ? token.value : '' } })
+        .then(function (r) { sel.style.outline = r.ok ? '2px solid #22c55e' : '2px solid #dc2626'; })
+        .catch(function () { sel.style.outline = '2px solid #dc2626'; });
+    });
+  });
+
+  // Likes, "Report a problem" and "How was this paper?". All optional and quiet.
+  function csrfToken() {
+    var m = document.querySelector('meta[name=csrf-token]');
+    return m ? m.content : '';
+  }
+  function postForm(url, data) {
+    var body = new FormData();
+    Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
+    return fetch(url, { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-CSRFToken': csrfToken() } })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); });
+  }
+  function setLiked(btn, on) {
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+  }
+  document.addEventListener('click', function (e) {
+    var like = e.target.closest('.q-react .react-like');
+    if (like) {
+      var want = !like.classList.contains('on');
+      setLiked(like, want);
+      postForm(like.dataset.url, { liked: want ? '1' : '0' }).catch(function () { setLiked(like, !want); });
+      return;
+    }
+    var rep = e.target.closest('.react-report');
+    if (rep) {
+      var box = rep.parentNode.querySelector('.report-box');
+      box.hidden = !box.hidden;
+      rep.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+      return;
+    }
+    var cancel = e.target.closest('.report-cancel');
+    if (cancel) {
+      var b = cancel.closest('.report-box'); b.hidden = true;
+      b.parentNode.querySelector('.react-report').setAttribute('aria-expanded', 'false');
+      return;
+    }
+    var send = e.target.closest('.report-send');
+    if (send) {
+      var rbox = send.closest('.report-box'), msg = rbox.querySelector('.report-msg');
+      var picked = rbox.querySelector('input[type=radio]:checked');
+      if (!picked) { msg.textContent = 'Choose what is wrong.'; return; }
+      send.disabled = true;
+      postForm(rbox.dataset.url, { reason: picked.value, note: rbox.querySelector('textarea').value })
+        .then(function () {
+          var react = rbox.parentNode, btn = react.querySelector('.react-report');
+          rbox.hidden = true;
+          btn.classList.add('sent'); btn.disabled = true;
+          btn.querySelector('span').textContent = 'Thanks, we will check it';
+        })
+        .catch(function (d) { msg.textContent = (d && d.detail) || 'Could not send. Try again.'; send.disabled = false; });
+      return;
+    }
+    var paper = e.target.closest('.paper-feedback');
+    if (paper) {
+      var feel = e.target.closest('.feel'), pl = e.target.closest('.paper-like');
+      if (feel) {
+        var on = !feel.classList.contains('on');
+        paper.querySelectorAll('.feel').forEach(function (f) { f.classList.remove('on'); f.setAttribute('aria-pressed', 'false'); });
+        feel.classList.toggle('on', on); feel.setAttribute('aria-pressed', on ? 'true' : 'false');
+        postForm(paper.dataset.url, { feel: on ? feel.dataset.feel : '' });
+      } else if (pl) {
+        var w = !pl.classList.contains('on');
+        setLiked(pl, w);
+        postForm(paper.dataset.url, { liked: w ? '1' : '0' }).catch(function () { setLiked(pl, !w); });
+      }
+    }
+  });
+
+  // Dashboard filters apply as soon as they change.
+  var dash = document.getElementById('dash-filters');
+  if (dash) dash.addEventListener('change', function () { dash.submit(); });
 })();

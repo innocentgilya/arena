@@ -2,7 +2,8 @@ from django.contrib import admin, messages
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
-from .models import (Attempt, Curriculum, DailyActivity, EarnedAchievement, Exam, GradeLevel, LearnerStats,
+from .models import (Attempt, Curriculum, DailyActivity, EarnedAchievement, Exam, ExamFeedback, ExamPlan, GradeLevel,
+                     LearnerStats, QuestionReport,
                      Question, Step, StepProgress, Subject, Topic, Tournament, TournamentEntry,
                      TournamentRound, WeeklyChallenge)
 
@@ -53,7 +54,7 @@ class QuestionAdmin(admin.ModelAdmin):
     """Review queue: filter Status = Draft, read the preview, then approve or reject."""
     list_display = ['short_stem', 'status_badge', 'topic', 'step_order', 'difficulty', 'source',
                     'accuracy']
-    list_filter = ['status', 'source', 'topic__curriculum', 'topic__grade', 'topic', 'difficulty']
+    list_filter = ['status', 'source', 'topic__curriculum', 'topic__grade', 'topic', 'difficulty', 'thinking_level']
     search_fields = ['stem', 'explanation']
     list_per_page = 50
     actions = ['approve', 'reject', 'back_to_draft']
@@ -208,3 +209,25 @@ class EarnedAchievementAdmin(admin.ModelAdmin):
 admin.site.register(DailyActivity)
 admin.site.register(StepProgress)
 admin.site.register(Attempt)
+
+
+@admin.register(ExamPlan)
+class ExamPlanAdmin(admin.ModelAdmin):
+    """Exam plans are made in the web app's Exam builder; this is for looking things up."""
+    list_display = ['title', 'kind', 'curriculum', 'grade', 'opens_on', 'status', 'created_by']
+    list_filter = ['status', 'kind', 'curriculum']
+    readonly_fields = ['blueprint', 'report', 'question_ids', 'challenge', 'created_by', 'published_at']
+
+
+@admin.register(QuestionReport)
+class QuestionReportAdmin(admin.ModelAdmin):
+    list_display = ['question', 'reason', 'status', 'created_at']
+    list_filter = ['status', 'reason']
+    raw_id_fields = ['question', 'profile']
+
+
+@admin.register(ExamFeedback)
+class ExamFeedbackAdmin(admin.ModelAdmin):
+    list_display = ['exam', 'liked', 'feel', 'updated_at']
+    list_filter = ['liked', 'feel']
+    raw_id_fields = ['exam']

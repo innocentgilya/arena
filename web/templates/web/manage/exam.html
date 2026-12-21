@@ -1,0 +1,87 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ plan.title }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'web:manage_exams' %}"><i class="ph-bold ph-caret-left"></i>Exam builder</a>
+<div class="page-head">
+  <div class="grow">
+    <span class="eyebrow kind-{{ plan.kind }}">{{ plan.get_kind_display }} · {{ plan.curriculum.short_name }} · {% if plan.grade %}{{ plan.grade.name }}{% else %}All classes{% endif %}</span>
+    <h1>{{ plan.title }}</h1>
+    <p class="muted">Opens {{ plan.opens_on|date:'j F Y' }} · <span class="state-chip s-{{ plan.state }}">{{ plan.state|capfirst }}</span>{% if plan.sat %} · {{ plan.sat }} learner{{ plan.sat|pluralize }} sat it{% endif %}</p>
+  </div>
+  {% if not locked %}
+  <div class="xactions">
+    <a class="btn ghost" href="{% url 'web:manage_exam_edit' plan.id %}"><i class="ph-bold ph-sliders-horizontal"></i>Edit settings</a>
+    <form method="post" action="{% url 'web:manage_exam_action' plan.id %}" onsubmit="return confirm('Build a fresh paper from the same settings? Your swaps will be lost.')">{% csrf_token %}<button class="btn ghost" name="action" value="rebuild"><i class="ph-bold ph-arrows-clockwise"></i>Build again</button></form>
+    {% if plan.status == 'draft' %}
+    <form method="post" action="{% url 'web:manage_exam_action' plan.id %}" onsubmit="return confirm('Publish this paper? Learners see it from {{ plan.opens_on|date:'j F Y' }}.')">{% csrf_token %}<button class="btn" name="action" value="publish"><i class="ph-bold ph-rocket-launch"></i>Publish</button></form>
+    {% else %}
+    <form method="post" action="{% url 'web:manage_exam_action' plan.id %}">{% csrf_token %}<button class="btn ghost" name="action" value="unpublish"><i class="ph-bold ph-eye-slash"></i>Unpublish</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="xfacts" style="margin-bottom:18px">
+  <div><strong>{{ r.count }}{% if r.count != r.asked %} <span class="muted small">of {{ r.asked }}</span>{% endif %}</strong><span>questions, from {{ r.pool }} that fit</span></div>
+  <div><strong>{{ plan.time_limit_minutes }} min</strong><span>time limit · about {{ r.minutes }} min needed</span></div>
+  <div><strong>{{ r.expected_pct }}%</strong><span>expected average score</span></div>
+  <div><strong>{{ r.recent_used }}</strong><span>used in a recent paper</span></div>
+</div>
+
+{% if r.warnings %}<div class="card pad warn-card"><strong><i class="ph-bold ph-warning"></i> Worth a look</strong><ul>{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+
+<div class="grid c3 report-grid">
+  <div class="card pad"><h3>Difficulty</h3>{% for x in r.bands %}{% include 'web/manage/bar.html' %}{% endfor %}</div>
+  <div class="card pad"><h3>Thinking levels{% if not r.levels_set %} <span class="muted small">any mix</span>{% endif %}</h3>{% for x in r.levels %}{% include 'web/manage/bar.html' %}{% endfor %}</div>
+  <div class="card pad"><h3>Answers <span class="muted small">which option is correct</span></h3>
+    <div class="answer-spread">{% for n in r.answer_spread %}<div><strong>{{ n }}</strong><span>{% cycle 'A' 'B' 'C' 'D' %}</span></div>{% endfor %}</div>
+    <p class="small muted">Spread evenly, so guessing one letter doesn't pay.</p></div>
+</div>
+<div class="card pad" style="margin-top:16px"><h3>Topics</h3><div class="topic-bars">{% for x in r.topics %}{% include 'web/manage/bar.html' %}{% endfor %}</div></div>
+
+<div class="grid c2" style="margin-top:16px">
+  <form class="card pad" method="post" action="{% url 'web:manage_exam_action' plan.id %}">{% csrf_token %}
+    <h3>Details</h3>
+    <label class="field"><span>Title</span><input type="text" name="title" value="{{ plan.title }}" maxlength="120"{% if locked %} disabled{% endif %}></label>
+    <div class="bgrid"><label class="field"><span>Time limit (minutes)</span><input type="number" name="minutes" min="5" max="300" value="{{ plan.time_limit_minutes }}"{% if locked %} disabled{% endif %}></label>
+    <label class="field"><span>XP for taking part</span><input type="number" name="bonus_xp" min="0" max="1000" value="{{ plan.bonus_xp }}"{% if locked %} disabled{% endif %}></label></div>
+    {% if not locked %}<button class="btn sm ghost" name="action" value="details">Save details</button>{% endif %}
+  </form>
+  <form class="card pad cover-form" method="post" enctype="multipart/form-data" action="{% url 'web:manage_exam_action' plan.id %}">{% csrf_token %}
+    <h3>Cover <span class="muted small">optional</span></h3>
+    <div class="row" style="align-items:flex-start;gap:16px">
+      <div style="width:110px;flex:none">{% if plan.cover_image %}<img src="{{ plan.cover_image.url }}" alt="Cover" style="width:110px;aspect-ratio:3/4;object-fit:cover;border-radius:12px">{% else %}<div class="cover-empty">The app draws it</div>{% endif %}</div>
+      <div class="grow"><p class="small muted">Upload a picture to make a special exam stand out (portrait, about 600 × 800). Without one, learners see the drawn cover.</p>
+        <input type="file" name="cover" accept="image/*" aria-label="Cover picture">
+        <div class="xactions" style="margin-top:10px"><button class="btn sm ghost">Upload</button>{% if plan.cover_image %}<button class="btn sm ghost" name="clear" value="1">Remove picture</button>{% endif %}</div></div>
+    </div>
+    <input type="hidden" name="action" value="cover">
+  </form>
+</div>
+
+<h2 class="section-title">The paper</h2>
+<p class="muted small" style="margin:-6px 0 12px">In the order learners see it: easier first, topics mixed. Swap replaces a question with the one that fits the settings best.</p>
+<div class="card"><ol class="paper-list">
+  {% for q in questions %}
+  <li>
+    <span class="qn">{{ q.n }}</span>
+    <div class="grow">
+      <div class="qchips"><span class="pill sm">{{ q.topic.name }}</span><span class="pill sm band-{{ q.band }}">{{ q.band|capfirst }}{% if q.times_answered %} · {{ q.p }}% right{% endif %}</span><span class="pill sm">{{ q.get_thinking_level_display }}</span></div>
+      <div class="qstem">{{ q.stem }}</div>
+      {% if q.kind == 'mcq' %}<ol class="qopts" type="A">{% for c in q.choices %}<li{% if forloop.counter0 == q.correct_index %} class="right"{% endif %}>{{ c }}</li>{% endfor %}</ol>
+      {% else %}<div class="small"><strong>Answer:</strong> {{ q.answer }}</div>{% endif %}
+    </div>
+    {% if not locked %}
+    <form method="post" action="{% url 'web:manage_exam_action' plan.id %}" class="qactions">{% csrf_token %}<input type="hidden" name="question" value="{{ q.id }}">
+      <button class="btn sm ghost" name="action" value="swap" title="Swap for the best alternative"><i class="ph-bold ph-swap"></i>Swap</button>
+      <button class="icon-btn" name="action" value="remove" aria-label="Remove question {{ q.n }}" title="Remove"><i class="ph ph-trash"></i></button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol></div>
+
+{% if not locked %}
+<form method="post" action="{% url 'web:manage_exam_action' plan.id %}" style="margin-top:22px" onsubmit="return confirm('Delete this exam?')">{% csrf_token %}<button class="btn sm ghost danger" name="action" value="delete"><i class="ph ph-trash"></i>Delete this exam</button></form>
+{% endif %}
+{% endblock %}

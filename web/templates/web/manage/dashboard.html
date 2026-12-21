@@ -1,0 +1,83 @@
+{% extends 'web/base.html' %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="grow"><h1>Dashboard</h1><p class="muted">How learners are doing, what they find hard and what they enjoy. Totals only: anything about fewer than {{ min_group }} learners is hidden.</p></div>
+</div>
+
+<form method="get" class="dash-filters" id="dash-filters">
+  <select class="input" name="period" aria-label="Period">{% for k, l in periods %}<option value="{{ k }}"{% if k == scope.period %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select class="input" name="curriculum" aria-label="Syllabus"><option value="">All syllabuses</option>{% for c in curricula %}<option value="{{ c.code }}"{% if scope.curriculum and c.id == scope.curriculum.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <select class="input" name="grade" aria-label="Class"><option value="">All classes</option>{% for c in curricula %}<optgroup label="{{ c.short_name }}">{% for g in c.grades.all %}<option value="{{ g.code }}"{% if scope.grade and g.id == scope.grade.id %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+
+<div class="kpis">
+  <div class="kpi"><span>Active learners</span><strong>{{ o.active|intcomma }}</strong><small>{{ scope.label|lower }}</small></div>
+  <div class="kpi"><span>Questions answered</span><strong>{{ o.answered|intcomma }}</strong><small>{{ o.accuracy }}% right</small></div>
+  <div class="kpi"><span>Papers finished</span><strong>{{ o.exams|intcomma }}</strong><small>all exams</small></div>
+  <div class="kpi"><span>New accounts</span><strong>{{ o.signups|intcomma }}</strong><small>{{ scope.label|lower }}</small></div>
+  <div class="kpi"><span>Paying accounts</span><strong>{{ o.paying|intcomma }}</strong><small>KSh {{ o.revenue|floatformat:0|intcomma }} paid {{ scope.label|lower }}</small></div>
+  <a class="kpi{% if o.renewals_due %} warn{% endif %}" href="{% url 'admin:payments_payment_changelist' %}"><span>Renewals due</span><strong>{{ o.renewals_due }}</strong><small>within 7 days</small></a>
+  <a class="kpi{% if o.open_reports %} warn{% endif %}" href="{% url 'web:review' %}?status=reported"><span>Open reports</span><strong>{{ o.open_reports }}</strong><small>flagged questions</small></a>
+</div>
+
+<section class="card pad">
+  <div class="row"><h3 class="grow" style="margin:0">Learners active each day</h3><span class="small muted">Busiest day: {{ day_top }} learner{{ day_top|pluralize }}</span></div>
+  <div class="daybars" role="img" aria-label="Learners active each day, last {{ days|length }} days. Table below.">
+    {% for d in days %}<div class="daybar" data-tip="{{ d.date|date:'D j M' }} · {{ d.learners }} learner{{ d.learners|pluralize }} · {{ d.answered }} answers"><i style="height:{{ d.pct }}%"></i></div>{% endfor %}
+  </div>
+  <div class="dayaxis small muted"><span>{{ days.0.date|date:'j M' }}</span><span>Today</span></div>
+  <details class="small dash-table"><summary>Show as a table</summary>
+    <table><thead><tr><th>Day</th><th>Learners</th><th>Answers</th></tr></thead><tbody>{% for d in days reversed %}<tr><td>{{ d.date|date:'D j M' }}</td><td>{{ d.learners }}</td><td>{{ d.answered }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+</section>
+
+<div class="row" style="margin-top:26px;flex-wrap:wrap"><h2 class="section-title grow" style="margin:0">Topics</h2>
+  <div class="segmented">{% for k, l in sorts %}<a class="{% if k == sort %}on{% endif %}" href="?period={{ scope.period }}&curriculum={{ scope.curriculum.code|default:'' }}&grade={{ scope.grade.code|default:'' }}&sort={{ k }}">{{ l }}</a>{% endfor %}</div></div>
+<div class="card" style="margin-top:12px">
+  {% if topics %}
+  <table class="dash-grid">
+    <thead><tr><th>Topic</th><th class="num">Learners</th><th class="num">Answers</th><th>Answers right</th><th class="num"><span class="sr">Likes</span><i class="ph ph-heart" title="Likes"></i></th><th class="num"><span class="sr">Open reports</span><i class="ph ph-flag" title="Open reports"></i></th></tr></thead>
+    <tbody>{% for r in topics %}<tr>
+      <td><strong>{{ r.topic.name }}</strong><div class="small muted">{{ r.topic.curriculum.short_name }} · {{ r.topic.grade.name }}{% if r.topic.subject.slug != 'mathematics' %} · {{ r.topic.subject.name }}{% endif %}</div></td>
+      <td class="num">{% if r.enough %}{{ r.learners }}{% else %}<span class="muted" title="Fewer than {{ min_group }} learners">fewer than {{ min_group }}</span>{% endif %}</td>
+      <td class="num">{{ r.answers|intcomma }}</td>
+      <td>{% if r.accuracy is not None %}<span class="acc"><span class="acc-track"><i style="width:{{ r.accuracy }}%"></i></span><b>{{ r.accuracy }}%</b></span>{% else %}<span class="muted small">not enough yet</span>{% endif %}</td>
+      <td class="num">{{ r.likes|default:'–' }}</td>
+      <td class="num">{% if r.reports %}<a href="{% url 'web:review' %}?status=reported&topic={{ r.topic.id }}">{{ r.reports }}</a>{% else %}–{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="pad muted">No practice in this period yet.</p>{% endif %}
+</div>
+
+<h2 class="section-title" style="margin-top:26px">Monthly exams and weekly challenges</h2>
+<div class="card">
+  {% if exams %}
+  <table class="dash-grid">
+    <thead><tr><th>Paper</th><th class="num">Sat it</th><th class="num">Finished</th><th class="num">Average</th><th class="num"><span class="sr">Likes</span><i class="ph ph-heart" title="Likes"></i></th><th>How it felt</th></tr></thead>
+    <tbody>{% for e in exams %}<tr>
+      <td><span class="kdot k-{{ e.challenge.kind }}"></span><strong>{{ e.challenge.title }}</strong><div class="small muted">{{ e.challenge.get_kind_display }} · {{ e.challenge.curriculum.short_name }}{% if e.challenge.grade %} · {{ e.challenge.grade.name }}{% endif %} · from {{ e.challenge.week_start|date:'j M Y' }}</div></td>
+      <td class="num">{{ e.sat }}</td>
+      <td class="num">{% if e.started %}{{ e.finish_rate }}%{% else %}–{% endif %}</td>
+      <td class="num">{% if e.average is not None %}{{ e.average }}%{% elif e.sat %}<span class="muted small">fewer than {{ min_group }}</span>{% else %}–{% endif %}</td>
+      <td class="num">{{ e.likes|default:'–' }}</td>
+      <td>{% if e.feel %}<div class="feelbar" title="{% for k, l, n, p in e.feel %}{{ l }}: {{ n }}{% if not forloop.last %} · {% endif %}{% endfor %}">{% for k, l, n, p in e.feel %}{% if n %}<i class="f-{{ k }}" style="flex:{{ n }}"></i>{% endif %}{% endfor %}</div>
+        <div class="feelkey small muted">{% for k, l, n, p in e.feel %}<span><i class="f-{{ k }}"></i>{{ l }} {{ p }}%</span>{% endfor %}</div>
+        {% elif e.votes %}<span class="muted small">{{ e.votes }} vote{{ e.votes|pluralize }} so far</span>{% else %}–{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="pad muted">No exams in this period.</p>{% endif %}
+</div>
+
+<h2 class="section-title" style="margin-top:26px">Questions to look at</h2>
+<div class="grid c3">
+  <div class="card pad"><h3>Most learners get wrong</h3><p class="small muted">Fewer than 1 in 4 right after 20+ answers. Check the marked answer.</p>
+    {% for q in check.low %}<a class="qcheck" href="{% url 'admin:learning_question_change' q.id %}"><span>{{ q.stem }}</span><b>{{ q.right }}% right</b></a>{% empty %}<p class="muted small">None. Good sign.</p>{% endfor %}</div>
+  <div class="card pad"><h3>Most reported</h3><p class="small muted">Open reports from learners.</p>
+    {% for q in check.reported %}<a class="qcheck" href="{% url 'web:review' %}?status=reported&topic={{ q.topic_id }}"><span>{{ q.stem }}</span><b>{{ q.n }} report{{ q.n|pluralize }}</b></a>{% empty %}<p class="muted small">No open reports.</p>{% endfor %}</div>
+  <div class="card pad"><h3>Most liked</h3><p class="small muted">Good models for new questions.</p>
+    {% for q in check.liked %}<div class="qcheck"><span>{{ q.stem }}</span><b><i class="ph-fill ph-heart" style="color:#e11d48"></i> {{ q.n }}</b></div>{% empty %}<p class="muted small">No likes yet.</p>{% endfor %}</div>
+</div>
+{% endblock %}

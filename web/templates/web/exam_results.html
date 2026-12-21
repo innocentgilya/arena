@@ -18,6 +18,11 @@
     {% else %}<a class="btn sm" href="{% url 'web:exam_new' %}">New exam</a>{% endif %}
   </div>
 </div>
+<div class="card pad paper-feedback" data-url="{% url 'web:exam_feedback' exam.id %}">
+  <div class="grow"><strong>How was this paper?</strong><div class="small muted">Optional. It helps us set better papers.</div></div>
+  <div class="feel-row" role="group" aria-label="How hard it felt">{% for k, l in feels %}<button type="button" class="pill feel{% if fb.feel == k %} on{% endif %}" data-feel="{{ k }}" aria-pressed="{% if fb.feel == k %}true{% else %}false{% endif %}">{{ l }}</button>{% endfor %}</div>
+  <button type="button" class="react-like paper-like{% if fb.liked %} on{% endif %}" aria-pressed="{% if fb.liked %}true{% else %}false{% endif %}" aria-label="Like this paper" title="Like this paper"><i class="ph ph-heart"></i><i class="ph-fill ph-heart"></i></button>
+</div>
 <h2 class="section-title">Review answers</h2>
 <div class="card">
   {% for it in items %}

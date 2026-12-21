@@ -14,6 +14,8 @@ from django.db import models
 
 from userauths.models import GRADE_CHOICES, Profile
 
+from . import thinking
+
 
 class Curriculum(models.Model):
     code = models.SlugField(unique=True, help_text='e.g. ke-844, ke-cbc')
@@ -130,6 +132,9 @@ class Question(models.Model):
                              related_name='questions')
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.MCQ)
     difficulty = models.PositiveSmallIntegerField(default=2, help_text='1 (easy) to 5 (hard)')
+    thinking_level = models.CharField(
+        max_length=12, choices=thinking.CHOICES, default=thinking.APPLY, db_index=True,
+        help_text='The kind of thinking it asks for: Recall, Understand, Apply or Analyse')
     stem = models.TextField(help_text='Question text. Write maths in LaTeX between $...$')
     choices = models.JSONField(default=list, blank=True, help_text='MCQ options (list of text)')
     correct_index = models.PositiveSmallIntegerField(null=True, blank=True,
@@ -229,16 +234,59 @@ class WeeklyChallenge(models.Model):
     time_limit_minutes = models.PositiveIntegerField(default=20)
     bonus_xp = models.PositiveIntegerField(default=25, help_text='XP for taking part')
     finalized = models.BooleanField(default=False, help_text='Set once it is over and trophies are given')
+    grade = models.ForeignKey(GradeLevel, on_delete=models.CASCADE, null=True, blank=True, related_name='challenges',
+                              help_text='Only for learners in this class. Empty: everyone on the syllabus.')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-week_start']
-        unique_together = ('curriculum', 'kind', 'week_start')
+        constraints = [
+            models.UniqueConstraint(fields=['curriculum', 'kind', 'week_start'], condition=models.Q(grade__isnull=True),
+                                    name='one_challenge_per_period'),
+            models.UniqueConstraint(fields=['curriculum', 'kind', 'week_start', 'grade'],
+                                    condition=models.Q(grade__isnull=False), name='one_class_challenge_per_period'),
+        ]
         verbose_name = 'challenge or monthly exam'
         verbose_name_plural = 'challenges and monthly exams'
 
     def __str__(self):
         return f'{self.curriculum.short_name} · {self.title}'
+
+
+class ExamPlan(models.Model):
+    """A paper an admin builds with the exam builder. Publishing it makes (or replaces)
+    the monthly exam or weekly challenge for its period, so learners see it on the day it opens."""
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Draft'
+        PUBLISHED = 'published', 'Published'
+
+    title = models.CharField(max_length=120)
+    kind = models.CharField(max_length=10, choices=WeeklyChallenge.Kind.choices, default=WeeklyChallenge.Kind.MONTHLY)
+    curriculum = models.ForeignKey(Curriculum, on_delete=models.CASCADE, related_name='exam_plans')
+    grade = models.ForeignKey(GradeLevel, on_delete=models.SET_NULL, null=True, blank=True, related_name='exam_plans',
+                              help_text='Only learners in this class sit it. Empty: everyone on the syllabus.')
+    opens_on = models.DateField(help_text='The 1st of the month (monthly) or a Monday (weekly)')
+    blueprint = models.JSONField(default=dict, help_text='The settings the paper was built from')
+    report = models.JSONField(default=dict, blank=True, help_text='How well the paper matches the settings')
+    question_ids = models.JSONField(default=list)
+    time_limit_minutes = models.PositiveIntegerField(default=60)
+    bonus_xp = models.PositiveIntegerField(default=75)
+    cover_image = models.ImageField(upload_to='exam_covers/', null=True, blank=True,
+                                    help_text='Optional. Without one, the app draws the cover.')
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    challenge = models.OneToOneField(WeeklyChallenge, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='plan')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='exam_plans')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-opens_on', '-updated_at']
+
+    def __str__(self):
+        return self.title
 
 
 class Tournament(models.Model):
@@ -389,3 +437,53 @@ class EarnedAchievement(models.Model):
 
     def __str__(self):
         return f'{self.profile} · {self.code}'
+
+
+class QuestionLike(models.Model):
+    """A learner liked a question. Optional and quiet: a small heart after answering."""
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='question_likes')
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name='likes')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['profile', 'question'], name='one_like_per_question')]
+
+
+class QuestionReport(models.Model):
+    """A learner thinks something is wrong with a question. Staff see these on the review page."""
+    class Reason(models.TextChoices):
+        WRONG_ANSWER = 'wrong_answer', 'The answer is wrong'
+        TYPO = 'typo', 'Typo or display problem'
+        UNCLEAR = 'unclear', 'The question is unclear'
+        OTHER = 'other', 'Something else'
+
+    class Status(models.TextChoices):
+        OPEN = 'open', 'Open'
+        FIXED = 'fixed', 'Fixed'
+        DISMISSED = 'dismissed', 'Dismissed'
+
+    profile = models.ForeignKey(Profile, on_delete=models.SET_NULL, null=True, related_name='question_reports')
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name='reports')
+    reason = models.CharField(max_length=20, choices=Reason.choices)
+    note = models.CharField(max_length=300, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+')
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ExamFeedback(models.Model):
+    """How a learner felt about a paper they finished: a like and how hard it felt. Both optional."""
+    class Feel(models.TextChoices):
+        EASY = 'easy', 'Too easy'
+        RIGHT = 'right', 'Just right'
+        HARD = 'hard', 'Too hard'
+
+    exam = models.OneToOneField(Exam, on_delete=models.CASCADE, related_name='feedback')
+    liked = models.BooleanField(default=False)
+    feel = models.CharField(max_length=5, choices=Feel.choices, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)

@@ -5,7 +5,7 @@ and `learning.api`. Both share the rules in `learning.services` and
 `api.subscriptions`, so the web and the apps behave the same.
 """
 import json
-from datetime import date
+from datetime import date, timedelta
 from functools import wraps
 
 from django.conf import settings
@@ -22,8 +22,8 @@ from django.views.decorators.http import require_POST
 
 from api.subscriptions import (activate, active_payment, new_reference, paystack_initialize, plan_label,
                                paystack_verify, profile_limit_message)
-from learning import achievements, challenges, engine, services, tournaments
-from learning.models import (Curriculum, Exam, Question, Step, Subject, Topic, Tournament, TournamentRound,
+from learning import achievements, challenges, engine, feedback, services, thinking, tournaments
+from learning.models import (Curriculum, Exam, ExamFeedback, Question, QuestionReport, Step, Subject, Topic, Tournament, TournamentRound,
                              WeeklyChallenge)
 from learning.services import LearningError
 from library.models import GRADE_CHOICES, Book, PastPapaer, UserBook
@@ -246,7 +246,9 @@ def dashboard(request):
 
 
 def _challenge_card(request, kind=challenges.WEEKLY):
-    challenge = challenges.current(_curriculum_obj(request, request.profile), kind)
+    cur = _curriculum_obj(request, request.profile)
+    own = CLASS_OF.get(request.profile.grade)
+    challenge = challenges.current(cur, kind, own[1] if cur and own and own[0] == cur.code else None)
     if challenge is None:
         return None
     data = challenges.payload(challenge, request.profile)
@@ -415,6 +417,8 @@ def practice(request, step_id):
     else:
         question = engine.next_question(profile, step)
 
+    if result:
+        feedback.mark_liked(profile, [question])
     p = progress
     return render(request, 'web/practice.html', {
         'nav': 'learn', 'step': step, 'question': question, 'result': result,
@@ -429,12 +433,158 @@ def practice(request, step_id):
 
 # ---------------------------------------------------------------- exams
 
+# Exam covers. Each kind has its own colour: monthly navy, weekly teal, special (tournaments)
+# royal purple, custom white, past papers pale blue. See .xcover in app.css.
+
+def _day(d):
+    return f'{d:%a} {d.day} {d:%b}'
+
+
+def _last_day(c):
+    return timezone.localtime(c['closes_at']).date() - timedelta(days=1)
+
+
+def _closes_label(c):
+    days = (_last_day(c) - timezone.localdate()).days
+    return 'Closes today' if days <= 0 else 'Closes tomorrow' if days == 1 else f'Closes in {days} days'
+
+
+def _pct(score, total):
+    return round(100 * score / total) if total else 0
+
+
+def _challenge_cover(c):
+    monthly = c['kind'] == challenges.MONTHLY
+    start, a = c['week_start'], c['attempt']
+    if a and a['submitted']:
+        ribbon, tone, line = f"Done · {_pct(a['score'], a['total'])}%", 'done', f"{a['score']} of {a['total']}"
+        if c['my_rank']:
+            line += f" · rank {c['my_rank']}"
+    elif a:
+        ribbon, tone, line = 'In progress', 'open', 'Finish before the timer runs out'
+    elif c['open']:
+        ribbon, tone, line = _closes_label(c), 'open', f'Closes {_day(_last_day(c))}'
+    else:
+        ribbon, tone, line = 'Closed', 'closed', f"{c['players']} took part"
+    return {
+        'kind': 'monthly' if monthly else 'weekly', 'eyebrow': c['kind_label'],
+        'big': start.strftime('%b').upper() if monthly else f'W{start.isocalendar()[1]}',
+        'title': c['title'], 'sub': f"{c['curriculum']} syllabus",
+        'meta': f"{c['question_count']} questions · {c['time_limit_minutes']} min",
+        'ribbon': ribbon, 'tone': tone, 'name': c['title'], 'line': line,
+        'url': reverse('web:challenge', args=[c['id']]), 'image': c.get('cover_image'),
+    }
+
+
+def _tournament_cover(s):
+    cr = s['current_round']
+    if s['status'] == 'live':
+        ribbon, tone = 'Live', 'live'
+    else:
+        ribbon, tone = (f"Starts {_day(timezone.localtime(s['starts_at']))}" if s['starts_at'] else 'Soon'), 'new'
+    return {
+        'kind': 'special', 'eyebrow': 'Tournament', 'big': f"R{cr['number']}" if cr else 'CUP',
+        'title': s['title'], 'sub': s['for_grade'] or f"{s['curriculum']} syllabus",
+        'meta': f"{s['rounds']} round{'s' if s['rounds'] != 1 else ''} · {s['entrants']} joined",
+        'ribbon': ribbon, 'tone': tone, 'name': s['title'],
+        'line': s['my_status'] or (cr['name'] if cr else s['prize'] or 'Knockout rounds'),
+        'url': reverse('web:tournament', args=[s['id']]),
+    }
+
+
+def _exam_cover(e):
+    kind = {Exam.Kind.MONTHLY: 'monthly', Exam.Kind.CHALLENGE: 'weekly',
+            Exam.Kind.TOURNAMENT: 'special'}.get(e.kind, 'custom')
+    if e.challenge_id:
+        ws = e.challenge.week_start
+        big = ws.strftime('%b').upper() if kind == 'monthly' else f'W{ws.isocalendar()[1]}'
+    elif e.round_id:
+        big = f'R{e.round.number}'
+    else:
+        big = 'Mix'
+    done = e.submitted_at is not None
+    return {
+        'kind': kind, 'eyebrow': e.get_kind_display(), 'big': big, 'title': e.title,
+        'sub': e.curriculum.short_name + ' syllabus' if e.curriculum else '',
+        'meta': f'{e.total} questions · {_day(timezone.localtime(e.started_at))}',
+        'ribbon': f'Done · {_pct(e.score, e.total)}%' if done else 'In progress', 'tone': 'done' if done else 'open',
+        'name': e.title, 'line': f'{e.score} of {e.total}' if done else 'Carry on where you stopped',
+        'url': reverse('web:exam', args=[e.id]),
+    }
+
+
 @profile_required
 def exams(request):
-    history = list(request.profile.exams.all()[:50])
-    for e in history:
-        e.pct = round(100 * e.score / e.total) if e.submitted_at and e.total else 0
-    return render(request, 'web/exams.html', {'nav': 'exams', 'history': history})
+    profile = request.profile
+    cur = _curriculum_obj(request, profile)
+    open_now = [_challenge_cover(c) for c in (_challenge_card(request, challenges.MONTHLY),
+                                              _challenge_card(request, challenges.WEEKLY)) if c]
+    open_now += [_tournament_cover(s) for s in
+                 (tournaments.summary(t, profile) for t in tournaments.visible(profile))
+                 if s['status'] != 'finished'][:3]
+    practice = []
+    if cur:
+        past = WeeklyChallenge.objects.filter(
+            curriculum=cur, kind=challenges.MONTHLY,
+            week_start__lt=challenges.period_start(challenges.MONTHLY)).select_related('curriculum')[:2]
+        for ch in past:
+            cover = _challenge_cover(challenges.payload(ch, profile))
+            cover.update(ribbon='Practise again', tone='new', line='Unranked practice copy')
+            practice.append(cover)
+        for t in services.weak_topics(profile, cur.code):
+            practice.append({
+                'kind': 'custom', 'eyebrow': 'Topic test', 'big': '10Q', 'title': t.name,
+                'sub': f'{t.grade.name} · you get {t.accuracy}% right', 'meta': '10 questions · 15 min',
+                'ribbon': 'Weak spot', 'tone': 'new', 'name': f'Topic test · {t.name}',
+                'line': 'Made from your weak spots', 'topic_id': t.id,
+            })
+    papers = [{'kind': 'paper', 'eyebrow': 'Past paper', 'big': str(p.published_date.year), 'title': p.title,
+               'sub': f'{p.get_grade_display()} · {p.subject}', 'meta': 'Read the paper', 'ribbon': '',
+               'tone': 'new', 'name': p.title, 'line': p.subject, 'url': reverse('web:reader', args=['papers', p.id])}
+              for p in PastPapaer.objects.order_by('-published_date', '-id')[:3]]
+    history = [_exam_cover(e) for e in
+               profile.exams.select_related('challenge', 'round', 'curriculum').order_by('-started_at')[:10]]
+    return render(request, 'web/exams.html', {
+        'nav': 'exams', 'open_now': open_now, 'practice': practice + papers,
+        'papers_soon': not papers, 'history': history,
+        'build_your_own': {'kind': 'custom', 'eyebrow': 'Custom exam', 'big': 'Mix', 'title': 'Build your own',
+                           'sub': 'Pick topics and a length', 'meta': 'Any length · timer optional', 'ribbon': '',
+                           'name': 'Custom exam', 'line': 'Shuffled from the question bank',
+                           'url': reverse('web:exam_new')},
+        'papers_coming': {'kind': 'paper', 'eyebrow': 'Past papers', 'big': 'KCSE', 'title': 'KCSE and KCPE papers',
+                          'sub': 'Mathematics', 'meta': 'Being added now', 'ribbon': 'Coming soon', 'tone': 'soon',
+                          'name': 'Past papers', 'line': 'Coming soon'},
+    })
+
+
+@profile_required
+def challenge_detail(request, challenge_id):
+    ch = get_object_or_404(WeeklyChallenge.objects.select_related('curriculum'), id=challenge_id)
+    c = challenges.payload(ch, request.profile)
+    for row in c['top']:
+        row['time'] = _minutes_seconds(row['seconds'])
+    topics = list(Topic.objects.filter(questions__id__in=ch.question_ids).distinct()
+                  .order_by('grade__order', 'order'))
+    return render(request, 'web/challenge.html', {
+        'nav': 'exams', 'c': c, 'cover': _challenge_cover(c), 'topics': topics,
+        'last_day': _day(_last_day(c)),
+    })
+
+
+@profile_required
+@require_POST
+def challenge_practice(request, challenge_id):
+    ch = get_object_or_404(WeeklyChallenge, id=challenge_id)
+    if challenges.is_open(ch):
+        messages.error(request, 'You can practise this paper once it has closed.')
+        return redirect('web:challenge', challenge_id=ch.id)
+    try:
+        exam = services.exam_from_questions(
+            request.profile, ch.question_ids, f'Practice: {ch.title}', ch.time_limit_minutes)
+    except LearningError as exc:
+        messages.error(request, str(exc))
+        return redirect('web:challenge', challenge_id=ch.id)
+    return redirect('web:exam', exam_id=exam.id)
 
 
 @profile_required
@@ -466,7 +616,9 @@ def exam(request, exam_id):
     if exam.submitted_at:
         pct = round(100 * exam.score / exam.total) if exam.total else 0
         rank, players = tournaments.exam_rank(exam)
+        feedback.mark_liked(request.profile, [it.question for it in items])
         return render(request, 'web/exam_results.html', {
+            'fb': feedback.feedback_of(exam), 'feels': ExamFeedback.Feel.choices,
             'nav': 'exams' if exam.kind == Exam.Kind.CUSTOM else 'compete', 'exam': exam, 'items': items, 'pct': pct,
             'rank': rank, 'players': players,
             'verdict': ('Excellent work!' if pct >= 70 else
@@ -511,6 +663,40 @@ def exam_submit(request, exam_id):
         services.submit_exam(exam)
         _celebrate(request, exam.celebrations)
     return redirect('web:exam', exam_id=exam.id)
+
+
+# ---------------------------------------------------------------- likes, reports and paper feedback
+
+@profile_required
+@require_POST
+def question_like(request, question_id):
+    question = get_object_or_404(engine.approved(), id=question_id)
+    want = request.POST.get('liked')
+    liked = feedback.toggle_like(request.profile, question, None if want is None else want == '1')
+    return JsonResponse({'liked': liked})
+
+
+@profile_required
+@require_POST
+def question_report(request, question_id):
+    question = get_object_or_404(engine.approved(), id=question_id)
+    try:
+        feedback.report(request.profile, question, request.POST.get('reason', ''), request.POST.get('note', ''))
+    except feedback.FeedbackError as exc:
+        return JsonResponse({'detail': str(exc)}, status=400)
+    return JsonResponse({'sent': True})
+
+
+@profile_required
+@require_POST
+def exam_feedback(request, exam_id):
+    exam = _owned_exam(request, exam_id)
+    liked = request.POST.get('liked')
+    try:
+        fb = feedback.exam_feedback(exam, None if liked is None else liked == '1', request.POST.get('feel'))
+    except feedback.FeedbackError as exc:
+        return JsonResponse({'detail': str(exc)}, status=400)
+    return JsonResponse({'liked': fb.liked, 'feel': fb.feel})
 
 
 # ---------------------------------------------------------------- compete and trophies
@@ -807,27 +993,52 @@ REVIEW_STATUSES = [('draft', 'To review'), ('approved', 'Approved'), ('rejected'
 def review(request):
     """Read questions with the maths rendered, then approve or reject them."""
     status = request.GET.get('status', 'draft')
-    status = status if status in dict(REVIEW_STATUSES) else 'draft'
+    status = status if status in dict(REVIEW_STATUSES) or status == 'reported' else 'draft'
+    reported = status == 'reported'
     curriculum = request.GET.get('curriculum', '')
     topic_id = request.GET.get('topic', '')
-    qs = (Question.objects.filter(status=status)
+    open_reports = Q(reports__status=QuestionReport.Status.OPEN)
+    base = (Question.objects.filter(open_reports).annotate(n_reports=Count('reports', filter=open_reports))
+            if reported else Question.objects.filter(status=status))
+    qs = (base
           .select_related('topic__grade', 'topic__curriculum', 'step').order_by('topic__curriculum', 'topic__grade__order', 'topic__order', 'step__order', 'id'))
     if curriculum:
         qs = qs.filter(topic__curriculum__code=curriculum)
     if topic_id.isdigit():
         qs = qs.filter(topic_id=topic_id)
+    if reported:
+        qs = qs.order_by('-n_reports', 'id')
     page = Paginator(qs, 15).get_page(request.GET.get('page'))
+    if reported:
+        mine = {}
+        for r in QuestionReport.objects.filter(question__in=page.object_list, status=QuestionReport.Status.OPEN):
+            mine.setdefault(r.question_id, []).append(r)
+        for q in page.object_list:
+            q.open_reports = mine.get(q.id, [])
     counts = dict(Question.objects.values_list('status').annotate(n=Count('id')).values_list('status', 'n'))
-    topics = (Topic.objects.filter(questions__status=status).select_related('grade', 'curriculum')
-              .annotate(n=Count('questions', filter=Q(questions__status=status))).order_by('curriculum', 'grade__order', 'order'))
+    counts['reported'] = Question.objects.filter(open_reports).distinct().count()
+    in_tab = Q(questions__reports__status=QuestionReport.Status.OPEN) if reported else Q(questions__status=status)
+    topics = (Topic.objects.filter(in_tab).select_related('grade', 'curriculum')
+              .annotate(n=Count('questions', filter=in_tab, distinct=True)).order_by('curriculum', 'grade__order', 'order'))
     if curriculum:
         topics = topics.filter(curriculum__code=curriculum)
     return render(request, 'web/review.html', {
         'nav': 'review', 'page': page, 'status': status, 'curriculum': curriculum, 'topic_id': topic_id,
-        'statuses': [(k, label, counts.get(k, 0)) for k, label in REVIEW_STATUSES],
+        'statuses': [(k, label, counts.get(k, 0)) for k, label in REVIEW_STATUSES + [('reported', 'Reported')]],
         'curricula': Curriculum.objects.filter(is_active=True), 'topics': topics.distinct(),
-        'query': request.GET.urlencode(),
+        'query': request.GET.urlencode(), 'levels': thinking.CHOICES,
     })
+
+
+@staff_required
+@require_POST
+def review_level(request):
+    """Change one question's thinking level (from the review page, without reloading)."""
+    level = request.POST.get('level')
+    if level not in thinking.LEVELS:
+        return JsonResponse({'detail': 'Unknown thinking level.'}, status=400)
+    n = Question.objects.filter(id=request.POST.get('id')).update(thinking_level=level)
+    return JsonResponse({'saved': bool(n)})
 
 
 @staff_required
@@ -837,7 +1048,11 @@ def review_decide(request):
     new = {'approve': Question.Status.APPROVED, 'reject': Question.Status.REJECTED,
            'draft': Question.Status.DRAFT}.get(decision)
     ids = [i for i in request.POST.getlist('ids') if i.isdigit()]
-    if new and ids:
+    if decision in ('fixed', 'dismiss') and ids:
+        status = QuestionReport.Status.FIXED if decision == 'fixed' else QuestionReport.Status.DISMISSED
+        n = feedback.resolve(ids, status, request.user)
+        messages.success(request, f'{n} report{"s" if n != 1 else ""} closed.')
+    elif new and ids:
         n = Question.objects.filter(id__in=ids).update(status=new, reviewed_by=request.user,
                                                          reviewed_at=timezone.now())
         word = {'approve': 'approved', 'reject': 'rejected', 'draft': 'moved back to review'}[decision]

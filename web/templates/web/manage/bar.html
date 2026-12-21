@@ -1,0 +1,6 @@
+{# x: {label, target, actual, pct}; r.count: paper length #}
+<div class="rbar">
+  <span class="rbar-label">{{ x.label }}</span>
+  <span class="rbar-track"><span class="rbar-fill" style="width:{{ x.pct }}%"></span>{% if x.target %}<span class="rbar-target" style="left:{% widthratio x.target r.count 100 %}%" title="Target {{ x.target }}"></span>{% endif %}</span>
+  <span class="rbar-num{% if x.target and x.actual != x.target %} off{% endif %}">{{ x.actual }}{% if x.target %}<span class="muted">/{{ x.target }}</span>{% endif %}</span>
+</div>

@@ -92,30 +92,48 @@ def pick_questions(pool, count):
     return [qid for qid, _ in picked]
 
 
-def current(curriculum, kind=WEEKLY):
+def current(curriculum, kind=WEEKLY, grade=None):
     """This week's challenge (or this month's exam) for a curriculum, created on first use.
-    None if there are no questions."""
+    With `grade` (a class code such as "form-3"), a paper an admin set for that class wins
+    over the one for everyone. None if there are no questions."""
     if curriculum is None:
         return None
     start = period_start(kind)
     for old in WeeklyChallenge.objects.filter(curriculum=curriculum, kind=kind, finalized=False,
                                               week_start__lt=start):
         finalize(old)
-    found = WeeklyChallenge.objects.filter(curriculum=curriculum, kind=kind, week_start=start).first()
+    if grade:
+        mine = WeeklyChallenge.objects.filter(curriculum=curriculum, kind=kind, week_start=start,
+                                              grade__code=grade).first()
+        if mine:
+            return mine
+    found = WeeklyChallenge.objects.filter(curriculum=curriculum, kind=kind, week_start=start,
+                                           grade__isnull=True).first()
     if found:
         return found
-    pool = list(engine.compete_pool(curriculum)
-                .values_list('id', 'topic_id', 'difficulty'))
-    if not pool:
-        return None
     size, minutes, bonus = FORMAT[kind]
+    ids = auto_paper(curriculum, kind, size)
+    if not ids:
+        return None
     try:
         with transaction.atomic():
             return WeeklyChallenge.objects.create(
                 curriculum=curriculum, kind=kind, week_start=start, title=_title(kind, start),
-                question_ids=pick_questions(pool, size), time_limit_minutes=minutes, bonus_xp=bonus)
+                question_ids=ids, time_limit_minutes=minutes, bonus_xp=bonus)
     except IntegrityError:  # someone else created it at the same moment
-        return WeeklyChallenge.objects.get(curriculum=curriculum, kind=kind, week_start=start)
+        return WeeklyChallenge.objects.get(curriculum=curriculum, kind=kind, week_start=start, grade__isnull=True)
+
+
+def auto_paper(curriculum, kind, size):
+    """The paper the app sets by itself when no admin has: the exam builder's balanced settings."""
+    from . import exam_builder
+    try:
+        built = exam_builder.build({'curriculum': curriculum.code, 'count': size,
+                                    'subject': engine.COMPETE_SUBJECT, 'avoid_recent_days': 60})
+        return built['question_ids']
+    except exam_builder.BuildError:
+        pool = list(engine.compete_pool(curriculum).values_list('id', 'topic_id', 'difficulty'))
+        return pick_questions(pool, size) if pool else []
 
 
 def attempt_for(profile, challenge):
@@ -190,6 +208,11 @@ def finalize(challenge):
     challenge.save(update_fields=['finalized'])
 
 
+def _cover_url(challenge):
+    plan = getattr(challenge, 'plan', None) if hasattr(challenge, 'plan') else None
+    return plan.cover_image.url if plan and plan.cover_image else None
+
+
 def payload(challenge, profile):
     """Everything a client needs to show the challenge card."""
     exam = attempt_for(profile, challenge)
@@ -200,6 +223,8 @@ def payload(challenge, profile):
         'week_start': challenge.week_start, 'closes_at': closes_at(challenge), 'open': is_open(challenge),
         'question_count': len(challenge.question_ids), 'time_limit_minutes': challenge.time_limit_minutes,
         'bonus_xp': challenge.bonus_xp, 'players': board['players'],
+        'grade': challenge.grade.name if challenge.grade_id else '',
+        'cover_image': _cover_url(challenge),
         'attempt': None if exam is None else {
             'exam_id': exam.id, 'submitted': exam.submitted_at is not None, 'score': exam.score,
             'total': exam.total, 'seconds': exam.duration_seconds,
