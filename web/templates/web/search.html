@@ -1,6 +1,7 @@
 {% extends 'web/base.html' %}
 {% block title %}Search{% endblock %}
 {% block content %}
+<form class="page-search" action="{% url 'web:search' %}" method="get" role="search"><label class="field" style="margin:0"><span>Search</span><input type="search" name="q" value="{{ term }}" placeholder="Topics, books and past papers"></label></form>
 <div class="page-head">
   <div class="grow"><h1>Search</h1><p class="muted">{% if term %}Results for “{{ term }}”{% else %}Type a topic, a book or a past paper in the search box.{% endif %}</p></div>
 </div>
@@ -15,7 +16,7 @@
 {% endif %}
 <h2 class="section-title">Books and past papers</h2>
 {% if books %}
-<div class="covers">{% for item in books %}{% include 'web/partials/cover.html' %}{% endfor %}</div>
+<ul class="books">{% for item in books %}{% include 'web/partials/cover.html' %}{% endfor %}</ul>
 {% else %}
 <div class="card pad"><p class="muted">No books match “{{ term }}”. Textbooks and past papers are coming soon.</p></div>
 {% endif %}

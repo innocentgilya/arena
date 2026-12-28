@@ -1,36 +1,34 @@
 {% extends 'web/base.html' %}
 {% block title %}Results{% endblock %}
 {% block wrapclass %} narrow{% endblock %}
-{% block content %}
-{% if exam.round_id %}<a class="back" href="{% url 'web:tournament' exam.round.tournament_id %}"><i class="ph ph-arrow-left"></i>Tournament</a>{% elif exam.challenge_id %}<a class="back" href="{% url 'web:compete' %}"><i class="ph ph-arrow-left"></i>Compete</a>{% else %}<a class="back" href="{% url 'web:exams' %}"><i class="ph ph-arrow-left"></i>Exams</a>{% endif %}
-<div class="card pad" style="text-align:center">
-  <div class="ring score-ring" style="--p:{{ pct }};--c:{% if tone == 'good' %}var(--good){% elif tone == 'ok' %}var(--flame){% else %}var(--bad){% endif %};margin:0 auto">{{ pct }}%</div>
-  {% if grade %}<div class="grade-badge" style="--g:{{ grade.colour }}"><strong>{{ grade.grade }}</strong><span>{{ grade.points }} point{{ grade.points|pluralize }}{% if grade.bonus %} · +{{ grade.bonus }} XP grade bonus{% endif %}</span></div>{% endif %}
-  <h2 style="margin-top:14px">{{ verdict }}</h2>
-  <p class="muted">{{ exam.score }} of {{ exam.total }} correct · {{ exam.title }}</p>
-  <div class="row" style="justify-content:center;margin-top:12px;flex-wrap:wrap">
-    <span class="chip xp"><i class="ph-fill ph-lightning"></i>+{{ exam.xp_earned }} XP</span>
-    {% if exam.round_id %}
-      {% if rank %}<span class="chip blue"><i class="ph-fill ph-ranking"></i>Rank {{ rank }} of {{ players }} so far</span>{% endif %}
-      <a class="btn sm" href="{% url 'web:tournament' exam.round.tournament_id %}"><i class="ph-bold ph-flag-banner"></i>Tournament</a>
-    {% elif exam.challenge_id %}
-      {% if rank %}<span class="chip blue"><i class="ph-fill ph-ranking"></i>Rank {{ rank }} of {{ players }}</span>{% endif %}
-      <a class="btn sm" href="{% url 'web:compete' %}{% if exam.kind == 'monthly' %}?ranking=monthly{% endif %}"><i class="ph-bold ph-ranking"></i>Leaderboard</a>
-    {% else %}<a class="btn sm" href="{% url 'web:exam_new' %}">New exam</a>{% endif %}
+{% block hero %}
+<section class="hero result-hero">
+  <p class="kicker">{{ exam.title }}</p>
+  <h1><span class="mark">{{ pct }}%</span></h1>
+  <p class="lead">{{ verdict }} You got {{ exam.score }} of {{ exam.total }} right.</p>
+  <div class="facts">
+    {% if grade %}<span class="grade-tag"><strong>{{ grade.grade }}</strong>{{ grade.points }} point{{ grade.points|pluralize }}{% if grade.bonus %} · +{{ grade.bonus }} XP grade bonus{% endif %}</span>{% endif %}
+    <span class="grade-tag">+{{ exam.xp_earned }} XP</span>
+    {% if rank %}<span class="grade-tag">Rank {{ rank }} of {{ players }}{% if exam.round_id %} so far{% endif %}</span>{% endif %}
   </div>
-</div>
-<div class="card pad paper-feedback" data-url="{% url 'web:exam_feedback' exam.id %}">
-  <div class="grow"><strong>How was this paper?</strong><div class="small muted">Optional. It helps us set better papers.</div></div>
-  <div class="feel-row" role="group" aria-label="How hard it felt">{% for k, l in feels %}<button type="button" class="pill feel{% if fb.feel == k %} on{% endif %}" data-feel="{{ k }}" aria-pressed="{% if fb.feel == k %}true{% else %}false{% endif %}">{{ l }}</button>{% endfor %}</div>
-  <button type="button" class="react-like paper-like{% if fb.liked %} on{% endif %}" aria-pressed="{% if fb.liked %}true{% else %}false{% endif %}" aria-label="Like this paper" title="Like this paper"><i class="ph ph-heart"></i><i class="ph-fill ph-heart"></i></button>
-</div>
-<h2 class="section-title">Review answers</h2>
-<div class="card">
+  {% if exam.round_id %}<a class="btn" href="{% url 'web:tournament' exam.round.tournament_id %}">Back to the tournament</a>
+  {% elif exam.challenge_id %}<a class="btn" href="{% url 'web:compete' %}{% if exam.kind == 'monthly' %}?ranking=monthly{% endif %}">See the table</a>
+  {% else %}<a class="btn" href="{% url 'web:exams' %}">Back to exams</a>{% endif %}
+</section>
+{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:20px">Review your answers</h2>
+<div>
   {% for it in items %}
   <details class="review">
-    <summary><i class="ph-fill {% if it.is_correct %}ph-check-circle{% else %}ph-x-circle{% endif %}" style="font-size:22px;color:{% if it.is_correct %}var(--good){% else %}var(--bad){% endif %}"></i><span class="grow"><strong>{{ it.order }}.</strong> {{ it.question.stem|truncatechars:110 }}{% if it.selected_index is None and not it.answer_text %} <span class="small muted">(not answered)</span>{% endif %}</span><i class="ph ph-caret-down muted"></i></summary>
+    <summary><i class="ph-fill {% if it.is_correct %}ph-check-circle is-right{% else %}ph-x-circle is-wrong{% endif %}"></i><span class="grow"><span class="sr">{% if it.is_correct %}Right{% else %}Wrong{% endif %}:</span><strong>{{ it.order }}.</strong> {{ it.question.stem|truncatechars:110 }}{% if it.selected_index is None and not it.answer_text %} <span class="muted">(not answered)</span>{% endif %}</span><i class="ph ph-caret-down muted"></i></summary>
     <div class="body">{% include 'web/partials/question.html' with q=it.question reveal=1 sel=it.selected_index typed=it.answer_text cname='r' %}</div>
   </details>
   {% endfor %}
+</div>
+<div class="panel wash paper-feedback" style="margin-top:36px" data-url="{% url 'web:exam_feedback' exam.id %}">
+  <div class="grow"><strong>How was this paper?</strong><div class="small muted">Optional. It helps us set better papers.</div></div>
+  <div class="feel-row" role="group" aria-label="How hard it felt">{% for k, l in feels %}<button type="button" class="pill feel{% if fb.feel == k %} on{% endif %}" data-feel="{{ k }}" aria-pressed="{% if fb.feel == k %}true{% else %}false{% endif %}">{{ l }}</button>{% endfor %}</div>
+  <button type="button" class="react-like paper-like{% if fb.liked %} on{% endif %}" aria-pressed="{% if fb.liked %}true{% else %}false{% endif %}" aria-label="Like this paper" title="Like this paper"><i class="ph ph-heart"></i><i class="ph-fill ph-heart"></i></button>
 </div>
 {% endblock %}

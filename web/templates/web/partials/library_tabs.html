@@ -1,0 +1,5 @@
+<div class="segmented">
+  <a href="{% url 'web:library' %}" class="{% if tab == 'books' %}on{% endif %}">Textbooks</a>
+  <a href="{% url 'web:papers' %}" class="{% if tab == 'papers' %}on{% endif %}">Past papers</a>
+  <a href="{% url 'web:shelf' %}" class="{% if tab == 'shelf' %}on{% endif %}">My shelf</a>
+</div>

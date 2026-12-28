@@ -9,6 +9,6 @@
 {% if can_read %}
 <iframe class="reader-frame" src="{% url 'web:pdf' kind item.id %}" title="{{ item.title }}"></iframe>
 {% else %}
-<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph-fill ph-crown"></i></span><h2>Subscribe to read</h2><p class="muted">Reading books and past papers needs an active plan.</p><a class="btn" style="margin-top:12px" href="{% url 'web:plans' %}">See plans</a></div>
+<div class="panel wash"><h2>Subscribe to read</h2><p>Reading books and past papers needs an active plan.</p><a class="btn" href="{% url 'web:plans' %}">See plans</a></div>
 {% endif %}
 {% endblock %}

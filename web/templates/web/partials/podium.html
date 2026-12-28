@@ -1,0 +1,2 @@
+{# podium: three rows in podium order (2nd, 1st, 3rd) #}
+<ol class="podium">{% for r in podium %}<li class="p{{ r.rank }}"><strong>{{ r.name }}{% if r.is_me %} (you){% endif %}</strong><div class="meta">{{ r.score }}/{{ r.total }}{% if r.time %}<br>{{ r.time }} min{% endif %}</div><div class="step display">{{ r.rank }}</div></li>{% endfor %}</ol>

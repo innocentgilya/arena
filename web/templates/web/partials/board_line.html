@@ -1,0 +1,6 @@
+<tr{% if r.is_me %} class="me"{% endif %}>
+  <td class="rank">{{ r.rank }}</td>
+  <td>{{ r.name }}{% if r.is_me %} (you){% endif %}{% if r.through %}<span class="through">Through</span>{% endif %}{% if r.school or r.grade %}<span class="small">{{ r.school }}{% if r.school and r.grade %} · {% endif %}{{ r.grade }}</span>{% endif %}</td>
+  {% if unit == 'xp' %}<td class="num opt">{% if r.streak %}{{ r.streak }} day{{ r.streak|pluralize }}{% endif %}</td><td class="num">{{ r.xp }}</td>
+  {% else %}<td class="num">{{ r.time }}</td><td class="num">{{ r.score }}/{{ r.total }}</td>{% endif %}
+</tr>

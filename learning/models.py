@@ -534,3 +534,27 @@ class BillboardReaction(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['profile', 'key', 'emoji'], name='one_reaction_each')]
+
+
+class ExamReminder(models.Model):
+    """A learner asked to be emailed about an exam: the day it opens, or before it closes."""
+    class Moment(models.TextChoices):
+        OPENS = 'opens', 'It opens'
+        CLOSES = 'closes', 'It closes soon'
+
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='exam_reminders')
+    moment = models.CharField(max_length=6, choices=Moment.choices)
+    title = models.CharField(max_length=120)
+    event_on = models.DateField(help_text='The day it opens, or the last day to take it')
+    remind_on = models.DateField(db_index=True, help_text='The day the email goes out')
+    challenge = models.ForeignKey(WeeklyChallenge, on_delete=models.CASCADE, null=True, blank=True,
+                                  related_name='reminders', help_text='Empty while the paper is not made yet')
+    emailed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-remind_on']
+        constraints = [models.UniqueConstraint(fields=['profile', 'moment', 'event_on'], name='one_exam_reminder_each')]
+
+    def __str__(self):
+        return f'{self.title}: {self.get_moment_display().lower()}'

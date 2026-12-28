@@ -1,44 +1,73 @@
 {% extends 'web/base.html' %}
+{% load static %}
 {% block title %}Home{% endblock %}
-{% block content %}
-<div class="home">
-<div class="home-head">
-  <div class="grow">
-    <h1>{{ greeting }}, {{ first_name }}</h1>
-    <p class="home-who"><span class="who-chip">@{{ me.handle }}</span>{% if me.school_ref %}<span class="school-chip">{{ me.school_ref.name }}</span>{% endif %}<span class="muted">{{ me.grade }}</span></p>
+{% block wrapclass %} home{% endblock %}
+{% block hero %}
+<section class="hero home-hero">
+  <div class="hero-photo"><img src="{% static 'web/img/device-laptop.jpg' %}" alt=""></div>
+  <div class="hero-copy">
+    <p class="kicker">{{ greeting }}, {{ first_name }}</p>
+    <h1>Day {{ stats.streak|default:1 }}. {% if hero %}{% if hero.count %}<span class="lime">{{ hero.count }} question{{ hero.left|pluralize }}</span> from <span class="mark">{{ hero.goal }}</span>{% else %}<span class="lime">Keep going</span> to <span class="mark">{{ hero.goal }}</span>{% endif %}{% else %}<span class="lime">Climb your</span> next <span class="mark">level</span>{% endif %}</h1>
+    {% if hero %}
+    <p class="lead">{% if hero.answered %}You have answered {{ hero.answered }} of {{ hero.required }} in {{ hero.step.title }}, {{ hero.accuracy }}% right. {% else %}Next up in {{ hero.topic.name }}: {{ hero.step.title }}. {% endif %}Get {{ hero.target }}% right to {% if hero.last %}master the topic{% else %}unlock the next level{% endif %}.</p>
+    <div class="segs" aria-hidden="true">{% for s in hero.segs %}<i{% if s %} class="on"{% endif %}></i>{% endfor %}</div>
+    <a class="btn" href="{% url 'web:practice' hero.step.id %}">{% if hero.answered %}Continue{% else %}Start{% endif %} level {{ hero.number }}</a>
+    {% else %}
+    <p class="lead">Pick a topic, read the short notes and answer your first questions. Each level you master unlocks the next.</p>
+    <a class="btn" href="{% url 'web:learn' %}">Start practising</a>
+    {% endif %}
   </div>
-  <a class="btn" href="{% url 'web:learn' %}"><i class="ph-bold ph-play"></i>Practise now</a>
+</section>
+{% endblock %}
+{% block content %}
+{% include 'web/partials/renewal_banner.html' %}
+{% if exam %}{% include 'web/partials/exam_board.html' %}{% endif %}
+<div class="cols">
+  <section class="wide">
+    <div class="section-head"><h2>{% if class_name %}{{ class_name }} maths{% else %}Maths topics{% endif %}</h2><a class="link" href="{% url 'web:learn' %}">All topics</a></div>
+    {% if topics %}{% include 'web/partials/topic_cards.html' with items=topics grade='shown' brief=1 %}{% else %}<p class="muted">Topics for your class are being written. <a href="{% url 'web:learn' %}">See what's ready</a>.</p>{% endif %}
+  </section>
+  <div class="stack-lg">
+    <section>
+      <h2>This week</h2>
+      <ul class="wk">{% for d in week %}<li class="{% if d.met %}met{% elif d.answered %}some{% endif %}{% if forloop.last %} today{% endif %}" title="{{ d.answered }} answered"><span>{% if d.met %}<i class="ph-bold ph-check" aria-hidden="true"></i><span class="sr">{{ d.answered }} answered, goal met</span>{% elif d.answered %}{{ d.answered }}{% endif %}</span>{{ d.label }}</li>{% endfor %}</ul>
+      <div class="nums">
+        <div><strong>{{ stats.answered_today }}/{{ stats.daily_goal }}</strong><span>{% if goal_pct >= 100 %}goal done today{% else %}today's goal{% endif %}</span></div>
+        <div><strong>{{ stats.streak }}</strong><span>{% if stats.active_today or not stats.streak %}day{{ stats.streak|pluralize }} in a row{% else %}answer 1 to keep it{% endif %}</span></div>
+        <div><strong>{{ stats.level }}</strong><span>level, {{ xp_to_next }} XP to next</span></div>
+      </div>
+      <details class="goal-pick"><summary>Change daily goal</summary>
+        <form class="goal-form" method="post" action="{% url 'web:set_goal' %}">{% csrf_token %}{% for n, label in goals %}<button class="pill{% if n == stats.daily_goal %} on{% endif %}" name="daily_goal" value="{{ n }}" title="{{ label }}">{{ n }}</button>{% endfor %}</form>
+      </details>
+    </section>
+    {% if weekly %}
+    <section class="panel wash">
+      <h2>Weekly challenge</h2>
+      {% if weekly.attempt.submitted %}<p>You scored {{ weekly.attempt.score }} out of {{ weekly.attempt.total }}{% if weekly.my_rank %} and are number {{ weekly.my_rank }} of {{ weekly.players }}{% endif %}. A new challenge opens on Monday.</p><a class="btn navy sm" href="{% url 'web:compete' %}">See the table</a>
+      {% elif weekly.attempt %}<p>You have started. The timer is still running.</p><a class="btn navy sm" href="{% url 'web:exam' weekly.attempt.exam_id %}">Carry on</a>
+      {% else %}<p>{{ weekly.question_count }} questions, {{ weekly.time_limit_minutes }} minutes, one attempt. {% if weekly.players %}{{ weekly.players }} learner{{ weekly.players|pluralize:' has,s have' }} taken it.{% else %}Be the first on the table.{% endif %}</p><a class="btn navy sm" href="{% url 'web:challenge' weekly.id %}">Take the challenge</a>{% endif %}
+    </section>
+    {% endif %}
+  </div>
 </div>
 
-{% include 'web/partials/renewal_banner.html' %}
-
 {% if slides %}
-<section class="billboard" aria-roledescription="carousel" aria-label="What's happening" data-billboard>
+<section class="billboard block" aria-roledescription="carousel" aria-label="What's happening" data-billboard>
   <div class="bb-track">
   {% for s in slides %}
     <div class="bb-slide t-{{ s.theme }} k-{{ s.kind }}{% if forloop.first %} on{% endif %}" role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ slides|length }}"{% if not forloop.first %} aria-hidden="true"{% endif %}>
-      <span class="bb-blob b1" aria-hidden="true"></span><span class="bb-blob b2" aria-hidden="true"></span><span class="bb-dot" aria-hidden="true"></span>
-      {% if s.kind == 'winners' %}
-      <div class="bb-copy">
-        <span class="bb-eyebrow">{{ s.badge }}</span>
-        <h2>{{ s.title }}</h2>
-        <div class="bb-reactions" data-key="{{ s.key }}">{% for r in s.reactions %}<button type="button" class="react{% if r.on %} on{% endif %}" data-emoji="{{ r.emoji }}" aria-pressed="{% if r.on %}true{% else %}false{% endif %}" aria-label="{{ r.label }}"><i class="ph-fill ph-{% if r.emoji == 'clap' %}hands-clapping{% elif r.emoji == 'fire' %}fire{% else %}heart{% endif %}"></i><span>{{ r.n }}</span></button>{% endfor %}</div>
-      </div>
-      <div class="podium">{% for p in s.podium %}<div class="pod"><span class="pod-av">{{ p.initial }}</span><strong>{{ p.name }}</strong><span class="pod-school">{{ p.school|default:'&nbsp;' }}</span><div class="pod-step" style="height:{{ p.height }}"><b>{{ p.rank }}</b><span>{{ p.score }}/{{ p.total }}</span></div></div>{% endfor %}</div>
-      {% elif s.kind == 'schools' %}
-      <div class="bb-copy"><span class="bb-eyebrow">{{ s.badge }}</span><h2>{{ s.title }}</h2><p>{{ s.text }}</p></div>
-      <div class="bb-bars">{% for b in s.bars %}<div class="bb-bar{% if b.mine %} mine{% endif %}"><span><span>{{ b.rank }}. {{ b.name }}{% if b.mine %} (your school){% endif %}</span><b>{{ b.avg }} XP</b></span><i><i style="width:{{ b.pct }}%"></i></i></div>{% endfor %}</div>
-      {% else %}
       {% if s.image %}<img class="bb-image" src="{{ s.image }}" alt="">{% endif %}
       <div class="bb-copy">
         <span class="bb-badge">{{ s.badge }}</span>
         <h2>{{ s.title }}</h2>
         {% if s.text %}<p>{{ s.text }}</p>{% endif %}
         {% if s.note %}<p class="bb-note">{{ s.note }}</p>{% endif %}
-        {% if s.button %}<a class="bb-btn" href="{{ s.button.url }}">{{ s.button.label }}<i class="ph-bold ph-arrow-right"></i></a>{% endif %}
+        {% if s.button %}<a class="bb-btn" href="{{ s.button.url }}">{{ s.button.label }}</a>{% endif %}
+        {% if s.reactions %}<div class="bb-reactions" data-key="{{ s.key }}">{% for r in s.reactions %}<button type="button" class="react{% if r.on %} on{% endif %}" data-emoji="{{ r.emoji }}" aria-pressed="{% if r.on %}true{% else %}false{% endif %}" aria-label="{{ r.label }}"><i class="ph-fill ph-{% if r.emoji == 'clap' %}hands-clapping{% elif r.emoji == 'fire' %}fire{% else %}heart{% endif %}"></i><span>{{ r.n }}</span></button>{% endfor %}</div>{% endif %}
       </div>
+      {% if s.podium %}{% include 'web/partials/podium.html' with podium=s.podium %}{% endif %}
+      {% if s.bars %}<div class="bb-bars">{% for b in s.bars %}<div class="bb-bar{% if b.mine %} mine{% endif %}"><span><span>{{ b.rank }}. {{ b.name }}{% if b.mine %} (your school){% endif %}</span><b>{{ b.avg }} XP</b></span><i><i style="width:{{ b.pct }}%"></i></i></div>{% endfor %}</div>{% endif %}
       {% if s.cover %}<div class="bb-cover">{% include 'web/partials/exam_cover.html' with c=s.cover %}</div>{% endif %}
-      {% endif %}
     </div>
   {% endfor %}
   </div>
@@ -51,68 +80,39 @@
 </section>
 {% endif %}
 
-<div class="home-row two">
-  <a class="hcard continue" href="{% if continue %}{% url 'web:practice' continue.step_id %}{% else %}{% url 'web:learn' %}{% endif %}">
-    <span class="hc-icon"><i class="ph-fill ph-play"></i></span>
-    <span class="grow">
-      <span class="hc-eyebrow">{% if continue %}Continue where you left off{% else %}Start learning{% endif %}</span>
-      <strong class="hc-title">{% if continue %}{{ continue.topic }}{% else %}Pick a topic and climb its levels{% endif %}</strong>
-      {% if continue %}<span class="hc-sub">Level {{ continue.step_order }}{% if continue.levels %} of {{ continue.levels }}{% endif %}{% if continue.required %} · {{ continue.answered }} of {{ continue.required }} questions{% endif %}</span>{% endif %}
-    </span>
-  </a>
-  <div class="hcard today">
-    <div><span class="hc-eyebrow">Daily goal</span><strong>{{ stats.answered_today }}/{{ stats.daily_goal }}</strong><span>{% if goal_pct >= 100 %}Done for today!{% else %}{{ remaining }} more question{{ remaining|pluralize }}{% endif %}</span></div>
-    <div><span class="hc-eyebrow">Streak</span><strong>{{ stats.streak }}</strong><span>{% if stats.active_today %}day{{ stats.streak|pluralize }} in a row{% else %}answer 1 to keep it{% endif %}</span></div>
-    <div><span class="hc-eyebrow">Level</span><strong>{{ stats.level }}</strong><span>{{ xp_to_next }} XP to level {{ stats.level|add:1 }}</span></div>
-    <details class="goal-pick"><summary>Change daily goal</summary>
-      <form class="goal-form" method="post" action="{% url 'web:set_goal' %}">{% csrf_token %}{% for n, label in goals %}<button class="pill{% if n == stats.daily_goal %} on{% endif %}" name="daily_goal" value="{{ n }}" title="{{ label }}">{{ n }}</button>{% endfor %}</form>
-    </details>
-  </div>
-</div>
-
-<div class="home-row three">
-  <section class="hcard plain">
-    <h3>Coming up</h3>
-    {% for e in upcoming %}
-    <div class="up"><span class="up-date tone-{{ e.tone }}"><span>{{ e.date|date:'M'|upper }}</span><b>{{ e.date|date:'j' }}</b></span><span class="grow"><strong>{{ e.title }}</strong><span>{{ e.sub }}</span></span></div>
-    {% empty %}<p class="muted small">Nothing dated yet. New challenges open every Monday.</p>{% endfor %}
-  </section>
-  <section class="hcard mint">
-    <h3>Your rank this week</h3>
+<div class="cols block">
+  <section class="wide">
+    <div class="section-head"><h2>Your rank this week</h2><a class="link" href="{% url 'web:compete' %}">Full table</a></div>
     {% if rank.rank %}
-    <p class="hc-line">{% if rank.gap %}{{ rank.gap.xp }} XP to overtake {{ rank.gap.name }}{% else %}You're top of {{ me.grade }} this week!{% endif %}</p>
-    {% for r in rank.rows %}<div class="rk{% if r.is_me %} me{% endif %}"><b>#{{ r.rank }}</b><span class="grow"><strong>{{ r.name }}{% if r.is_me %} (you){% endif %}</strong>{% if r.school %}<span>{{ r.school }}</span>{% endif %}</span><b>{{ r.xp }} XP</b></div>{% endfor %}
-    <a class="hc-link" href="{% url 'web:compete' %}">Full leaderboard <i class="ph-bold ph-arrow-right"></i></a>
-    {% else %}<p class="hc-line">Answer a question to join this week's ranking for {{ me.grade }}.</p>{% endif %}
+    {% include 'web/partials/board.html' with rows=rank.rows unit='xp' %}
+    <p class="board-note">{% if rank.gap %}{{ rank.gap.xp }} XP to overtake {{ rank.gap.name }}.{% else %}You're top of {{ me.grade }} this week!{% endif %}</p>
+    {% else %}<p class="muted">Answer a question to join this week's ranking for {{ me.grade }}.</p>{% endif %}
+    <h2 class="section-title">Schools this week</h2>
+    {% if schools.rows %}
+    <table class="board"><thead><tr><th scope="col">#</th><th scope="col">School</th><th scope="col" class="num">XP per learner</th></tr></thead>
+    <tbody>{% for s in schools.rows %}<tr{% if s.mine %} class="me"{% endif %}><td class="rank">{{ s.rank }}</td><td>{{ s.name }}{% if s.mine %} (your school){% endif %}</td><td class="num">{{ s.avg }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted">Schools appear once 5 or more of their learners practise this week.{% if not me.school_ref %} <a href="{% url 'web:profile_edit' me.id %}">Add your school</a> to take part.{% endif %}</p>{% endif %}
   </section>
-  <section class="hcard coral">
-    <h3>Schools this week</h3>
-    <p class="hc-line small">Average XP per learner, {{ me.grade }}</p>
-    {% for s in schools.rows %}<div class="rk{% if s.mine %} me{% endif %}"><b>{{ s.rank }}</b><span class="grow"><strong>{{ s.name }}</strong>{% if s.mine %}<span>Your school</span>{% endif %}</span><b>{{ s.avg }}</b></div>
-    {% empty %}<p class="small">Schools appear once 5 or more of their learners practise this week.{% if not me.school_ref %} <a href="{% url 'web:profile_edit' me.id %}">Add your school</a> to take part.{% endif %}</p>{% endfor %}
+  <section>
+    <div class="section-head"><h2>Coming up</h2></div>
+    {% include 'web/partials/dates.html' %}
   </section>
 </div>
 
-<div class="home-row three">
+<div class="trio block">
   {% if weak %}
-  <form class="hcard lilac as-btn" method="post" action="{% url 'web:exam_new' %}">{% csrf_token %}<input type="hidden" name="topics" value="{{ weak.id }}"><input type="hidden" name="count" value="10"><input type="hidden" name="minutes" value="15">
-    <button><span class="hc-eyebrow">Recommended for you</span><strong class="hc-title sm">10-question test: {{ weak.name }}</strong><span class="hc-sub">Your weakest topic lately, {{ weak.accuracy }}% right. 15 minutes.</span></button></form>
+  <form method="post" action="{% url 'web:exam_new' %}">{% csrf_token %}<input type="hidden" name="topics" value="{{ weak.id }}"><input type="hidden" name="count" value="10"><input type="hidden" name="minutes" value="15">
+    <button class="panel lime-bg"><span class="display">Fix {{ weak.name }}</span><p>{{ weak.accuracy }}% right lately, your weakest topic. Take 10 questions in 15 minutes.</p></button></form>
   {% else %}
-  <a class="hcard lilac" href="{% url 'web:exam_new' %}"><span class="hc-eyebrow">Recommended for you</span><strong class="hc-title sm">Build your own exam</strong><span class="hc-sub">Pick topics and a time limit. Exams of 10+ questions get a grade.</span></a>
+  <a class="panel lime-bg" href="{% url 'web:exam_new' %}"><span class="display">Build your own exam</span><p>Pick topics and a time limit. Exams of 10 or more questions get a grade.</p></a>
   {% endif %}
   {% if redo %}
-  <form class="hcard plain as-btn" method="post" action="{% url 'web:exam_redo' %}">{% csrf_token %}<button><span class="hc-eyebrow orange">Quick win</span><strong class="hc-title sm">Redo {{ redo|length }} question{{ redo|pluralize }} you got wrong</strong><span class="hc-sub">From the last two weeks. About {{ redo|length }} minute{{ redo|length|pluralize }}.</span></button></form>
+  <form method="post" action="{% url 'web:exam_redo' %}">{% csrf_token %}<button class="panel wash"><span class="display">Redo {{ redo|length }} question{{ redo|length|pluralize }}</span><p>The ones you got wrong in the last two weeks. About {{ redo|length }} minute{{ redo|length|pluralize }}.</p></button></form>
   {% else %}
-  <a class="hcard plain" href="{% url 'web:exams' %}"><span class="hc-eyebrow orange">Quick win</span><strong class="hc-title sm">Practise an old paper</strong><span class="hc-sub">Past monthly exams are on the Exams page.</span></a>
+  <a class="panel wash" href="{% url 'web:exams' %}"><span class="display">Practise an old paper</span><p>Past monthly exams are on the Exams page.</p></a>
   {% endif %}
   {% if next_trophy %}
-  <a class="hcard navy" href="{% url 'web:trophies' %}"><span class="hc-eyebrow gold">Next trophy</span><strong class="hc-title sm">{{ next_trophy.name }}</strong><span class="hc-sub">{{ next_trophy.description }}</span><span class="hc-bar"><i style="width:{{ next_trophy.pct }}%"></i></span><span class="hc-sub">{{ next_trophy.progress|default:0 }} of {{ next_trophy.target }}</span></a>
+  <a class="panel navy" href="{% url 'web:trophies' %}"><span class="display lime">{{ next_trophy.name }}</span><p>Next trophy: {{ next_trophy.description }} {{ next_trophy.progress|default:0 }} of {{ next_trophy.target }}.</p><span class="bar"><i style="width:{{ next_trophy.pct }}%"></i></span></a>
   {% endif %}
-</div>
-
-<section class="hcard plain week-card">
-  <h3>This week</h3>
-  <div class="wk">{% for d in week %}<div class="wk-day"><span class="wk-dot{% if d.met %} met{% elif d.answered %} some{% endif %}">{% if d.answered %}{{ d.answered }}{% endif %}</span><span>{{ d.label|slice:':1' }}</span></div>{% endfor %}</div>
-</section>
 </div>
 {% endblock %}

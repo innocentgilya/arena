@@ -1,0 +1,8 @@
+{# rows: ranked learners; unit: 'xp' for XP boards, otherwise score and time; mine: the learner's own row when it is further down #}
+<table class="board">
+  <thead><tr><th scope="col">#</th><th scope="col">Learner</th>{% if unit == 'xp' %}<th scope="col" class="num opt">Streak</th><th scope="col" class="num">XP</th>{% else %}<th scope="col" class="num">Time</th><th scope="col" class="num">Score</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in rows %}{% include 'web/partials/board_line.html' %}{% endfor %}
+  {% if mine %}{% include 'web/partials/board_line.html' with r=mine %}{% endif %}
+  </tbody>
+</table>

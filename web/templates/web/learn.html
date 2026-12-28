@@ -5,7 +5,7 @@
   <div class="grow"><h1>Learn</h1><p class="muted">{% if current %}{{ current.short_name }} syllabus{% if grade_name %} · {{ grade_name }}{% endif %} · <a href="{% url 'web:account' %}#syllabus">change</a>{% else %}Choose a subject, read the short notes, then climb the levels.{% endif %}</p></div>
   <div class="learn-controls">
     {% if paths or later %}
-    <details class="segmented subject-pick">
+    <details class="subject-pick">
       <summary title="See every topic">Topics</summary>
       <div class="menu-panel sp-panel tp-panel">
         <div class="who"><strong>{{ subject.name }} topics</strong><div class="small muted">{{ paths|length }} ready{% if later %} · {{ later|length }} coming soon{% endif %}</div></div>
@@ -19,7 +19,7 @@
     </details>
     {% endif %}
     {% if subjects %}
-    <details class="segmented subject-pick">
+    <details class="subject-pick">
       <summary title="Change subject">{{ subject.name|default:"Subjects" }}</summary>
       <div class="menu-panel sp-panel">
         <div class="who"><strong>Subjects</strong><div class="small muted">{{ subject.name }}{% if subject.is_available %} is open{% else %} is coming soon{% endif %}</div></div>
@@ -31,37 +31,37 @@
   </div>
 </div>
 {% if subject and not subject.is_available %}
-<div class="card pad subject-coming">
-  <span class="tile lg"><i class="ph ph-{{ subject.icon }}"></i></span>
+<div class="panel wash subject-coming">
+  <span class="tile lg" style="background:#fff"><i class="ph ph-{{ subject.icon }}"></i></span>
   <div class="grow">
     <h2>{{ subject.name }} is coming soon</h2>
     <p class="muted">We're writing the notes and questions for {{ subject.name }} now. Mathematics is ready to practise today.</p>
   </div>
-  <a class="btn" href="?subject=mathematics">Go to Mathematics <i class="ph-bold ph-arrow-right"></i></a>
+  <a class="btn" href="?subject=mathematics">Go to Mathematics</a>
 </div>
 {% elif current %}
-<div class="pills" style="margin-bottom:8px">
+<div class="pills">
   {% for g in current.grades.all %}<a class="pill{% if grade == g.code %} on{% endif %}" href="?grade={{ g.code }}">{{ g.name }}</a>{% endfor %}
   <a class="pill{% if not grade %} on{% endif %}" href="?grade=all">All</a>
 </div>
 {% if resume %}
-<a class="card resume-card" href="{% url 'web:practice' resume.step.id %}">
+<a class="resume" href="{% url 'web:practice' resume.step.id %}">
   <div class="grow">
     <span class="eyebrow">Continue where you left off</span>
     <h2>{{ resume.topic.name }}</h2>
-    <p class="muted">Level {{ resume.number }} of {{ resume.total }} · {{ resume.step.title }} · {{ resume.answered }} of {{ resume.required }} questions</p>
-    <div class="dots">{% for d in resume.dots %}<span class="{% if d %}on{% elif forloop.counter == resume.number %}now{% endif %}"></span>{% endfor %}</div>
+    <p>Level {{ resume.number }} of {{ resume.total }}: {{ resume.step.title }}. {{ resume.answered }} of {{ resume.required }} questions answered.</p>
+    <div class="segs" aria-hidden="true">{% for d in resume.dots %}<i{% if d %} class="on"{% endif %}></i>{% endfor %}</div>
   </div>
-  <span class="btn">Continue <i class="ph-bold ph-arrow-right"></i></span>
+  <span class="btn">Continue</span>
 </a>
 {% elif start %}
-<a class="card resume-card" href="{% url 'web:topic' start.id %}">
+<a class="resume" href="{% url 'web:topic' start.id %}">
   <div class="grow">
     <span class="eyebrow">Start here</span>
     <h2>{{ start.name }}</h2>
-    <p class="muted">{{ start.grade.name }} · {{ start.step_count }} levels{% if start.description %} · {{ start.description }}{% endif %}</p>
+    <p>{{ start.grade.name }}, {{ start.step_count }} levels.{% if start.description %} {{ start.description }}{% endif %}</p>
   </div>
-  <span class="btn">Start <i class="ph-bold ph-arrow-right"></i></span>
+  <span class="btn">Start</span>
 </a>
 {% endif %}
 {% if in_progress %}<h2 class="section-title">In progress</h2>{% include 'web/partials/topic_cards.html' with items=in_progress %}{% endif %}
@@ -71,8 +71,8 @@
 <p class="more-topics muted"><i class="ph ph-lock-simple"></i><span>{% if paths %}{{ later|length }} more topic{{ later|length|pluralize }} {{ later|length|pluralize:"is,are" }} coming soon.{% else %}{{ later|length }} topic{{ later|length|pluralize }} coming soon.{% endif %} Open <strong>Topics</strong> to see the full list.</span></p>
 {% endif %}
 {% if not paths and not later %}
-<div class="card pad subject-coming">
-  <span class="tile lg"><i class="ph ph-{{ subject.icon }}"></i></span>
+<div class="panel wash subject-coming">
+  <span class="tile lg" style="background:#fff"><i class="ph ph-{{ subject.icon }}"></i></span>
   <div class="grow">
     <h2>{% if grade %}No {{ subject.name }} topics for this class yet{% else %}{{ subject.name }} for {{ current.short_name }} is coming soon{% endif %}</h2>
     <p class="muted">We're writing these topics now.{% if not grade %}{% for c in curricula %}{% if c != current %} Try {{ c.short_name }} to see what's ready.{% endif %}{% endfor %}{% endif %}</p>

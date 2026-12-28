@@ -1,0 +1,19 @@
+{# exam: home.exam_board #}
+<section class="exam-board" aria-labelledby="exam-board-title">
+  <p class="eb-date"><span>{{ exam.date|date:'D' }}</span><b>{{ exam.date|date:'j' }}</b><span>{{ exam.date|date:'M' }}</span></p>
+  <div class="eb-copy">
+    <p class="kicker">{% if exam.open %}Monthly exam{% else %}Exam coming{% endif %}, {{ exam.when }}</p>
+    <h2 id="exam-board-title">{{ exam.title }}</h2>
+    <p>{{ exam.questions }} questions, {{ exam.minutes }} minutes, one attempt.{% if exam.started %} You have started, and the timer is running.{% elif exam.reminder and not exam.reminder.emailed %} We'll email you on {{ exam.reminder.remind_on|date:'j F' }}.{% endif %}</p>
+  </div>
+  <div class="eb-acts">
+    {% if exam.started %}<a class="btn" href="{% url 'web:exam' exam.exam_id %}">Carry on</a>
+    {% elif exam.open %}<a class="btn" href="{% url 'web:challenge' exam.challenge_id %}">See the paper</a>
+    {% else %}<a class="btn glass" href="{% url 'web:exam_new' %}">Practise for it</a>{% endif %}
+    {% if exam.reminder and not exam.reminder.emailed %}
+    <form method="post" action="{% url 'web:exam_reminder' %}">{% csrf_token %}<button class="btn glass" aria-label="Reminder set. Remove it"><i class="ph-fill ph-bell-ringing"></i>Reminder set</button></form>
+    {% elif exam.remind_on and not exam.reminder %}
+    <form method="post" action="{% url 'web:exam_reminder' %}">{% csrf_token %}<button class="btn{% if exam.open %} glass{% endif %}"><i class="ph ph-bell"></i>Remind me</button></form>
+    {% endif %}
+  </div>
+</section>

@@ -139,7 +139,7 @@ def landing(request):
             'badge': 'Best for two' if n == 2 else 'Recommended',
         })
     return render(request, 'web/landing.html', {
-        'plans': cards,
+        'plans': cards, 'trophies': len(achievements.TROPHIES),
         'cheapest': plans[0] if plans else None,
         'most_children': max((p.max_profiles for p in plans), default=0),
     })
@@ -173,6 +173,7 @@ def signup(request):
                                         username=form.cleaned_data['username'],
                                         password=form.cleaned_data['password'])
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        request.session['signup_grade'] = form.cleaned_data['grade']  # filled in on the first profile
         messages.success(request, 'Welcome to StudyArena! Choose a plan to get started.')
         return redirect('web:plans')
     return render(request, 'web/signup.html', {'form': form})
@@ -209,7 +210,9 @@ def profile_form(request, profile_id=None):
         if refusal:
             messages.warning(request, refusal)
             return redirect('web:plans')
-    form = ProfileForm(request.POST or None, request.FILES or None, instance=instance)
+    photo = instance.profile_picture.url if instance and instance.profile_picture else ''  # the saved one
+    initial = {} if instance else {'grade': request.session.get('signup_grade', '')}
+    form = ProfileForm(request.POST or None, request.FILES or None, instance=instance, initial=initial)
     if request.method == 'POST' and form.is_valid():
         profile = form.save(commit=False)
         profile.user = request.user
@@ -221,7 +224,8 @@ def profile_form(request, profile_id=None):
         messages.success(request, 'Profile updated.')
         return redirect('web:account')
     return render(request, 'web/profile_form.html', {
-        'form': form, 'editing': instance,
+        'form': form, 'editing': instance, 'photo': photo, 'colours': Profile.Colour.choices,
+        'colour': form['avatar_colour'].value() or Profile.Colour.BLUE,
         'schools': School.objects.filter(approved=True).values_list('name', flat=True),
     })
 
@@ -251,7 +255,10 @@ def dashboard(request):
                         levels=step.topic.steps.count(), state=st['state'])
     rec = home.recommended(profile, cur)
     next_trophy = _next_trophy(profile)
+    topics = home.class_topics(profile, cur, grade_code, cont['topic_id'] if cont else None)
     return render(request, 'web/dashboard.html', {
+        'hero': home.hero(profile, cur, stats), 'topics': topics, 'weekly': weekly,
+        'class_name': profile.grade if grade_code else '',
         'nav': 'home',
         'stats': stats,
         'first_name': (profile.name.split() or [''])[0],
@@ -262,13 +269,35 @@ def dashboard(request):
         'week': _week(profile, stats['daily_goal']),
         'continue': cont,
         'goals': [(5, 'Casual'), (10, 'Regular'), (20, 'Serious'), (40, 'Intense')],
-        'slides': home.slides(profile, cur, grade_code, weekly, monthly, scheduled, cups, stats,
-                              _challenge_cover, _tournament_cover, schools),
+        'slides': home.slides(profile, cur, grade_code, weekly, cups, stats, _tournament_cover, schools),
+        'exam': home.exam_board(profile, cur, monthly, scheduled),
         'upcoming': home.upcoming(profile, weekly, monthly, cups, scheduled),
         'rank': home.rank_neighbours(profile), 'schools': schools,
         'weak': rec.get('weak'), 'redo': rec.get('redo'), 'next_trophy': next_trophy,
         'greeting': _greeting(),
     })
+
+
+@profile_required
+@require_POST
+def exam_reminder(request):
+    """"Remind me" on the home exam board: sets the email reminder, or removes it."""
+    from . import home
+    cur = _curriculum_obj(request, request.profile)
+    own = CLASS_OF.get(request.profile.grade)
+    code = own[1] if cur and own and own[0] == cur.code else None
+    board = home.exam_board(request.profile, cur, _challenge_card(request, challenges.MONTHLY),
+                            home.scheduled_monthly(cur, code))
+    if not board or not (board['remind_on'] or board['reminder']):
+        messages.error(request, 'There is no exam to remind you about right now.')
+        return redirect('web:dashboard')
+    reminder = home.toggle_reminder(request.profile, board)
+    if reminder:
+        d = reminder.remind_on
+        messages.success(request, f"Reminder set. We'll email {request.user.email} on {d:%A} {d.day} {d:%B}.")
+    else:
+        messages.success(request, 'Reminder removed.')
+    return redirect('web:dashboard')
 
 
 def _greeting():
@@ -558,25 +587,30 @@ def _tournament_cover(s):
     }
 
 
-def _exam_cover(e):
-    kind = {Exam.Kind.MONTHLY: 'monthly', Exam.Kind.CHALLENGE: 'weekly',
-            Exam.Kind.TOURNAMENT: 'special'}.get(e.kind, 'custom')
-    if e.challenge_id:
-        ws = e.challenge.week_start
-        big = ws.strftime('%b').upper() if kind == 'monthly' else f'W{ws.isocalendar()[1]}'
-    elif e.round_id:
-        big = f'R{e.round.number}'
-    else:
-        big = 'Mix'
-    done = e.submitted_at is not None
-    return {
-        'kind': kind, 'eyebrow': e.get_kind_display(), 'big': big, 'title': e.title,
-        'sub': e.curriculum.short_name + ' syllabus' if e.curriculum else '',
-        'meta': f'{e.total} questions · {_day(timezone.localtime(e.started_at))}',
-        'ribbon': f'Done · {_pct(e.score, e.total)}%' if done else 'In progress', 'tone': 'done' if done else 'open',
-        'name': e.title, 'line': f'{e.score} of {e.total}' if done else 'Carry on where you stopped',
-        'url': reverse('web:exam', args=[e.id]),
-    }
+def _next_exam(request, cur):
+    """The monthly exam to point at: the one open now, or else the next one (they open on the 1st)."""
+    from . import home
+    now = _challenge_card(request, challenges.MONTHLY)
+    if now and now['open'] and not (now['attempt'] and now['attempt']['submitted']):
+        return {'open': True, 'card': now, 'closes': _day(_last_day(now))}
+    own = CLASS_OF.get(request.profile.grade)
+    ch = home.scheduled_monthly(cur, own[1] if cur and own and own[0] == cur.code else None)
+    first = challenges.period_start(challenges.MONTHLY)
+    opens = ch.week_start if ch else (first + timedelta(days=32)).replace(day=1)
+    return {'open': False, 'card': now, 'opens': opens, 'scheduled': ch}
+
+
+def _monthly_scores(profile, months=6):
+    """Average % per month over exams long enough to be graded, oldest first."""
+    by_month = {}
+    for e in profile.exams.filter(submitted_at__isnull=False, total__gte=grades.MIN_QUESTIONS).order_by('submitted_at'):
+        month = timezone.localtime(e.submitted_at).date().replace(day=1)
+        by_month.setdefault(month, []).append(100 * e.score / e.total)
+    bars = [{'month': m, 'pct': round(sum(v) / len(v)), 'n': len(v)} for m, v in list(by_month.items())[-months:]]
+    for bar in bars:
+        bar['height'] = round(2.2 * bar['pct'])
+    return {'bars': bars, 'since': bars[0]['month'] if bars else None,
+            'up': bars[-1]['pct'] - bars[0]['pct'] if len(bars) > 1 else 0}
 
 
 @profile_required
@@ -597,20 +631,16 @@ def exams(request):
             cover = _challenge_cover(challenges.payload(ch, profile))
             cover.update(ribbon='Practise again', tone='new', line='Unranked practice copy')
             practice.append(cover)
-        for t in services.weak_topics(profile, cur.code):
-            practice.append({
-                'kind': 'custom', 'eyebrow': 'Topic test', 'big': '10Q', 'title': t.name,
-                'sub': f'{t.grade.name} · you get {t.accuracy}% right', 'meta': '10 questions · 15 min',
-                'ribbon': 'Weak spot', 'tone': 'new', 'name': f'Topic test · {t.name}',
-                'line': 'Made from your weak spots', 'topic_id': t.id,
-            })
     papers = [{'kind': 'paper', 'eyebrow': 'Past paper', 'big': str(p.published_date.year), 'title': p.title,
                'sub': f'{p.get_grade_display()} · {p.subject}', 'meta': 'Read the paper', 'ribbon': '',
                'tone': 'new', 'name': p.title, 'line': p.subject, 'url': reverse('web:reader', args=['papers', p.id])}
               for p in PastPapaer.objects.order_by('-published_date', '-id')[:3]]
-    history = [_exam_cover(e) for e in
-               profile.exams.select_related('challenge', 'round', 'curriculum').order_by('-started_at')[:10]]
+    history = list(profile.exams.order_by('-started_at')[:10])
+    for e in history:
+        e.pct = _pct(e.score, e.total)
     return render(request, 'web/exams.html', {
+        'next_exam': _next_exam(request, cur), 'scores': _monthly_scores(profile),
+        'weak': services.weak_topics(profile, cur.code, limit=4) if cur else [],
         'nav': 'exams', 'open_now': open_now, 'practice': practice + papers,
         'papers_soon': not papers, 'history': history,
         'build_your_own': {'kind': 'custom', 'eyebrow': 'Custom exam', 'big': 'Mix', 'title': 'Build your own',
@@ -774,6 +804,19 @@ def _minutes_seconds(seconds):
     return f'{seconds // 60}:{seconds % 60:02d}'
 
 
+def _podium(card):
+    """The top three in podium order (2nd, 1st, 3rd), once three learners have finished."""
+    top = card['top'][:3] if card else []
+    return [top[1], top[0], top[2]] if len(top) == 3 else []
+
+
+def _podium_gap(card):
+    """How many more right answers would have matched 3rd place, for a learner below it."""
+    if not card or not card['my_rank'] or card['my_rank'] <= 3 or len(card['top']) < 3:
+        return 0
+    return card['top'][2]['score'] - card['attempt']['score']
+
+
 @profile_required
 def compete(request):
     weekly = _challenge_card(request)
@@ -785,7 +828,13 @@ def compete(request):
     me_shown = any(r['is_me'] for r in board['rows'])
     cups = [tournaments.summary(t, request.profile) for t in tournaments.visible(request.profile)
             if tournaments.status(t) != 'finished'][:3]
+    from . import home
+    own = CLASS_OF.get(request.profile.grade)
+    cur = _curriculum_obj(request, request.profile)
+    scheduled = home.scheduled_monthly(cur, own[1] if cur and own and own[0] == cur.code else None)
     return render(request, 'web/compete.html', {
+        'podium': _podium(weekly), 'gap': _podium_gap(weekly),
+        'upcoming': home.upcoming(request.profile, weekly, monthly, cups, scheduled),
         'nav': 'compete', 'weekly': weekly, 'monthly': monthly, 'ranked': ranked, 'which': which,
         'board': board, 'me_shown': me_shown, 'cups': cups,
         'periods': challenges.PERIODS.items(), 'scopes': challenges.SCOPES.items(),
@@ -808,7 +857,7 @@ def challenge_start(request, challenge_id):
 def tournament_list(request):
     items = [tournaments.summary(t, request.profile) for t in tournaments.visible(request.profile)]
     return render(request, 'web/tournaments.html', {
-        'nav': 'compete',
+        'nav': 'tournaments',
         'live': [i for i in items if i['status'] == 'live'],
         'upcoming': [i for i in items if i['status'] == 'upcoming'],
         'finished': [i for i in items if i['status'] == 'finished'][:12],
@@ -830,7 +879,7 @@ def tournament(request, tournament_id):
     if data['board']:
         for row in data['board']['rows']:
             row['time'] = _minutes_seconds(row['seconds'])
-    return render(request, 'web/tournament.html', {'nav': 'compete', 't': data})
+    return render(request, 'web/tournament.html', {'nav': 'tournaments', 't': data})
 
 
 @profile_required
@@ -882,7 +931,8 @@ CATALOG = {'books': Book, 'papers': PastPapaer}
 @profile_required
 def library(request, kind='books'):
     model = CATALOG.get(kind) or Book
-    items = model.objects.all().order_by('-id')
+    items = model.objects.all().order_by('-published_date', '-id') if model is PastPapaer else \
+        model.objects.all().order_by('-id')
     grade = request.GET.get('grade') or ''
     term = request.GET.get('q', '').strip()
     if grade:

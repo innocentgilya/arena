@@ -1,16 +1,26 @@
 {% extends 'web/auth_base.html' %}
 {% block title %}Create an account{% endblock %}
+{% block top %}<button type="button" data-back hidden><i class="ph ph-arrow-left"></i>Back</button><p>Have an account? <a href="{% url 'web:signin' %}">Sign in</a></p>{% endblock %}
 {% block content %}
-<div class="card">
-  <a class="logo" href="{% url 'web:landing' %}"><span class="brand-name">StudyArena</span></a>
-  <h2 style="text-align:center">Create your account</h2>
-  <p class="muted" style="text-align:center;margin:4px 0 20px">One account, a profile for each learner.</p>
-  <form method="post">{% csrf_token %}
+<form method="post" data-signup style="margin:0">{% csrf_token %}
+  <section data-step="1">
+    <h1>Start <span class="mark">practising</span></h1>
+    <div class="toggle" style="margin-top:28px" role="group" aria-label="Who is signing up" data-js hidden>
+      <label><input type="radio" name="who" value="student" checked><span>I am a student</span></label>
+      <label><input type="radio" name="who" value="parent"><span>I am a parent</span></label>
+    </div>
+    <h2 class="sub" data-ask>Which class are you in?</h2>
+    <div class="classes">{% for value, label in form.fields.grade.choices %}<label><input type="radio" name="grade" value="{{ value }}"{% if form.grade.value == value %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+    <p class="fine">Another class? Leave this blank and choose it later.</p>
+    <button type="button" class="btn lg block" style="margin-top:24px" data-next data-js hidden>Continue</button>
+  </section>
+  <section data-step="2">
+    <h1 style="margin-bottom:28px">Save your <span class="mark">progress</span></h1>
     {% include 'web/partials/field.html' with f=form.username %}
     {% include 'web/partials/field.html' with f=form.email %}
     {% include 'web/partials/field.html' with f=form.password %}
     <button class="btn lg block" type="submit">Create account</button>
-  </form>
-  <p class="muted" style="text-align:center;margin-top:18px">Already have an account? <a href="{% url 'web:signin' %}"><strong>Sign in</strong></a></p>
-</div>
+    <p class="fine">One account, with a profile for each learner.</p>
+  </section>
+</form>
 {% endblock %}

@@ -1,0 +1,11 @@
+{% autoescape off %}Hi {{ name }},
+
+{{ headline }}. {{ text }}
+
+Go to the exam: {{ url }}
+
+Keep learning,
+The StudyArena team
+
+You're getting this because you pressed "Remind me" on StudyArena. We send it once.
+{% endautoescape %}

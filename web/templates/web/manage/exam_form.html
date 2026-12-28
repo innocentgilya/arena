@@ -1,5 +1,6 @@
 {% extends 'web/base.html' %}
 {% block title %}{% if plan %}Edit settings{% else %}Build an exam{% endif %}{% endblock %}
+{% block wrapclass %} mid{% endblock %}
 {% block content %}
 <a class="back-link" href="{% if plan %}{% url 'web:manage_exam' plan.id %}{% else %}{% url 'web:manage_exams' %}{% endif %}"><i class="ph-bold ph-caret-left"></i>{% if plan %}Back to the paper{% else %}Exam builder{% endif %}</a>
 <h1>{% if plan %}Edit settings and rebuild{% else %}Build an exam{% endif %}</h1>

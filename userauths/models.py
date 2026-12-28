@@ -73,6 +73,14 @@ def make_handle(name, taken=None):
 
 class Profile(models.Model):
     '''a class that defines a user profile'''
+    class Colour(models.TextChoices):
+        """Behind the first letter of the name, for learners without a photo."""
+        BLUE = 'blue', 'Blue'
+        LIME = 'lime', 'Lime'
+        TEAL = 'teal', 'Teal'
+        PURPLE = 'purple', 'Purple'
+        ORANGE = 'orange', 'Orange'
+
     #id = models.BigAutoField(primary_key=True)
     name = models.CharField(max_length=50)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='user_profiles')
@@ -80,6 +88,7 @@ class Profile(models.Model):
     bio = models.TextField(max_length=500, blank=True)
     birth_date = models.DateField(null=True, blank=True, default=timezone.now)
     profile_picture = models.ImageField(upload_to='profile_pictures/', null=True, blank=True)
+    avatar_colour = models.CharField(max_length=10, choices=Colour.choices, default=Colour.BLUE)
     school = models.CharField(max_length=50)
     grade = models.CharField(max_length=50, choices=GRADE_CHOICES)
     # What other learners see: never the real name.

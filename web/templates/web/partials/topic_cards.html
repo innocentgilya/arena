@@ -1,18 +1,14 @@
-{% comment %}Topic cards for Learn. items: topics with pct, dots. Grouped by class when "All" is shown.{% endcomment %}
+{% comment %}Topic rows for Learn. items: topics with pct, dots. Grouped by class when "All" is shown.{% endcomment %}
 {% regroup items by grade.name as groups %}
 {% for g in groups %}
 {% if not grade and groups|length > 1 %}<h3 class="group-title">{{ g.grouper }}</h3>{% endif %}
-<div class="grid c2">
+<ul class="rows">
   {% for t in g.list %}
-  <a class="card topic-card{% if t.pct == 100 %} done{% endif %}" href="{% url 'web:topic' t.id %}">
-    <div class="grow">
-      <h3>{{ t.name }}</h3>
-      {% if t.description %}<p class="small muted desc">{{ t.description }}</p>{% endif %}
-      <div class="dots-row"><div class="dots">{% for d in t.dots %}<span{% if d %} class="on"{% endif %}></span>{% endfor %}</div>
-        <span class="small muted">{% if t.pct == 100 %}All {{ t.step_count }} levels mastered{% else %}{{ t.mastered_steps }} of {{ t.step_count }} levels{% endif %}{% if not grade and groups|length == 1 %} · {{ t.grade.name }}{% endif %}</span></div>
-    </div>
-    {% if t.pct == 100 %}<i class="ph-fill ph-seal-check done-icon"></i>{% else %}<i class="ph ph-caret-right muted"></i>{% endif %}
-  </a>
+  <li><a href="{% url 'web:topic' t.id %}">
+    <span class="name"><strong>{{ t.name }}</strong>{% if t.description and not brief %}<span class="small muted">{{ t.description }}</span>{% endif %}</span>
+    <span class="segs" aria-hidden="true">{% for d in t.dots %}<i{% if d %} class="on"{% endif %}></i>{% endfor %}</span>
+    <span class="side">{% if t.pct == 100 %}Mastered{% elif t.mastered_steps %}{{ t.mastered_steps }} of {{ t.step_count }} levels{% elif t.started %}On level 1{% else %}{% if brief %}Not started{% else %}{{ t.step_count }} levels{% endif %}{% endif %}</span>
+  </a></li>
   {% endfor %}
-</div>
+</ul>
 {% endfor %}

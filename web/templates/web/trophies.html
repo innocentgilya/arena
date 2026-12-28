@@ -1,20 +1,16 @@
 {% extends 'web/base.html' %}
 {% block title %}Trophies{% endblock %}
+{% block hero %}
+<section class="hero trophy-hero">
+  <h1><span class="mark">{{ earned }} of {{ total }}</span><br>trophies</h1>
+  <div class="bar"><i style="width:{{ pct }}%"></i></div>
+  <div class="tier-key"><span style="--c:#a8622c">Bronze</span><span style="--c:#7d8aa8">Silver</span><span style="--c:#b7860b">Gold</span><span style="--c:#1769e8">Diamond</span></div>
+</section>
+{% endblock %}
 {% block content %}
-<div class="card hero pad row trophy-hero">
-  <span class="big-cup"><i class="ph-fill ph-trophy"></i></span>
-  <div class="grow">
-    <div class="eyebrow" style="color:var(--peri)">Your collection</div>
-    <h1 style="color:#fff;margin:4px 0">{{ earned }} of {{ total }} trophies</h1>
-    <div class="bar glass-bar"><i style="width:{{ pct }}%"></i></div>
-  </div>
-  <div class="tier-key"><span class="tier-dot bronze">Bronze</span><span class="tier-dot silver">Silver</span><span class="tier-dot gold">Gold</span><span class="tier-dot diamond">Diamond</span></div>
-</div>
-<h2 class="section-title">Your exam grades</h2>
-<div class="card pad grade-shelf-card">
-  <p class="small muted" style="margin:0 0 12px">Every exam of 10 or more questions gets a KCSE-style grade. Better grades earn more XP.</p>
-  <div class="grade-shelf">{% for g in shelf %}<div class="grade-chip{% if not g.count %} none{% endif %}" style="--g:{{ g.colour }}"><strong>{{ g.grade }}</strong><span>{% if g.count %}×{{ g.count }}{% else %}–{% endif %}</span></div>{% endfor %}</div>
-</div>
+<h2>Your exam grades</h2>
+<p class="muted" style="margin-top:12px">Every exam of 10 or more questions gets a KCSE-style grade. Better grades earn more XP.</p>
+<div class="grade-shelf">{% for g in shelf %}<div class="grade-chip{% if not g.count %} none{% endif %}"><strong>{{ g.grade }}</strong><span>{% if g.count %}×{{ g.count }}{% else %}<span class="sr">none yet</span>–{% endif %}</span></div>{% endfor %}</div>
 {% for group, items in groups %}
 <h2 class="section-title">{{ group }}</h2>
 <div class="trophy-grid">{% for t in items %}{% include 'web/partials/trophy.html' %}{% endfor %}</div>

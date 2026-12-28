@@ -36,13 +36,13 @@
     </div>
     <div class="xactions">
       {% if c.attempt and c.attempt.submitted %}
-        <a class="btn" href="{% url 'web:exam' c.attempt.exam_id %}"><i class="ph-bold ph-check-circle"></i>See your result</a>
+        <a class="btn" href="{% url 'web:exam' c.attempt.exam_id %}">See your result</a>
         <span class="muted">You scored {{ c.attempt.score }}/{{ c.attempt.total }}{% if c.my_rank %} · rank {{ c.my_rank }} of {{ c.players }}{% endif %}</span>
       {% elif c.attempt %}
-        <a class="btn" href="{% url 'web:exam' c.attempt.exam_id %}"><i class="ph-fill ph-play"></i>Continue your attempt</a>
+        <a class="btn" href="{% url 'web:exam' c.attempt.exam_id %}">Continue your attempt</a>
       {% elif c.open %}
         <form method="post" action="{% url 'web:challenge_start' c.id %}" onsubmit="return confirm('You get one attempt and the timer starts now. Ready?')">{% csrf_token %}
-          <button class="btn lg">{% if c.kind == 'monthly' %}Start the exam{% else %}Start the challenge{% endif %}<i class="ph-bold ph-arrow-right"></i></button>
+          <button class="btn lg">{% if c.kind == 'monthly' %}Start the exam{% else %}Start the challenge{% endif %}</button>
         </form>
         <span class="muted">Find a quiet place. You'll need {{ c.time_limit_minutes }} minutes.</span>
       {% endif %}

@@ -1,4 +1,4 @@
-{% load static assets %}<!DOCTYPE html>
+{% load static assets brand %}<!DOCTYPE html>
 <html lang="en">
 <head>
 {% include 'web/partials/head.html' %}
@@ -8,246 +8,141 @@
 </head>
 <body class="landing lp">
 
-<!-- 1. Hero -->
 <header class="lp-hero" id="top">
+  <img class="bg" src="{% static 'web/img/groupStudying.jpg' %}" alt="">
   <nav class="lp-nav" aria-label="Main">
-    <a class="brand-name" href="{% url 'web:landing' %}">StudyArena</a>
-    <div class="lp-links">
-      <a href="#how">How it works</a>
-      <a href="#compete">Compete</a>
-      <a href="#parents">For parents</a>
-      <a href="#plans">Plans</a>
-    </div>
-    <div class="lp-nav-actions">
-      <a class="lp-btn ghost" href="{% url 'web:signin' %}">Sign in</a>
-      <a class="lp-btn hide-xs" href="{% url 'web:signup' %}">Create your account</a>
-    </div>
+    <a href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a>
+    <div class="lp-links"><a href="#how">How it works</a><a href="#compete">Compete</a><a href="#parents">For parents</a><a href="#plans">Plans</a></div>
+    <a class="lp-signin" href="{% url 'web:signin' %}">Sign in</a>
   </nav>
-  <div class="lp-hero-body lp-wrap">
-    <div class="lp-hero-copy">
-      <p class="lp-eyebrow">Kenyan maths · 8-4-4 and CBC</p>
-      <h1>Practice makes <span>perfect.</span></h1>
-      <p class="lp-lead">Short levels, worked answers and weekly challenges for Form 1–4 and Grade 7–9. On your phone, tablet or laptop.</p>
-      <div class="lp-actions">
-        <a class="lp-btn lg" href="{% url 'web:signup' %}">Start practising <i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>
-        <a class="lp-btn lg glass" href="#plans">See plans</a>
-      </div>
-      <p class="lp-platforms"><span>Android</span><span>iPhone</span><span>iPad</span><span>Web</span></p>
-    </div>
-    <div class="lp-hero-devices" aria-hidden="true">
-      <div class="lp-laptop">
-        <div class="lid"><img src="{% static 'web/img/landing/screen-web-dash.jpg' %}" alt=""></div>
-        <div class="base"></div>
-      </div>
-      <div class="lp-phone"><img src="{% static 'web/img/landing/screen-ph-answered.jpg' %}" alt=""></div>
-      <div class="lp-sticker">
-        <span class="ic flame"><i class="ph-fill ph-flame"></i></span>
-        <span><strong><span data-count="14">14</span>-day streak</strong><small>Keep it going!</small></span>
-      </div>
-    </div>
+  <div class="lp-hero-copy">
+    <p class="kicker">Kenyan maths · 8-4-4 and CBC</p>
+    <h1><span class="sr">Practice makes perfect. </span><span aria-hidden="true">Practice<br><span class="lime">makes perfect</span></span><span class="sub">One <span class="mark">level</span> at a time</span></h1>
+    <p class="lead">Short levels, worked answers and weekly challenges for Form 1–4 and Grade 7–9. On your phone, tablet or laptop.</p>
+    <div class="lp-actions"><a class="btn" href="{% url 'web:signup' %}">Start practising</a><a class="btn outline" href="#plans">See plans</a></div>
   </div>
 </header>
+<div class="lp-strip"><ul>
+  <li><b class="display">15</b>questions in a new challenge every Monday</li>
+  <li><b class="display">40</b>questions in the mock exam each month</li>
+  <li><b class="display">{{ trophies }}</b>trophies to collect</li>
+</ul></div>
 
 <main>
-<!-- 2. Why StudyArena -->
-<section class="lp-section" id="why">
-  <div class="lp-wrap lp-split">
-    <div class="lp-col">
-      <p class="lp-eyebrow blue">Why StudyArena</p>
-      <h2>Revision that shows you what to fix.</h2>
-      <p class="lp-sub">Reading notes again feels like work, but it doesn't tell you what you've actually understood. StudyArena does.</p>
-      <img class="lp-photo" src="{% static 'web/img/device-laptop.jpg' %}" alt="A student smiling with her laptop" loading="lazy">
-    </div>
-    <div class="lp-stack">
-      <article class="lp-card reveal">
-        <span class="ic"><i class="ph-bold ph-path"></i></span>
-        <div><h3>You practise, not just read</h3><p>Each topic is split into short levels of questions. Master one level to unlock the next.</p></div>
-      </article>
-      <article class="lp-card reveal">
-        <span class="ic"><i class="ph-bold ph-lightbulb"></i></span>
-        <div><h3>Every answer is explained</h3><p>Get one wrong and the working appears straight away, step by step, so the mistake doesn't repeat.</p></div>
-      </article>
-      <article class="lp-card reveal">
-        <span class="ic"><i class="ph-bold ph-chart-bar"></i></span>
-        <div><h3>You see yourself improving</h3><p>Mastery, streaks and exam scores show exactly where you stand in every topic.</p></div>
-      </article>
+<section class="lp-section lp-two" id="why">
+  <img class="lp-photo reveal" src="{% static 'web/img/boyStudying.jpg' %}" alt="A student with headphones revising from a book" loading="lazy">
+  <div>
+    <p class="kicker">Why StudyArena</p>
+    <h2>Revision that shows you what to fix</h2>
+    <div class="lp-points">
+      <div><h3>You practise, not just read</h3><p>Each topic is split into short levels. Master one to unlock the next.</p></div>
+      <div><h3>Every answer is explained</h3><p>Get one wrong and the working appears straight away, step by step.</p></div>
+      <div><h3>You see yourself improving</h3><p>Mastery, streaks and exam scores show where you stand in every topic.</p></div>
     </div>
   </div>
 </section>
 
-<!-- 3. How it works -->
-<section class="lp-section tint" id="how">
-  <div class="lp-wrap">
-    <div class="lp-head">
-      <p class="lp-eyebrow blue">How it works</p>
-      <h2>Three steps to your first level.</h2>
+<section class="lp-section wash" id="how">
+  <p class="kicker">How it works</p>
+  <h2>Three steps to your first level</h2>
+  <ol class="lp-three">
+    <li><b class="display">1</b><div><h3>Choose your class</h3><p>8-4-4 Form 1 to 4, or CBC Grade 7 to 9.</p></div></li>
+    <li><b class="display">2</b><div><h3>Practise one level</h3><p>Get 80% right to unlock the next one.</p></div></li>
+    <li><b class="display">3</b><div><h3>Test yourself</h3><p>Build a timed exam, then come back tomorrow to keep your streak.</p></div></li>
+  </ol>
+  <img class="lp-screen reveal" src="{% static 'web/img/landing/screen-web-topic.jpg' %}" alt="The levels of a topic in the StudyArena web app, rising like steps" loading="lazy">
+</section>
+
+<section class="lp-section navy lp-two" id="game">
+  {% fan cls='lp-fan' %}
+  <div>
+    <p class="kicker">Practice that feels like a game</p>
+    <h2>Earn it.<br>Unlock it.<br><span class="lime">Keep the streak alive.</span></h2>
+    <div class="lp-points three">
+      <div><h3>Daily streaks</h3><p>Hit your daily goal and the fire grows.</p></div>
+      <div><h3>XP and levels</h3><p>Every right answer earns XP.</p></div>
+      <div><h3>{{ trophies }} trophies</h3><p>From your first answer to a 30-day streak.</p></div>
     </div>
-    <div class="lp-split center">
-      <ol class="lp-steps">
-        <li class="reveal"><span class="num on">1</span><div><h3>Choose your syllabus and class</h3><p>8-4-4 Form 1 to 4, or CBC Grade 7 to 9.</p></div></li>
-        <li class="reveal"><span class="num">2</span><div><h3>Practise one level at a time</h3><p>Answer the questions, read the working when you slip, and get 80% right to unlock the next level.</p></div></li>
-        <li class="reveal"><span class="num">3</span><div><h3>Test yourself and keep going</h3><p>Build a timed exam from any topics, then come back tomorrow to keep your streak.</p></div></li>
-      </ol>
-      <div class="lp-laptop wide reveal">
-        <div class="lid"><img src="{% static 'web/img/landing/screen-web-topic.jpg' %}" alt="The Indices and Logarithms learning path, level by level" loading="lazy"></div>
-        <div class="base"></div>
-      </div>
-    </div>
+  </div>
+  <div class="lp-phone reveal"><img src="{% static 'web/img/landing/screen-ph-answered.jpg' %}" alt="A maths question answered correctly in the StudyArena phone app" loading="lazy"></div>
+</section>
+
+<section class="lp-section blue lp-two" id="compete">
+  <div>
+    <p class="kicker">Compete</p>
+    <h2>Step into the arena</h2>
+    <p class="lead">A weekly challenge every Monday, a full mock exam on the 1st of every month, and knockout tournaments where the best go through.</p>
+  </div>
+  <div class="reveal">
+    <div class="lp-board"><h3>Weekly challenge</h3>
+    <table class="board" aria-label="Example leaderboard"><tbody>
+      <tr><td class="rank">1</td><td>@brian.o</td><td class="num">9:00</td><td class="num">15/15</td></tr>
+      <tr><td class="rank">2</td><td>@achieng.solves</td><td class="num">10:00</td><td class="num">14/15</td></tr>
+      <tr><td class="rank">3</td><td>@faith_c</td><td class="num">12:00</td><td class="num">14/15</td></tr>
+      <tr><td class="rank">4</td><td>@kev.maths</td><td class="num">11:00</td><td class="num">13/15</td></tr>
+      <tr class="me"><td class="rank">5</td><td>You</td><td class="num">12:00</td><td class="num">13/15</td></tr>
+    </tbody></table></div>
+    <p class="lp-note">Example leaderboard. Learners see usernames, never real names.</p>
   </div>
 </section>
 
-<!-- 4. Feels like a game -->
-<section class="lp-section deep" id="game">
-  <div class="lp-wrap lp-split center">
-    <div class="lp-col">
-      <p class="lp-eyebrow">Practice that feels like a game</p>
-      <h2>Earn it. Unlock it. Keep the streak alive.</h2>
-      <div class="lp-stack tight">
-        <div class="lp-glass reveal"><span class="ic flame"><i class="ph-fill ph-flame"></i></span><div><h3>Daily streaks</h3><p>Hit your daily goal and the fire grows.</p></div></div>
-        <div class="lp-glass reveal"><span class="ic gold"><i class="ph-fill ph-lightning"></i></span><div><h3>XP and levels</h3><p>Every right answer earns XP.</p></div></div>
-        <div class="lp-glass reveal"><span class="ic peri"><i class="ph-fill ph-trophy"></i></span><div><h3>37 trophies to collect</h3><p>From your first answer to a 30-day streak.</p></div></div>
-      </div>
-    </div>
-    <div class="lp-tablet-stage reveal">
-      <div class="lp-tablet"><img src="{% static 'web/img/landing/screen-tab-home.jpg' %}" alt="StudyArena home screen on a tablet, with streak, level and weekly chart" loading="lazy"></div>
-      <div class="lp-sticker pop">
-        <span class="ic gold"><i class="ph-fill ph-trophy"></i></span>
-        <span><strong>Trophy unlocked</strong><small>Speed runner · Silver</small></span>
-      </div>
-    </div>
-  </div>
+<section class="lp-section" id="devices">
+  <p class="kicker">One account, every screen</p>
+  <h2>Start on your phone. Finish on the laptop.</h2>
+  <ul class="lp-devices">
+    <li><img src="{% static 'web/img/device-phone.jpg' %}" alt="A student using a phone" loading="lazy"><h3>Phone</h3><p>A quick level on the bus or before school. Android and iPhone apps are coming soon.</p></li>
+    <li><img src="{% static 'web/img/device-tablet.jpg' %}" alt="A boy using a tablet" loading="lazy"><h3>Tablet</h3><p>Big, clear working for longer sessions. iPad and Android apps are coming soon.</p></li>
+    <li><img src="{% static 'web/img/device-laptop.jpg' %}" alt="A student using a laptop" loading="lazy"><h3>Laptop</h3><p>Timed exams and full mock papers. <a href="{% url 'web:signup' %}">Open the web app</a>.</p></li>
+  </ul>
 </section>
 
-<!-- 5. Compete -->
-<section class="lp-section" id="compete">
-  <div class="lp-wrap lp-split center">
-    <div class="lp-col">
-      <p class="lp-eyebrow blue">Compete</p>
-      <h2>Test yourself against other students.</h2>
-      <div class="lp-stack tight">
-        <article class="lp-card row reveal"><span class="ic"><i class="ph-fill ph-lightning"></i></span><div><h3>Weekly challenge</h3><p>New every Monday. 15 questions, 20 minutes, one attempt.</p></div></article>
-        <article class="lp-card row reveal"><span class="ic"><i class="ph-fill ph-calendar-star"></i></span><div><h3>Monthly exam</h3><p>A full 40-question mock paper on the 1st of every month.</p></div></article>
-        <article class="lp-card row reveal"><span class="ic"><i class="ph-fill ph-trophy"></i></span><div><h3>Tournaments</h3><p>Knockout rounds. The best in each round go through.</p></div></article>
-      </div>
+<section class="lp-section wash lp-two" id="parents">
+  <div>
+    <p class="kicker">For parents</p>
+    <h2>One plan. Every child in the house.</h2>
+    <div class="lp-points two">
+      <div><h3>Up to {{ most_children|default:4 }} children</h3><p>Each has their own profile, level and streak.</p></div>
+      <div><h3>Progress you can see</h3><p>Topics mastered, daily goals and exam scores.</p></div>
+      <div><h3>The Kenyan syllabus</h3><p>8-4-4 and CBC maths, topic by topic.</p></div>
+      <div><h3>Safe by design</h3><p>No private messages with strangers.</p></div>
     </div>
-    <div class="lp-board reveal" aria-label="Example leaderboard">
-      <div class="lp-board-head"><h3>Weekly challenge</h3><span>Closes Sunday night</span></div>
-      <ol>
-        <li class="reveal"><span class="rank gold">1</span><span class="who">Brian O.</span><span class="time">9:00</span><strong>15/15</strong></li>
-        <li class="reveal"><span class="rank">2</span><span class="who">Achieng A.</span><span class="time">10:00</span><strong>14/15</strong></li>
-        <li class="reveal"><span class="rank bronze">3</span><span class="who">Faith C.</span><span class="time">12:00</span><strong>14/15</strong></li>
-        <li class="reveal"><span class="rank">4</span><span class="who">Kevin M.</span><span class="time">11:00</span><strong>13/15</strong></li>
-        <li class="reveal you"><span class="rank">5</span><span class="who">You</span><span class="time">12:00</span><strong>13/15</strong></li>
-      </ol>
-      <p class="lp-note">Example leaderboard. Only first names and initials are shown.</p>
-    </div>
+    {% if cheapest %}<p class="lp-from"><strong>From KSh {{ cheapest.price|floatformat:0 }} for {{ cheapest.duration_days }} days.</strong> Pay with M-Pesa or card.</p>{% endif %}
   </div>
+  <img class="lp-photo wide reveal" src="{% static 'web/img/landing/photo-siblings.jpg' %}" alt="Two children studying together with a tablet and a laptop" loading="lazy">
 </section>
 
-<!-- 6. Every device -->
-<section class="lp-section tint" id="devices">
-  <div class="lp-wrap">
-    <div class="lp-head">
-      <p class="lp-eyebrow blue">One account · every screen</p>
-      <h2>Start on your phone. Finish on the laptop.</h2>
-    </div>
-    <div class="lp-devices">
-      <article class="lp-device reveal">
-        <div class="photo">
-          <img src="{% static 'web/img/device-phone.jpg' %}" alt="A student using StudyArena on her phone" loading="lazy">
-          <div class="mini phone"><img src="{% static 'web/img/landing/screen-ph-home.jpg' %}" alt="" loading="lazy"></div>
-        </div>
-        <div class="body"><h3>Phone</h3><p>A quick level on the bus or before school.</p><span class="lp-pill">Android and iPhone · coming soon</span></div>
-      </article>
-      <article class="lp-device reveal">
-        <div class="photo">
-          <img src="{% static 'web/img/device-tablet.jpg' %}" alt="A boy using StudyArena on a tablet" loading="lazy">
-          <div class="mini tablet"><img src="{% static 'web/img/landing/screen-tab-trophies.jpg' %}" alt="" loading="lazy"></div>
-        </div>
-        <div class="body"><h3>Tablet</h3><p>Big, clear working for longer sessions.</p><span class="lp-pill">iPad and Android · coming soon</span></div>
-      </article>
-      <article class="lp-device reveal">
-        <div class="photo">
-          <img src="{% static 'web/img/device-laptop.jpg' %}" alt="A student using StudyArena on a laptop" loading="lazy">
-          <div class="mini laptop"><img src="{% static 'web/img/landing/screen-web-dash.jpg' %}" alt="" loading="lazy"></div>
-        </div>
-        <div class="body"><h3>Laptop</h3><p>Timed exams and full mock papers.</p><a class="lp-pill solid" href="{% url 'web:signup' %}">Open the web app</a></div>
-      </article>
-    </div>
+<section class="lp-section midnight" id="plans">
+  <p class="kicker">Plans</p>
+  <h2>Pick a plan. Every plan has every topic.</h2>
+  <div class="lp-plans">
+    {% for c in plans %}
+    <article class="lp-plan{% if c.featured %} featured{% endif %}">
+      <h3>{{ c.name }}</h3>
+      <p class="who">{{ c.who }}{% if c.featured %}. {{ c.badge }}{% endif %}</p>
+      <p class="price display">KSh {{ c.plan.price|floatformat:0 }}</p><p>for {{ c.plan.duration_days }} days</p>
+      <ul>{% for f in c.features %}<li><i class="ph-bold ph-check" aria-hidden="true"></i>{{ f }}</li>{% endfor %}</ul>
+      <a class="btn {% if c.featured %}navy{% else %}white{% endif %} block" href="{% url 'web:signup' %}">Choose {{ c.name }}</a>
+    </article>
+    {% empty %}<p>Plans are coming soon.</p>{% endfor %}
   </div>
+  <p class="lp-note">Coming soon to every plan: textbooks and past papers in the library.</p>
 </section>
 
-<!-- 7. For parents -->
-<section class="lp-section" id="parents">
-  <div class="lp-wrap lp-split center">
-    <img class="lp-photo tall" src="{% static 'web/img/landing/photo-siblings.jpg' %}" alt="Two children studying together with a tablet and a laptop" loading="lazy">
-    <div class="lp-col">
-      <p class="lp-eyebrow blue">For parents</p>
-      <h2>One plan. Every child in the house.</h2>
-      <div class="lp-facts">
-        <div class="reveal"><h3>Up to {{ most_children|default:4 }} children</h3><p>Each child gets their own profile, level and streak.</p></div>
-        <div class="reveal"><h3>Progress you can see</h3><p>Topics mastered, daily goals and exam scores.</p></div>
-        <div class="reveal"><h3>The Kenyan syllabus</h3><p>8-4-4 and CBC maths, topic by topic.</p></div>
-        <div class="reveal"><h3>Safe by design</h3><p>No private messages with strangers. Only first names on leaderboards.</p></div>
-      </div>
-      {% if cheapest %}
-      <div class="lp-price-strip reveal">
-        <div><strong>From KSh {{ cheapest.price|floatformat:0 }} for {{ cheapest.duration_days }} days</strong><span>Pay with M-Pesa or card. No contract.</span></div>
-        <a class="lp-btn" href="#plans">See plans</a>
-      </div>
-      {% endif %}
-    </div>
-  </div>
-</section>
-
-<!-- 8. Plans -->
-<section class="lp-section deep" id="plans">
-  <div class="lp-wrap">
-    <div class="lp-head">
-      <p class="lp-eyebrow">Plans</p>
-      <h2>Pick a plan. Every plan has every topic.</h2>
-    </div>
-    <div class="lp-plans">
-      {% for c in plans %}
-      <article class="lp-plan{% if c.featured %} featured{% endif %} reveal">
-        <div class="top"><h3>{{ c.name }}</h3>{% if c.featured %}<span class="badge">{{ c.badge }}</span>{% endif %}</div>
-        <p class="who">{{ c.who }}</p>
-        <p class="price"><strong>KSh {{ c.plan.price|floatformat:0 }}</strong> <span>/ {{ c.plan.duration_days }} days</span></p>
-        <ul>{% for f in c.features %}<li><i class="ph-bold ph-check" aria-hidden="true"></i>{{ f }}</li>{% endfor %}</ul>
-        <a class="lp-btn block{% if not c.featured %} glass{% endif %}" href="{% url 'web:signup' %}">Choose {{ c.name }}</a>
-      </article>
-      {% empty %}
-      <p class="lp-sub">Plans are coming soon.</p>
-      {% endfor %}
-    </div>
-    <p class="lp-soon"><i class="ph-fill ph-books" aria-hidden="true"></i>Coming soon to every plan: textbooks and past papers in the library.</p>
-  </div>
-</section>
-
-<!-- 9. Questions and last call -->
 <section class="lp-section" id="faq">
-  <div class="lp-wrap lp-faq">
-    <h2>Questions parents and students ask</h2>
-    <dl>
-      <div class="reveal"><dt>Which classes is it for?</dt><dd>8-4-4 Form 1 to 4 and CBC Grade 7 to 9, maths first.</dd></div>
-      <div class="reveal"><dt>How do I pay?</dt><dd>M-Pesa or card through Paystack. Each plan runs for {{ cheapest.duration_days|default:30 }} days.</dd></div>
-      <div class="reveal"><dt>Do you have past papers?</dt><dd>Not yet. Textbooks and past papers are coming to the library.</dd></div>
-      <div class="reveal"><dt>Is it safe for my child?</dt><dd>No private messages with strangers, and only first names on leaderboards.</dd></div>
-    </dl>
-  </div>
+  <h2>Questions parents and students ask</h2>
+  <dl class="lp-faq">
+    <div><dt>Which classes is it for?</dt><dd>8-4-4 Form 1 to 4 and CBC Grade 7 to 9, maths first.</dd></div>
+    <div><dt>How do I pay?</dt><dd>M-Pesa or card through Paystack. Each plan runs for {{ cheapest.duration_days|default:30 }} days.</dd></div>
+    <div><dt>Do you have past papers?</dt><dd>Not yet. Textbooks and past papers are coming to the library.</dd></div>
+    <div><dt>Is it safe for my child?</dt><dd>No private messages with strangers, and leaderboards show usernames, not real names.</dd></div>
+  </dl>
 </section>
 
 <section class="lp-last">
-  <div class="lp-wrap">
-    <div class="lp-last-card reveal">
-      <div><h2>Ready for your first level?</h2><p>Create your account and pick your class. It takes a minute.</p></div>
-      <a class="lp-btn lg" href="{% url 'web:signup' %}">Start practising <i class="ph-bold ph-arrow-right" aria-hidden="true"></i></a>
-    </div>
-  </div>
+  <img class="bg" src="{% static 'web/img/biglibrary.jpg' %}" alt="" loading="lazy">
+  <div><h2>Ready for your<br><span class="lime">first level?</span></h2><p>Create your account and pick your class. It takes a minute.</p><a class="btn" href="{% url 'web:signup' %}">Start practising</a></div>
 </section>
 </main>
-
 {% include 'web/partials/footer.html' %}
-<script defer src="{% asset 'web/landing.js' %}"></script>
 </body>
 </html>

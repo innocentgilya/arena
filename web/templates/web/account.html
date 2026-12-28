@@ -1,36 +1,33 @@
 {% extends 'web/base.html' %}
-{% block title %}Account{% endblock %}
+{% block title %}Settings{% endblock %}
 {% block wrapclass %} narrow{% endblock %}
 {% block content %}
-<h1 style="margin-bottom:18px">Account</h1>
+<h1 style="margin-bottom:32px">Settings</h1>
 {% include 'web/partials/renewal_banner.html' %}
-<div class="card pad row" style="margin-bottom:16px">
+<div class="settings">
+<section><div class="row">
   {% include 'web/partials/avatar.html' with p=me lg=1 %}
-  <div class="grow"><h2>{{ me.name }}</h2><p class="muted"><strong style="color:var(--ink)">@{{ me.handle }}</strong> · {{ me.grade }}{% if me.school_ref %} · {{ me.school_ref.name }}{% if not me.school_ref.approved %} <span class="small">(waiting for us to add it)</span>{% endif %}{% endif %}</p><p class="small muted">Other learners see your username{% if me.show_school %} and school{% endif %}, never your name.</p><p class="small muted">{{ user.email }}</p></div>
-  <a class="btn ghost sm" href="{% url 'web:profile_edit' me.id %}"><i class="ph ph-pencil-simple"></i>Edit</a>
-</div>
-<div class="card pad" style="margin-bottom:16px">
-  <div class="row"><span class="tile"><i class="ph-fill ph-crown"></i></span>
-    <div class="grow">{% if payment %}<h3>{{ payment.plan.name }}</h3><p class="muted small">Active until {{ payment.valid_until|date:'j M Y' }} · up to {{ payment.plan.max_profiles }} profile{{ payment.plan.max_profiles|pluralize }}</p>{% else %}<h3>No active plan</h3><p class="muted small">Subscribe to read books and add profiles.</p>{% endif %}</div>
-    <a class="btn sm {% if payment %}ghost{% endif %}" href="{% url 'web:plans' %}">{% if payment %}Change plan{% else %}See plans{% endif %}</a></div>
-</div>
-<div class="card pad" style="margin-bottom:16px">
-  <h3>Daily goal</h3><p class="muted small">How many questions {{ me.name }} aims to answer each day.</p>
+  <div class="grow"><h2>{{ me.name }}</h2><p style="margin-top:8px"><strong>@{{ me.handle }}</strong>, {{ me.grade }}{% if me.school_ref %}, {{ me.school_ref.name }}{% if not me.school_ref.approved %} (waiting for us to add it){% endif %}{% endif %}</p><p class="small muted">On tables, other learners see your username{% if me.show_school %} and school{% endif %}, never your name.</p><p class="small muted">{{ user.email }}</p></div>
+  <a class="btn ghost sm" href="{% url 'web:profile_edit' me.id %}">Edit</a>
+</div></section>
+<section><div class="row">
+  <div class="grow">{% if payment %}<h3>{{ payment.plan.name }} plan</h3><p class="muted">Active until {{ payment.valid_until|date:'j M Y' }}. Up to {{ payment.plan.max_profiles }} profile{{ payment.plan.max_profiles|pluralize }}.</p>{% else %}<h3>No active plan</h3><p class="muted">Subscribe to read books and add profiles.</p>{% endif %}</div>
+  <a class="btn sm {% if payment %}ghost{% endif %}" href="{% url 'web:plans' %}">{% if payment %}Change plan{% else %}See plans{% endif %}</a>
+</div></section>
+<section>
+  <h3>Daily goal</h3><p class="muted">How many questions {{ me.name }} aims to answer each day.</p>
   <form class="goal-form" method="post" action="{% url 'web:set_goal' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'web:account' %}">
-    {% for n, label in goals %}<button class="pill{% if n == stats.daily_goal %} on{% endif %}" name="daily_goal" value="{{ n }}">{{ n }} · {{ label }}</button>{% endfor %}
+    {% for n, label in goals %}<button class="pill{% if n == stats.daily_goal %} on{% endif %}" name="daily_goal" value="{{ n }}">{{ n }}, {{ label|lower }}</button>{% endfor %}
   </form>
-</div>
-<div class="card pad" id="syllabus" style="margin-bottom:16px">
-  <h3>Syllabus</h3><p class="muted small">The syllabus {{ me.name }} studies. Learn shows its topics.</p>
+</section>
+<section id="syllabus">
+  <h3>Syllabus</h3><p class="muted">The syllabus {{ me.name }} studies. Learn shows its topics.</p>
   <form class="goal-form" method="post" action="{% url 'web:set_syllabus' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'web:account' %}#syllabus">
     {% for c in curricula %}<button class="pill{% if c.code == syllabus %} on{% endif %}" name="curriculum" value="{{ c.code }}">{{ c.name }}</button>{% endfor %}
   </form>
-</div>
-<div class="card">
-  <ul class="list">
-    <li><i class="ph ph-users-three" style="font-size:20px;color:var(--muted)"></i><span class="grow">Profiles ({{ profiles|length }})</span><a class="btn sm ghost" href="{% url 'web:profiles' %}">Switch</a></li>
-    <li><i class="ph ph-bookmark-simple" style="font-size:20px;color:var(--muted)"></i><span class="grow">My shelf</span><a class="btn sm ghost" href="{% url 'web:shelf' %}">Open</a></li>
-    <li><i class="ph ph-sign-out" style="font-size:20px;color:var(--muted)"></i><span class="grow">Sign out of this browser</span><a class="btn sm ghost" href="{% url 'web:signout' %}">Sign out</a></li>
-  </ul>
+</section>
+<section><div class="row"><div class="grow"><h3>Profiles</h3><p class="muted">{{ profiles|length }} learner{{ profiles|length|pluralize }} on this account.</p></div><a class="btn sm ghost" href="{% url 'web:profiles' %}">Switch</a></div></section>
+<section><div class="row"><div class="grow"><h3>My shelf</h3><p class="muted">Books you saved.</p></div><a class="btn sm ghost" href="{% url 'web:shelf' %}">Open</a></div></section>
+<section><div class="row"><h3 class="grow">Sign out of this browser</h3><a class="btn sm ghost" href="{% url 'web:signout' %}">Sign out</a></div></section>
 </div>
 {% endblock %}

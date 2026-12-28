@@ -1,11 +1,12 @@
 {% extends 'web/base.html' %}
 {% load notes %}
 {% block title %}Notes: {{ topic.name }}{% endblock %}
+{% block wrapclass %} mid{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'web:topic' topic.id %}"><i class="ph ph-arrow-left"></i>{{ topic.name }}</a>
 <div class="page-head">
   <div class="grow">
-    <span class="eyebrow">Before you start</span>
+    <p class="kicker">Before you start</p>
     <h1>{{ topic.name }}</h1>
     <p class="muted">{{ topic.curriculum.short_name }} · {{ topic.grade.name }} · {{ noted|length }} short note{{ noted|length|pluralize }}</p>
   </div>
@@ -39,8 +40,8 @@
         {% if s.mastery.state == 'locked' %}
         <span class="small muted"><i class="ph ph-lock-simple"></i> Master level {{ s.order|add:"-1" }} to unlock this level.</span>
         {% else %}
-        <span class="small muted">{% if s.mastery.state == 'mastered' %}Mastered ✓{% elif s.mastery.answered %}{{ s.mastery.answered }}/{{ s.mastery.required }} answered{% else %}Ready when you are.{% endif %}</span>
-        <a class="btn" href="{% url 'web:practice' s.id %}">{% if s.mastery.state == 'mastered' %}Practise again{% elif s.mastery.answered %}Continue level {{ s.order }}{% else %}Start level {{ s.order }}{% endif %} <i class="ph-bold ph-arrow-right"></i></a>
+        <span class="small muted">{% if s.mastery.state == 'mastered' %}Mastered{% elif s.mastery.answered %}{{ s.mastery.answered }}/{{ s.mastery.required }} answered{% else %}Ready when you are.{% endif %}</span>
+        <a class="btn" href="{% url 'web:practice' s.id %}">{% if s.mastery.state == 'mastered' %}Practise again{% elif s.mastery.answered %}Continue level {{ s.order }}{% else %}Start level {{ s.order }}{% endif %}</a>
         {% endif %}
       </div>
     </section>

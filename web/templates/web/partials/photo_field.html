@@ -1,0 +1,27 @@
+{# form: ProfileForm. Without JavaScript: a file box, a "remove" tick and the colours. #}
+<div class="photo-field" data-photo data-saved="{% if photo %}1{% endif %}">
+  <div class="photo-stage c-{{ colour }}" data-stage>
+    <span data-initial>{{ form.instance.name|first|default:'A'|upper }}</span>
+    <img data-img alt=""{% if photo %} src="{{ photo }}"{% else %} hidden{% endif %}>
+  </div>
+  <div class="photo-side">
+    <p class="photo-label" id="photo-label">Profile picture</p>
+    <div class="photo-zoom" data-zoom hidden>
+      <p class="help" id="photo-help">Drag the photo until your face is in the circle.</p>
+      <label><i class="ph ph-magnifying-glass-minus" aria-hidden="true"></i><span class="sr">Zoom</span><input type="range" min="1" max="4" step="0.01" value="1"><i class="ph ph-magnifying-glass-plus" aria-hidden="true"></i></label>
+    </div>
+    <div class="photo-acts">
+      <label class="btn soft sm photo-pick"><i class="ph ph-camera" aria-hidden="true"></i><span data-pick>{% if photo %}Change photo{% else %}Choose a photo{% endif %}</span>{{ form.profile_picture }}</label>
+      <button type="button" class="btn soft sm" data-drop hidden>Use a colour instead</button>
+    </div>
+    {% if photo %}<label class="photo-clear" data-clear><input type="checkbox" name="profile_picture-clear"> Remove the photo</label>{% endif %}
+    <fieldset class="swatches" data-colours>
+      <legend>No photo? Pick a colour</legend>
+      {% for value, label in colours %}<label title="{{ label }}"><input type="radio" name="avatar_colour" value="{{ value }}"{% if value == colour %} checked{% endif %}><span class="c-{{ value }}"><i class="ph-bold ph-check" aria-hidden="true"></i><span class="sr">{{ label }}</span></span></label>{% endfor %}
+    </fieldset>
+    <p class="errorlist" data-photo-error role="alert" hidden></p>
+    {{ form.profile_picture.errors }}{{ form.avatar_colour.errors }}
+    <p class="help">{{ form.profile_picture.help_text }}</p>
+  </div>
+  {{ form.crop }}
+</div>

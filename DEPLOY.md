@@ -163,7 +163,7 @@ gcloud run services update studyarena --region $REGION --update-env-vars \
   "EMAIL_HOST=smtp-relay.brevo.com,EMAIL_PORT=587,EMAIL_HOST_USER=you@example.com,DEFAULT_FROM_EMAIL=StudyArena <hello@yourdomain.com>"
 ```
 
-**Daily reminders.** This is a job that emails plans ending in 3 days, ending today, or ended in the last week, plus a schedule that runs it every morning:
+**Daily reminders.** This is a job that emails plans ending in 3 days, ending today, or ended in the last week, and sends the exam reminders learners asked for, plus a schedule that runs it every morning:
 
 ```bash
 gcloud run jobs create studyarena-reminders --image $IMAGE "${COMMON[@]}" \

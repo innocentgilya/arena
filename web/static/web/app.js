@@ -18,8 +18,7 @@
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduce && 'IntersectionObserver' in window) {
     var targets = document.querySelectorAll(
-      '.reveal, .land-section > h2, .land-section > p.sub, .about-col, .feature-col, .gallery figure, .plan-card,' +
-      ' .page .card, .page .trophy, .page .topic-card, .page .section-title, .site-footer .inner > div');
+      '.reveal, .page .trophy');
     var seen = new Map();
     targets.forEach(function (el) {
       if (el.closest('.celebrate-layer')) return;
@@ -109,22 +108,22 @@
   }
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('keydown', unlock, true);
-  var toggle = document.getElementById('sound-toggle');
+  // The sound button is redrawn with the page on the practice screen, so look it up each time.
   function paintToggle() {
+    var toggle = document.getElementById('sound-toggle');
     if (!toggle) return;
     var on = soundOn();
     toggle.innerHTML = '<i class="ph ' + (on ? 'ph-speaker-high' : 'ph-speaker-slash') + '"></i>';
     toggle.title = on ? 'Sounds on' : 'Sounds off';
     toggle.setAttribute('aria-label', on ? 'Turn sounds off' : 'Turn sounds on');
   }
-  if (toggle) {
+  paintToggle();
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#sound-toggle')) return;
+    localStorage.setItem('sa-sound', soundOn() ? 'off' : 'on');
     paintToggle();
-    toggle.addEventListener('click', function () {
-      localStorage.setItem('sa-sound', soundOn() ? 'off' : 'on');
-      paintToggle();
-      play('correct');
-    });
-  }
+    play('correct');
+  });
   var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------------------------------------------------------- confetti
@@ -135,7 +134,7 @@
     document.body.appendChild(canvas);
     var ctx = canvas.getContext('2d');
     var w = canvas.width = innerWidth, h = canvas.height = innerHeight;
-    var colours = ['#1769e8', '#3b82f6', '#93a5ff', '#ffd45c', '#ff9a4d', '#22c55e', '#ffffff', '#0ea5e9'];
+    var colours = ['#1769e8', '#1f86ee', '#22a3e0', '#2bbcc0', '#55c98f', '#8ed468', '#b5da52', '#d2dd47'];
     var bits = [];
     for (var i = 0; i < (amount || 160); i++) {
       var fromLeft = i % 2 === 0;
@@ -181,7 +180,7 @@
         '<div class="celebrate-card">' +
         '<div class="burst ' + esc(c.tier || '') + '" style="--tier:' + esc(tierColour) + '"><span class="medal"><i class="ph-fill ph-' + esc(c.icon || 'star') + '"></i></span></div>' +
         '<h2>' + esc(c.title) + '</h2><p>' + esc(c.message) + '</p>' +
-        '<button type="button" class="btn white lg">' + (i < items.length - 1 ? 'Next' : 'Awesome!') + '</button>' +
+        '<button type="button" class="btn lg">' + (i < items.length - 1 ? 'Next' : 'Awesome!') + '</button>' +
         (items.length > 1 ? '<div class="count">' + (i + 1) + ' of ' + items.length + '</div>' : '') +
         '</div>';
       play(SOUND[c.kind] || 'celebrate');
@@ -210,14 +209,14 @@
     var feedback = document.querySelector('.feedback[data-result]');
     if (feedback) {
       play(feedback.dataset.result);
-      var chip = document.querySelector('.topbar .chip.xp');
+      var chip = document.querySelector('.focus-top .tally');
       if (chip && feedback.dataset.xp && !calm) {
-        var r = chip.getBoundingClientRect();
+        var r = chip.getBoundingClientRect(), k = r.width / chip.offsetWidth || 1; // k: the site's scale (see --scale)
         var f = document.createElement('div');
         f.className = 'xp-float';
         f.textContent = '+' + feedback.dataset.xp + ' XP';
-        f.style.left = (r.left + r.width / 2) + 'px';
-        f.style.top = (r.bottom + 6) + 'px';
+        f.style.left = (r.left + r.width / 2) / k + 'px';
+        f.style.top = (r.bottom / k + 6) + 'px';
         document.body.appendChild(f);
         chip.classList.remove('pulse');
         void chip.offsetWidth;
@@ -293,11 +292,8 @@
         var wrap = document.querySelector('main.page .wrap');
         if (!fresh || !wrap) throw 'unexpected';
         wrap.innerHTML = fresh.innerHTML;
-        ['.topbar .chip.xp', '.topbar .chip.flame'].forEach(function (sel) {
-          var mine = document.querySelector(sel), theirs = doc.querySelector(sel);
-          if (mine && theirs) { mine.className = theirs.className; mine.innerHTML = theirs.innerHTML; }
-        });
         renderMath(wrap);
+        paintToggle();
         wirePractice();
         var go = wrap.querySelector('[autofocus]');
         if (go) go.focus({ preventScroll: true });
@@ -546,6 +542,26 @@
     }
   });
 
+  // Sign up: pick a class first, then the account details. Without JavaScript both show at once.
+  var steps = document.querySelector('[data-signup]');
+  if (steps) {
+    var one = steps.querySelector('[data-step="1"]'), two = steps.querySelector('[data-step="2"]');
+    var back = document.querySelector('[data-back]');
+    var goTo = function (n, focus) {
+      one.hidden = n !== 1; two.hidden = n !== 2; back.hidden = n !== 2;
+      if (focus) (n === 2 ? two.querySelector('input') : one.querySelector('input:checked, input')).focus();
+    };
+    steps.querySelectorAll('[data-js]').forEach(function (el) { el.hidden = false; });
+    steps.querySelector('[data-next]').addEventListener('click', function () { goTo(2, true); });
+    back.addEventListener('click', function () { goTo(1, true); });
+    steps.querySelectorAll('input[name=who]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        steps.querySelector('[data-ask]').textContent = r.value === 'parent' ? 'Which class is your child in?' : 'Which class are you in?';
+      });
+    });
+    goTo(steps.querySelector('.errorlist') ? 2 : 1, false);
+  }
+
   // Dashboard filters apply as soon as they change.
   var dash = document.getElementById('dash-filters');
   if (dash) dash.addEventListener('change', function () { dash.submit(); });
@@ -604,4 +620,103 @@
       });
     });
   }
+
+  // Profile picture: drag and zoom the photo in the circle, or pick a colour instead.
+  // The form sends which square was chosen ("x,y,size"); the server does the cropping.
+  document.querySelectorAll('[data-photo]').forEach(function (box) {
+    var MAX = 4;
+    var stage = box.querySelector('[data-stage]'), img = box.querySelector('[data-img]');
+    var file = box.querySelector('input[type=file]'), crop = box.querySelector('input[name=crop]');
+    var zoomBox = box.querySelector('[data-zoom]'), slider = zoomBox.querySelector('input');
+    var drop = box.querySelector('[data-drop]'), colours = box.querySelector('[data-colours]');
+    var clear = box.querySelector('[data-clear]'), error = box.querySelector('[data-photo-error]');
+    var name = box.closest('form').querySelector('input[name=name]');
+    var zoom = 1, x = 0, y = 0, w = 0, h = 0, fingers = new Map(), blob = null;
+    box.classList.add('js');
+    if (clear) clear.hidden = true;
+
+    function mode(m) { // 'move': a new photo, 'saved': the one they have, 'colour': no photo
+      stage.classList.toggle('moving', m === 'move');
+      if (m === 'move') { stage.tabIndex = 0; stage.setAttribute('role', 'group'); stage.setAttribute('aria-label', 'Your photo. Use the arrow keys to move it.'); }
+      else { ['tabindex', 'role', 'aria-label'].forEach(function (a) { stage.removeAttribute(a); }); img.removeAttribute('style'); crop.value = ''; }
+      zoomBox.hidden = m !== 'move';
+      img.hidden = m === 'colour';
+      drop.hidden = m === 'colour';
+      colours.hidden = m !== 'colour';
+      box.querySelector('[data-pick]').textContent = m === 'colour' ? 'Choose a photo' : 'Change photo';
+      if (clear) clear.querySelector('input').checked = m === 'colour';
+    }
+    function side() { return stage.offsetWidth; }
+    function place() {
+      var s = side(), k = s / Math.min(w, h) * zoom, dw = w * k, dh = h * k;
+      x = Math.min(0, Math.max(s - dw, x)); y = Math.min(0, Math.max(s - dh, y));
+      img.style.width = dw + 'px'; img.style.height = dh + 'px';
+      img.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      crop.value = [-x / dw, -y / dh, 1 / zoom].map(function (n) { return Math.max(0, n).toFixed(5); }).join(',');
+    }
+    function zoomTo(z) { // keeps the middle of the circle where it is
+      z = Math.min(MAX, Math.max(1, z));
+      var c = side() / 2;
+      x = c - (c - x) * z / zoom; y = c - (c - y) * z / zoom;
+      zoom = z; slider.value = z; place();
+    }
+    function toColour() { file.value = ''; error.hidden = true; mode('colour'); }
+
+    file.addEventListener('change', function () {
+      var f = file.files[0];
+      if (!f) { if (stage.classList.contains('moving')) toColour(); return; }
+      if (blob) URL.revokeObjectURL(blob);
+      blob = URL.createObjectURL(f);
+      var probe = new Image();
+      probe.onload = function () {
+        w = probe.naturalWidth; h = probe.naturalHeight;
+        error.hidden = true; img.src = blob; mode('move');
+        zoom = 1; slider.value = 1;
+        var k = side() / Math.min(w, h);
+        x = (side() - w * k) / 2; y = (side() - h * k) / 2;
+        place();
+      };
+      probe.onerror = function () {
+        toColour();
+        error.textContent = 'We could not open that photo. Try a JPG or PNG.'; error.hidden = false;
+      };
+      probe.src = blob;
+    });
+    slider.addEventListener('input', function () { zoomTo(+slider.value); });
+    drop.addEventListener('click', function () { toColour(); colours.querySelector('input:checked').focus(); });
+    colours.addEventListener('change', function (e) {
+      stage.className = stage.className.replace(/\bc-\w+/, 'c-' + e.target.value);
+    });
+    if (name) name.addEventListener('input', function () {
+      box.querySelector('[data-initial]').textContent = (name.value.trim().charAt(0) || 'A').toUpperCase();
+    });
+
+    // one finger or the mouse moves it, two fingers zoom
+    function gap() { var p = Array.from(fingers.values()); return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+    stage.addEventListener('pointerdown', function (e) {
+      if (!stage.classList.contains('moving')) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', function (e) {
+      var from = fingers.get(e.pointerId);
+      if (!from) return;
+      var now = { x: e.clientX, y: e.clientY };
+      if (fingers.size === 2) {
+        var before = gap(); fingers.set(e.pointerId, now);
+        if (before) zoomTo(zoom * gap() / before);
+      } else {
+        var k = stage.getBoundingClientRect().width / side() || 1; // the site's scale (see --scale)
+        x += (now.x - from.x) / k; y += (now.y - from.y) / k;
+        fingers.set(e.pointerId, now); place();
+      }
+    });
+    ['pointerup', 'pointercancel'].forEach(function (n) { stage.addEventListener(n, function (e) { fingers.delete(e.pointerId); }); });
+    stage.addEventListener('keydown', function (e) {
+      var step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
+      if (!step || !stage.classList.contains('moving')) return;
+      e.preventDefault(); x += step[0]; y += step[1]; place();
+    });
+    mode(box.dataset.saved ? 'saved' : 'colour');
+  });
 })();

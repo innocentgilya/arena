@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load brand %}<!DOCTYPE html>
 <html lang="en">
 <head>
 {% include 'web/partials/head.html' %}
@@ -6,8 +6,29 @@
 <title>{% block title %}StudyArena{% endblock %} · StudyArena</title>
 </head>
 <body>
+{% block shell %}
+<div class="shell">
+<nav class="rail" aria-label="Main">
+  <a class="brand" href="{% url 'web:dashboard' %}" aria-label="StudyArena home">{% include 'web/partials/logo.html' %}</a>
+  {% include 'web/partials/nav_link.html' with to='web:dashboard' key='home' icon='house' label='Home' %}
+  {% include 'web/partials/nav_link.html' with to='web:learn' key='learn' icon='path' label='Learn' %}
+  {% include 'web/partials/nav_link.html' with to='web:exams' key='exams' icon='exam' label='Exams' %}
+  {% include 'web/partials/nav_link.html' with to='web:compete' key='compete' icon='ranking' label='Compete' %}
+  {% include 'web/partials/nav_link.html' with to='web:tournaments' key='tournaments' icon='flag-banner' label='Tournaments' %}
+  {% include 'web/partials/nav_link.html' with to='web:trophies' key='trophies' icon='trophy' label='Trophies' %}
+  {% include 'web/partials/nav_link.html' with to='web:library' key='library' icon='books' label='Library' %}
+  {% include 'web/partials/nav_link.html' with to='web:community' key='community' icon='chats-circle' label='Community' %}
+  <span class="push"></span>
+  {% if user.is_staff %}
+  {% include 'web/partials/nav_link.html' with to='web:manage_dashboard' key='dashboard' icon='chart-bar' label='Dashboard' %}
+  {% include 'web/partials/nav_link.html' with to='web:manage_exams' key='manage' icon='magic-wand' label='Exam builder' %}
+  {% include 'web/partials/nav_link.html' with to='web:review' key='review' icon='check-square-offset' label='Review' %}
+  {% endif %}
+  {% include 'web/partials/nav_link.html' with to='web:account' key='account' icon='sliders-horizontal' label='Settings' %}
+</nav>
+<div class="shell-main">
 <header class="topbar">
-  <a class="brand" href="{% url 'web:dashboard' %}" aria-label="StudyArena home"><span class="brand-name">StudyArena</span></a>
+  <a class="brand-sm" href="{% url 'web:dashboard' %}" aria-label="StudyArena home">{% fan tone='dark' %}</a>
   <form class="search" action="{% url 'web:search' %}" method="get" role="search">
     <i class="ph ph-magnifying-glass"></i>
     <input type="search" name="q" placeholder="Search topics, books and past papers" value="{{ term|default:'' }}" aria-label="Search">
@@ -15,14 +36,18 @@
   <span class="spacer"></span>
   <button type="button" class="icon-btn" id="sound-toggle" title="Sounds on" aria-label="Turn sounds off"><i class="ph ph-speaker-high"></i></button>
   {% if bar %}
-    <span class="chip flame{% if not bar.active_today %} cold{% endif %}" title="Day streak"><i class="ph-fill ph-flame"></i>{{ bar.streak }}</span>
+    <span class="chip flame{% if not bar.active_today %} cold{% endif %}" title="Day streak"><i class="ph-fill ph-flame"></i>{{ bar.streak }}<span class="unit">day{{ bar.streak|pluralize }}</span></span>
     <span class="chip xp" title="Experience points"><i class="ph-fill ph-lightning"></i>{{ bar.xp }} XP</span>
   {% endif %}
   {% if me %}
   <div class="menu">
-    <button type="button" aria-haspopup="true" aria-label="Account menu">{% include 'web/partials/avatar.html' with p=me %}<i class="ph ph-caret-down"></i></button>
+    <button type="button" aria-haspopup="true" aria-label="Account menu">{% include 'web/partials/avatar.html' with p=me %}</button>
     <div class="menu-panel">
       <div class="who"><strong>{{ me.name }}</strong><div class="small muted">{{ user.email }}</div></div>
+      <a class="only-phone" href="{% url 'web:search' %}"><i class="ph ph-magnifying-glass"></i>Search</a>
+      <a class="only-phone" href="{% url 'web:tournaments' %}"><i class="ph ph-flag-banner"></i>Tournaments</a>
+      <a class="only-phone" href="{% url 'web:trophies' %}"><i class="ph ph-trophy"></i>Trophies</a>
+      <a class="only-phone" href="{% url 'web:community' %}"><i class="ph ph-chats-circle"></i>Community</a>
       <a href="{% url 'web:account' %}"><i class="ph ph-user-circle"></i>Account</a>
       <a href="{% url 'web:profiles' %}"><i class="ph ph-users-three"></i>Switch profile</a>
       <a href="{% url 'web:plans' %}"><i class="ph ph-crown"></i>Plans</a>
@@ -35,24 +60,18 @@
   </div>
   {% endif %}
 </header>
-
-<nav class="rail" aria-label="Main">
-  <a href="{% url 'web:dashboard' %}" data-label="Home" aria-label="Home" class="{% if nav == 'home' %}active{% endif %}"><i class="ph ph-house"></i><i class="ph-fill ph-house"></i></a>
-  <a href="{% url 'web:learn' %}" data-label="Learn" aria-label="Learn" class="{% if nav == 'learn' %}active{% endif %}"><i class="ph ph-path"></i><i class="ph-fill ph-path"></i></a>
-  <a href="{% url 'web:exams' %}" data-label="Exams" aria-label="Exams" class="{% if nav == 'exams' %}active{% endif %}"><i class="ph ph-exam"></i><i class="ph-fill ph-exam"></i></a>
-  <a href="{% url 'web:compete' %}" data-label="Compete" aria-label="Compete" class="{% if nav == 'compete' %}active{% endif %}"><i class="ph ph-ranking"></i><i class="ph-fill ph-ranking"></i></a>
-  <a href="{% url 'web:trophies' %}" data-label="Trophies" aria-label="Trophies" class="{% if nav == 'trophies' %}active{% endif %}"><i class="ph ph-trophy"></i><i class="ph-fill ph-trophy"></i></a>
-  <a href="{% url 'web:library' %}" data-label="Library" aria-label="Library" class="{% if nav == 'library' %}active{% endif %}"><i class="ph ph-books"></i><i class="ph-fill ph-books"></i></a>
-  <a href="{% url 'web:community' %}" data-label="Community" aria-label="Community" class="{% if nav == 'community' %}active{% endif %}"><i class="ph ph-chats-circle"></i><i class="ph-fill ph-chats-circle"></i></a>
-  <span class="push"></span>
-  {% if user.is_staff %}<a href="{% url 'web:manage_dashboard' %}" data-label="Dashboard" aria-label="Dashboard" class="rail-extra {% if nav == 'dashboard' %}active{% endif %}"><i class="ph ph-chart-bar"></i><i class="ph-fill ph-chart-bar"></i></a>{% endif %}
-  {% if user.is_staff %}<a href="{% url 'web:manage_exams' %}" data-label="Exam builder" aria-label="Exam builder" class="rail-extra {% if nav == 'manage' %}active{% endif %}"><i class="ph ph-magic-wand"></i><i class="ph-fill ph-magic-wand"></i></a>{% endif %}
-  {% if user.is_staff %}<a href="{% url 'web:review' %}" data-label="Review questions" aria-label="Review questions" class="rail-extra {% if nav == 'review' %}active{% endif %}"><i class="ph ph-check-square-offset"></i><i class="ph-fill ph-check-square-offset"></i></a>{% endif %}
-  <a href="{% url 'web:account' %}" data-label="Account" aria-label="Account" class="rail-extra {% if nav == 'account' %}active{% endif %}"><i class="ph ph-gear-six"></i><i class="ph-fill ph-gear-six"></i></a>
-</nav>
-
 {% include 'web/partials/messages.html' %}
-<main class="page"><div class="wrap{% block wrapclass %}{% endblock %}">{% block content %}{% endblock %}</div></main>
+<main class="page">{% block hero %}{% endblock %}<div class="wrap{% block wrapclass %}{% endblock %}">{% block content %}{% endblock %}</div></main>
+<nav class="tabbar" aria-label="Main">
+  {% include 'web/partials/nav_link.html' with to='web:dashboard' key='home' icon='house' label='Home' %}
+  {% include 'web/partials/nav_link.html' with to='web:learn' key='learn' icon='path' label='Learn' %}
+  {% include 'web/partials/nav_link.html' with to='web:exams' key='exams' icon='exam' label='Exams' %}
+  {% include 'web/partials/nav_link.html' with to='web:compete' key='compete' icon='ranking' label='Compete' %}
+  {% include 'web/partials/nav_link.html' with to='web:library' key='library' icon='books' label='Library' %}
+</nav>
+</div>
+</div>
+{% endblock %}
 {{ celebrate|default_if_none:''|json_script:'celebrate-data' }}
 </body>
 </html>

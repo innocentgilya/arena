@@ -1,32 +1,36 @@
 {% extends 'web/base.html' %}
+{% load brand %}
 {% block title %}{{ topic.name }}{% endblock %}
-{% block wrapclass %} narrow{% endblock %}
+{% block wrapclass %} topic-page{% endblock %}
 {% block content %}
-<a class="back" href="{% url 'web:learn' %}"><i class="ph ph-arrow-left"></i>All topics</a>
+<a class="back" style="align-self:flex-start" href="{% url 'web:learn' %}"><i class="ph ph-arrow-left"></i>All topics</a>
 <div class="page-head">
-  <div class="grow"><h1>{{ topic.name }}</h1><p class="muted">{{ topic.curriculum.short_name }} · {{ topic.grade.name }}{% if topic.description %} · {{ topic.description }}{% endif %}</p></div>
-  <span class="chip blue">{{ mastered }}/{{ steps|length }} mastered</span>
+  <div class="grow"><h1>{{ topic.name }}</h1><p class="muted">{{ topic.curriculum.short_name }}, {{ topic.grade.name }}.{% if topic.description %} {{ topic.description }}{% endif %}</p></div>
+  {% if steps %}<p class="display topic-count"><span class="mark">{{ mastered }} of {{ steps|length }}</span> mastered</p>{% endif %}
 </div>
-<div class="bar good"><i style="width:{{ pct }}%"></i></div>
 {% if has_notes %}
-<a class="card notes-callout" href="{% url 'web:topic_notes' topic.id %}">
-  <span class="tile"><i class="ph-fill ph-book-open-text"></i></span>
+<a class="notes-callout" href="{% url 'web:topic_notes' topic.id %}">
   <div class="grow">
     <strong>Before you start: read the notes</strong>
-    <p class="small muted">{% if mastered %}Need a reminder? The key rules and worked examples for every level are here.{% else %}A few minutes on the key rules and worked examples makes the first level much easier.{% endif %}</p>
+    <p class="muted">{% if mastered %}The key rules and worked examples for every level, if you need a reminder.{% else %}A few minutes on the key rules makes the first level much easier.{% endif %}</p>
   </div>
-  <span class="btn soft">Read notes <i class="ph-bold ph-arrow-right"></i></span>
+  <span class="btn white sm">Read notes</span>
 </a>
 {% endif %}
-<div class="path">
+<ol class="steps">
   {% for s in steps %}
-    {% if not forloop.first %}<span class="connector"></span>{% endif %}
-    <a class="node {{ s.mastery.state }}" href="{% if s.mastery.state == 'locked' %}#{% else %}{% url 'web:practice' s.id %}{% endif %}"{% if s.mastery.state == 'locked' %} aria-disabled="true" title="Master the level before this one to unlock it"{% endif %}>
-      <div class="ring" style="--p:{{ s.pct }};--c:{% if s.mastery.state == 'mastered' %}var(--good){% else %}var(--blue-600){% endif %}"><span class="disc"><i class="ph-fill {% if s.mastery.state == 'mastered' %}ph-star{% elif s.mastery.state == 'locked' %}ph-lock-simple{% else %}ph-play{% endif %}"></i></span></div>
-      <span class="lvl">Level {{ s.order }}</span>
+  <li>
+    {% if s.mastery.state == 'mastered' %}{% fan %}{% elif s.mastery.state == 'locked' %}{% fan tone='locked' %}{% else %}{% fan s.mastery.answered s.mastery.required mastered=False %}{% endif %}
+    <div class="step-box {{ s.mastery.state }}" style="--n:{{ forloop.counter0 }}">
+      <p class="display">Level {{ s.order }}</p>
       <h3>{{ s.title }}</h3>
-      <p class="small muted">{% if s.mastery.state == 'mastered' %}Mastered ✓{% elif s.mastery.state == 'locked' %}Locked{% elif not s.question_count %}Questions coming soon{% elif s.mastery.answered %}{{ s.mastery.answered }}/{{ s.mastery.required }} answered · {{ s.mastery.accuracy }}% right (need {{ s.mastery.target_accuracy }}%){% else %}{{ s.objective }}{% endif %}</p>
-    </a>
+      {% if s.mastery.state == 'mastered' %}<p>Mastered</p><a class="again" href="{% url 'web:practice' s.id %}">Practise again</a>
+      {% elif s.mastery.state == 'locked' %}<p>Master level {{ s.order|add:'-1' }} to unlock</p><span class="lock"><i class="ph ph-lock-simple" aria-hidden="true"></i>Locked</span>
+      {% elif not s.question_count %}<p>Questions coming soon</p>
+      {% elif s.mastery.answered %}<p>{{ s.mastery.answered }} of {{ s.mastery.required }} answered, {{ s.mastery.accuracy }}% right. You need {{ s.mastery.target_accuracy }}%.</p><a class="btn" href="{% url 'web:practice' s.id %}">Continue</a>
+      {% else %}<p>{{ s.objective }}</p><a class="btn" href="{% url 'web:practice' s.id %}">Start</a>{% endif %}
+    </div>
+  </li>
   {% endfor %}
-</div>
+</ol>
 {% endblock %}

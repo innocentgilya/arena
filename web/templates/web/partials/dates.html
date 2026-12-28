@@ -1,0 +1,3 @@
+{# upcoming: home.upcoming #}
+<ul class="dates">{% for e in upcoming %}<li><p class="display">{{ e.date|date:'j M' }}</p><div class="grow"><strong>{{ e.title }}</strong><p class="muted">{{ e.sub }}</p></div></li>
+{% empty %}<li><p class="muted">Nothing dated yet. New challenges open every Monday.</p></li>{% endfor %}</ul>

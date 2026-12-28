@@ -6,8 +6,8 @@ from django.db.models import Count, Min, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
-from learning import challenges, services, tournaments
-from learning.models import Announcement, BillboardReaction, DailyActivity, Question, Topic, WeeklyChallenge
+from learning import challenges, engine, services, tournaments
+from learning.models import Announcement, BillboardReaction, DailyActivity, ExamReminder, Question, Topic, WeeklyChallenge
 from userauths.models import Profile
 
 MIN_SCHOOL = 5          # a school shows on boards once this many of its learners took part
@@ -18,6 +18,48 @@ REACTIONS = [('clap', 'Clap'), ('fire', 'Fire'), ('heart', 'Heart')]
 def _days(d):
     n = (d - timezone.localdate()).days
     return 'today' if n <= 0 else 'tomorrow' if n == 1 else f'in {n} days'
+
+
+# ---------------------------------------------------------------- hero and topics
+
+NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+
+
+def hero(profile, cur, stats):
+    """The headline: how far the learner is from the next level. None before any practice."""
+    point = services.continue_point(profile, curriculum=cur.code if cur else None)
+    if point is None:
+        return None
+    st = engine.step_status(profile, point['step'])
+    left = point['required'] - point['answered']
+    right = round(st['accuracy'] * st['answered'] / 100)
+    # "2 questions from level 4" only when getting the rest right really would do it
+    reachable = left > 0 and 100 * (right + left) >= st['target_accuracy'] * point['required']
+    last = point['number'] == point['total']
+    return {
+        'step': point['step'], 'topic': point['topic'], 'number': point['number'], 'total': point['total'],
+        'answered': point['answered'], 'required': point['required'],
+        'accuracy': st['accuracy'], 'target': st['target_accuracy'],
+        'count': (NUMBERS[left] if left < len(NUMBERS) else str(left)) if reachable else '', 'left': left,
+        'goal': 'mastery' if last else f"level {point['number'] + 1}", 'last': last,
+        'segs': [i < point['answered'] for i in range(point['required'])],
+    }
+
+
+def class_topics(profile, cur, grade_code, current_id, limit=6):
+    """A few of the class's maths topics, keeping the one being practised in view."""
+    if not cur:
+        return []
+    topics = [t for t in services.topics_with_progress(profile, cur.code, 'mathematics', grade_code) if t.step_count]
+    at = next((i for i, t in enumerate(topics) if t.id == current_id), 0)
+    first = max(0, min(at - limit // 2, len(topics) - limit))
+    shown = topics[first:first + limit]
+    started = services.started_topic_ids(profile)
+    for t in shown:
+        t.started = t.id in started
+        t.pct = 100 if t.mastered_steps == t.step_count else 0
+        t.dots = [i < t.mastered_steps for i in range(t.step_count)]
+    return shown
 
 
 # ---------------------------------------------------------------- rank and schools
@@ -99,6 +141,50 @@ def upcoming(profile, weekly, monthly, cups, scheduled):
     return out[:4]
 
 
+# ---------------------------------------------------------------- the exam board
+
+def exam_board(profile, cur, monthly, scheduled):
+    """The next monthly exam: the open one until the learner finishes it, then the one coming.
+    `remind_on` is the day a reminder email would go out, None when it is too late for one."""
+    today = timezone.localdate()
+    done = monthly and monthly['attempt'] and monthly['attempt']['submitted']
+    if monthly and monthly['open'] and not done:
+        last = timezone.localtime(monthly['closes_at']).date() - timedelta(days=1)
+        started = bool(monthly['attempt'])
+        # the day before it closes; on that day, the last morning
+        remind_on = next((d for d in (last - timedelta(days=1), last) if d > today), None)
+        board = {'moment': ExamReminder.Moment.CLOSES, 'open': True, 'started': started, 'title': monthly['title'],
+                 'date': last, 'when': _closes(monthly), 'questions': monthly['question_count'],
+                 'minutes': monthly['time_limit_minutes'], 'challenge_id': monthly['id'],
+                 'exam_id': monthly['attempt']['exam_id'] if started else None,
+                 'remind_on': None if started else remind_on}
+    elif scheduled or monthly:
+        # with no paper set by staff, the app makes one on the 1st of next month
+        first = challenges.period_end(challenges.MONTHLY, challenges.period_start(challenges.MONTHLY))
+        paper = scheduled if scheduled and scheduled.week_start == first else None
+        size, minutes, _ = challenges.FORMAT[challenges.MONTHLY]
+        board = {'moment': ExamReminder.Moment.OPENS, 'open': False, 'started': False,
+                 'title': paper.title if paper else f'{first:%B %Y} exam', 'date': first, 'when': f'opens {_days(first)}',
+                 'questions': len(paper.question_ids) if paper else size,
+                 'minutes': paper.time_limit_minutes if paper else minutes,
+                 'challenge_id': paper.id if paper else None, 'exam_id': None, 'remind_on': first}
+    else:
+        return None
+    board['reminder'] = ExamReminder.objects.filter(profile=profile, moment=board['moment'],
+                                                    event_on=board['date']).first()
+    return board
+
+
+def toggle_reminder(profile, board):
+    """Set or remove the reminder for the exam on the board. Returns the new one, or None if removed."""
+    if board['reminder']:
+        board['reminder'].delete()
+        return None
+    return ExamReminder.objects.get_or_create(
+        profile=profile, moment=board['moment'], event_on=board['date'],
+        defaults={'title': board['title'], 'remind_on': board['remind_on'], 'challenge_id': board['challenge_id']})[0]
+
+
 # ---------------------------------------------------------------- the billboard
 
 def reactions_for(key, profile):
@@ -119,41 +205,11 @@ def toggle_reaction(profile, key, emoji):
     return reactions_for(key, profile)
 
 
-def slides(profile, cur, grade_code, weekly, monthly, scheduled, cups, stats, cover_of, cup_cover_of, schools):
-    """Billboard slides, most important first. cover_of / cup_cover_of draw exam covers."""
+def slides(profile, cur, grade_code, weekly, cups, stats, cup_cover_of, schools):
+    """Billboard slides: news, most important first. Exams have their own board (exam_board)."""
     out = []
     today = timezone.localdate()
-    # 1. the monthly exam: open now, or set for a later date
-    if monthly and monthly['open'] and not (monthly['attempt'] and monthly['attempt']['submitted']):
-        out.append({'kind': 'exam', 'theme': 'navy', 'badge': 'Monthly exam · ' + _closes(monthly),
-                    'title': monthly['title'],
-                    'text': f"{monthly['question_count']} questions · {monthly['time_limit_minutes']} minutes · "
-                            f"the same paper for every learner in your class.",
-                    'note': _players(monthly['players'], 'taken it'),
-                    'button': {'label': 'Continue' if monthly['attempt'] else 'See the paper',
-                               'url': reverse('web:challenge', args=[monthly['id']])},
-                    'cover': cover_of(monthly)})
-    elif scheduled:
-        out.append({'kind': 'exam', 'theme': 'navy', 'badge': f'Monthly exam · opens {_days(scheduled.week_start)}',
-                    'title': scheduled.title,
-                    'text': f'{len(scheduled.question_ids)} questions · {scheduled.time_limit_minutes} minutes. '
-                            f'Opens {scheduled.week_start:%A} {scheduled.week_start.day} {scheduled.week_start:%B}.',
-                    'note': 'Same paper for every learner in your class',
-                    'button': None, 'cover': {'kind': 'monthly', 'eyebrow': 'Monthly exam',
-                                              'big': scheduled.week_start.strftime('%b').upper(),
-                                              'title': scheduled.title, 'sub': cur.short_name if cur else '',
-                                              'meta': f'{len(scheduled.question_ids)} questions',
-                                              'ribbon': 'Coming soon', 'tone': 'soon'}})
-    # 2. this week's challenge, if not done
-    if weekly and weekly['open'] and not (weekly['attempt'] and weekly['attempt']['submitted']):
-        out.append({'kind': 'exam', 'theme': 'teal', 'badge': 'Weekly challenge · ' + _closes(weekly),
-                    'title': weekly['title'],
-                    'text': f"{weekly['question_count']} questions · {weekly['time_limit_minutes']} minutes · one try, ranked.",
-                    'note': _players(weekly['players'], 'taken it'),
-                    'button': {'label': 'Continue' if weekly['attempt'] else 'Start now',
-                               'url': reverse('web:challenge', args=[weekly['id']])},
-                    'cover': cover_of(weekly)})
-    # 3. last week's winners, with reactions
+    # 1. last week's winners, with reactions
     if cur and weekly:
         prev = (WeeklyChallenge.objects.filter(curriculum=cur, kind=challenges.WEEKLY, grade__isnull=True,
                                                week_start__lt=weekly['week_start'])
@@ -164,13 +220,10 @@ def slides(profile, cur, grade_code, weekly, monthly, scheduled, cups, stats, co
             if len(top) >= 3:
                 key = f'winners:{prev.id}'
                 order = [top[1], top[0], top[2]]  # podium: 2nd, 1st, 3rd
-                for r, h in zip(order, ('62px', '80px', '46px')):
-                    r['height'] = h
-                    r['initial'] = r['name'][1:2].upper()
                 out.append({'kind': 'winners', 'theme': 'yellow', 'badge': f'{prev.title} · {cur.short_name}',
                             'title': 'Top of the class', 'podium': order, 'key': key,
                             'reactions': reactions_for(key, profile)})
-    # 4. schools battle
+    # 2. schools battle
     rows = schools['rows']
     if len(rows) >= 2:
         lead, mine = rows[0], schools['mine']
@@ -184,7 +237,7 @@ def slides(profile, cur, grade_code, weekly, monthly, scheduled, cups, stats, co
         out.append({'kind': 'schools', 'theme': 'coral', 'badge': f'{profile.grade} · this week', 'title': title,
                     'text': 'Schools are ranked by average XP per learner, so every question you answer counts.',
                     'bars': [{**r, 'pct': round(100 * r['avg'] / top)} for r in rows[:3]]})
-    # 5. tournaments
+    # 3. tournaments
     for s in cups[:1]:
         r = s['current_round']
         badge = f"{r['name']} · {'open now' if r['state'] == 'open' else _days(timezone.localtime(r['opens_at']).date())}" \
@@ -193,14 +246,14 @@ def slides(profile, cur, grade_code, weekly, monthly, scheduled, cups, stats, co
                     'text': f"{s['entrants']} players. {s['prize'] or 'Win trophies and XP.'}",
                     'button': {'label': 'See the draw' if s['joined'] else 'Join', 'url': reverse('web:tournament', args=[s['id']])},
                     'cover': cup_cover_of(s)})
-    # 6. staff announcements
+    # 4. staff announcements
     ann = Announcement.objects.filter(is_active=True, starts_on__lte=today, ends_on__gte=today)
     ann = ann.filter(Q(curriculum=cur) | Q(curriculum__isnull=True)) if cur else ann.filter(curriculum__isnull=True)
     for a in ann[:2]:
         out.append({'kind': 'announcement', 'theme': a.colour, 'badge': 'From the StudyArena team', 'title': a.title,
                     'text': a.text, 'image': a.image.url if a.image else None,
                     'button': {'label': a.button_label, 'url': a.url} if a.button_label and a.url else None})
-    # 7. just for you
+    # 5. just for you
     if stats['streak'] >= 2 and not stats['active_today'] and timezone.localtime().hour >= 15:
         out.append({'kind': 'personal', 'theme': 'lilac', 'badge': 'Your streak',
                     'title': f"Your {stats['streak']}-day streak ends tonight",
@@ -228,10 +281,6 @@ def _closes(c):
     last = timezone.localtime(c['closes_at']).date() - timedelta(days=1)
     n = (last - timezone.localdate()).days
     return 'closes tonight' if n <= 0 else 'closes tomorrow' if n == 1 else f'closes in {n} days'
-
-
-def _players(n, what):
-    return f'{n:,} learner{"s" if n != 1 else ""} {"have" if n != 1 else "has"} {what}' if n else 'Be the first to take it'
 
 
 def _ordinal(n):

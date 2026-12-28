@@ -27,6 +27,7 @@ urlpatterns = [
 
     path('exams/', views.exams, name='exams'),
     path('exams/new/', views.exam_new, name='exam_new'),
+    path('exams/reminder/', views.exam_reminder, name='exam_reminder'),
     path('exams/redo/', views.exam_redo, name='exam_redo'),
     path('billboard/react/', views.billboard_react, name='billboard_react'),
     path('exams/challenge/<int:challenge_id>/', views.challenge_detail, name='challenge'),

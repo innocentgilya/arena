@@ -1,76 +1,33 @@
 {% extends 'web/base.html' %}
 {% block title %}{{ t.title }}{% endblock %}
+{% block hero %}
+<section class="hero cup-hero">
+  <p class="kicker">Tournament, {{ t.curriculum }}{% if t.for_grade %} {{ t.for_grade }}{% endif %}</p>
+  <h1>{{ t.title }}{% if t.joined and t.my_status != 'Took part' %}<br><span class="mark">{{ t.my_status }}</span>{% endif %}</h1>
+  <div class="acts">
+    {% if not t.joined and t.can_join %}<form method="post" action="{% url 'web:tournament_join' t.id %}">{% csrf_token %}<button class="btn">Join the tournament</button></form>{% endif %}
+    <p>{% if t.description %}{{ t.description }} {% endif %}{{ t.entrants }} joined. {{ t.winner_xp }} XP to the winner{% if t.prize %}, plus {{ t.prize }}{% endif %}.{% if t.starts_at %} {{ t.starts_at|date:'j M' }} to {{ t.ends_at|date:'j M Y' }}.{% endif %}{% if not t.joined %} {% if t.can_join %}Free to join until round 1 closes.{% else %}{{ t.join_reason }}{% endif %}{% endif %}</p>
+  </div>
+</section>
+{% endblock %}
 {% block content %}
-<a class="back" href="{% url 'web:tournaments' %}"><i class="ph ph-arrow-left"></i>Tournaments</a>
-
-<div class="card deep pad t-hero">
-  <div class="grow">
-    <div class="eyebrow">Tournament · {{ t.curriculum }}{% if t.for_grade %} · {{ t.for_grade }}{% endif %}</div>
-    <h1>{{ t.title }}</h1>
-    {% if t.description %}<p class="t-desc">{{ t.description }}</p>{% endif %}
-    <ul class="cc-facts">
-      <li><i class="ph-bold ph-stack"></i>{{ t.rounds }} round{{ t.rounds|pluralize }}</li>
-      <li><i class="ph-bold ph-users-three"></i>{{ t.entrants }} joined</li>
-      {% if t.starts_at %}<li><i class="ph-bold ph-calendar-blank"></i>{{ t.starts_at|date:'j M' }} – {{ t.ends_at|date:'j M Y' }}</li>{% endif %}
-      <li><i class="ph-bold ph-lightning"></i>{{ t.winner_xp }} XP to the winner</li>
-      {% if t.prize %}<li><i class="ph-bold ph-gift"></i>{{ t.prize }}</li>{% endif %}
-    </ul>
-  </div>
-  <div class="t-cta">
-    {% if t.joined %}
-      <span class="t-me"><i class="ph-fill {% if t.my_status == 'Champion' %}ph-trophy{% elif 'Out' in t.my_status %}ph-flag{% else %}ph-check-circle{% endif %}"></i>{{ t.my_status }}</span>
-    {% elif t.can_join %}
-      <form method="post" action="{% url 'web:tournament_join' t.id %}">{% csrf_token %}<button class="btn white"><i class="ph-bold ph-user-plus"></i>Join the tournament</button></form>
-      <span class="small">Free to join · open until round 1 closes</span>
-    {% else %}<span class="small">{{ t.join_reason }}</span>{% endif %}
-  </div>
-</div>
-
-<div class="grid c2 compete-grid" style="margin-top:20px">
-  <div class="card">
-    <div class="card-head"><h3 class="grow">Rounds</h3></div>
-    <ol class="rounds">
-      {% for r in t.round_list %}
-      <li class="round r-{{ r.state }}">
-        <span class="num">{% if r.state == 'closed' %}<i class="ph-bold ph-check"></i>{% else %}{{ r.number }}{% endif %}</span>
-        <div class="grow">
-          <div class="row" style="gap:8px"><strong>{{ r.name }}</strong>{% if r.state == 'open' %}<span class="status s-live"><i class="dot"></i>Open</span>{% endif %}</div>
-          <div class="small muted">{{ r.opens_at|date:'D j M, H:i' }} – {{ r.closes_at|date:'D j M, H:i' }}</div>
-          <div class="small muted">{{ r.question_count }} questions · {{ r.time_limit_minutes }} min · {% if r.advance %}top {{ r.advance }} go through{% else %}the final{% endif %}{% if r.players %} · {{ r.players }} sat it{% endif %}</div>
-          {% if r.attempt and r.attempt.submitted %}
-            <div class="round-result"><span class="chip blue"><i class="ph-fill ph-check-circle"></i>{{ r.attempt.score }}/{{ r.attempt.total }}{% if r.attempt.rank %} · #{{ r.attempt.rank }}{% endif %} · {{ r.attempt.time }}</span><a class="link small" href="{% url 'web:exam' r.attempt.exam_id %}">Review</a></div>
-          {% elif r.attempt %}
-            <div class="round-result"><a class="btn sm" href="{% url 'web:exam' r.attempt.exam_id %}"><i class="ph-fill ph-play"></i>Continue</a></div>
-          {% elif r.can_start %}
-            <form class="round-result" method="post" action="{% url 'web:tournament_round_start' t.id r.number %}" onsubmit="return confirm('You get one attempt and the {{ r.time_limit_minutes }}-minute timer starts now. Ready?')">{% csrf_token %}<button class="btn sm"><i class="ph-fill ph-play"></i>Start {{ r.name }}</button></form>
-          {% endif %}
-        </div>
-      </li>
-      {% endfor %}
-    </ol>
-  </div>
-
-  <div class="card">
-    {% if t.board %}
-    <div class="card-head"><h3 class="grow">{{ t.board.round }} ranking</h3><span class="small muted">{% if t.board.advance %}Top {{ t.board.advance }} go through{% else %}Score, then speed{% endif %}</span></div>
-    {% if t.board.rows %}
-    <ol class="board">
-      {% for r in t.board.rows %}
-      <li class="{% if r.is_me %}me{% endif %}">
-        <span class="rank r{{ r.rank }}">{% if r.rank <= 3 %}<i class="ph-fill ph-medal"></i>{% else %}{{ r.rank }}{% endif %}</span>
-        {% include 'web/partials/board_avatar.html' %}
-        <div class="grow"><strong>{{ r.name }}{% if r.is_me %} (you){% endif %}</strong><div class="small muted">{{ r.school }}{% if r.grade %} · {{ r.grade }}{% endif %}</div></div>
-        {% if r.through %}<span class="through"><i class="ph-bold ph-arrow-up-right"></i>Through</span>{% endif %}
-        <span class="small muted">{{ r.time }}</span>
-        <strong class="score">{{ r.score }}/{{ r.total }}</strong>
-      </li>
-      {% endfor %}
-    </ol>
-    {% else %}<p class="muted pad">No one has finished the {{ t.board.round|lower }} yet.</p>{% endif %}
-    {% else %}
-    <div class="card-head"><h3 class="grow">Ranking</h3></div>
-    <p class="muted pad">The ranking appears once the first round opens{% if t.starts_at %} on {{ t.starts_at|date:'j F' }}{% endif %}.</p>
-    {% endif %}
-  </div>
-</div>
+<a class="back" href="{% url 'web:tournaments' %}"><i class="ph ph-arrow-left"></i>All tournaments</a>
+<h2>The rounds</h2>
+<ol class="rounds">
+  {% for r in t.round_list %}
+  <li class="round r-{{ r.state }}">
+    {% if r.state == 'open' %}<span class="status s-live"><i class="dot"></i>Open now</span>{% elif r.state == 'closed' %}<span class="status">Closed</span>{% else %}<span class="status">Opens {{ r.opens_at|date:'j M' }}</span>{% endif %}
+    <h3>{{ r.name }}</h3>
+    <p class="when">{{ r.opens_at|date:'D j M, H:i' }} to {{ r.closes_at|date:'D j M, H:i' }}</p>
+    <p>{{ r.question_count }} questions, {{ r.time_limit_minutes }} minutes. {% if r.advance %}Top {{ r.advance }} go through.{% else %}The last round.{% endif %}{% if r.players %} {{ r.players }} sat it.{% endif %}</p>
+    {% if r.attempt and r.attempt.submitted %}<p class="mine"><span>You: {{ r.attempt.score }}/{{ r.attempt.total }}{% if r.attempt.rank %}, number {{ r.attempt.rank }}{% endif %}</span><a href="{% url 'web:exam' r.attempt.exam_id %}">Review</a></p>
+    {% elif r.attempt %}<div><a class="btn" href="{% url 'web:exam' r.attempt.exam_id %}">Continue</a></div>
+    {% elif r.can_start %}<form method="post" action="{% url 'web:tournament_round_start' t.id r.number %}" onsubmit="return confirm('You get one attempt and the {{ r.time_limit_minutes }}-minute timer starts now. Ready?')">{% csrf_token %}<button class="btn">Start {{ r.name }}</button></form>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+<h2 class="section-title">{% if t.board %}{{ t.board.round }} ranking{% else %}Ranking{% endif %}</h2>
+{% if t.board.rows %}{% include 'web/partials/board.html' with rows=t.board.rows %}<p class="board-note">Ranked by score, then by time.{% if t.board.advance %} The top {{ t.board.advance }} go through.{% endif %}</p>
+{% elif t.board %}<p class="muted">No one has finished the {{ t.board.round|lower }} yet.</p>
+{% else %}<p class="muted">The ranking appears once the first round opens{% if t.starts_at %} on {{ t.starts_at|date:'j F' }}{% endif %}.</p>{% endif %}
 {% endblock %}

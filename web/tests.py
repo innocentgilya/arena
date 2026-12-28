@@ -59,9 +59,33 @@ class WebAppTests(TestCase):
         res = self.sign_in()
         self.assertRedirects(res, '/dashboard/', fetch_redirect_response=False)
         page = self.client.get('/dashboard/')
-        self.assertContains(page, ', Amani</h1>')  # real name for the learner themselves
-        self.assertContains(page, '@amani.w')
-        self.assertContains(page, 'data-label="Learn"')  # slim rail with hover labels
+        self.assertContains(page, ', Amani</p>')  # real name for the learner themselves
+        self.assertContains(page, '<span>Learn</span>')  # side bar with labels
+
+    def test_class_picked_at_sign_up_fills_in_the_first_profile(self):
+        page = self.client.get('/signup/')
+        self.assertContains(page, 'Which class are you in?')
+        self.client.post('/signup/', {'grade': 'Form 3', 'username': 'Baraka', 'email': 'b2@example.com',
+                                      'password': 'a-long-pass-99'})
+        self.user = User.objects.get(email='b2@example.com')
+        self.subscribe()
+        self.assertContains(self.client.get('/profiles/new/'), '<option value="Form 3" selected>Form 3</option>', html=True)
+
+    def test_fan_lights_feathers_with_progress(self):
+        from web.templatetags.brand import fan, lit
+        self.assertEqual([lit(0, 8), lit(1, 8), lit(7, 8), lit(8, 8), lit(1, 20), lit(19, 20)], [0, 1, 7, 8, 1, 7])
+        self.assertEqual(fan(3, 8).count('#d5e0f5'), 5)  # five feathers still to light
+        self.assertEqual(fan(8, 8, mastered=False).count('#d5e0f5'), 1)  # all answered, not mastered
+
+    def test_exam_scores_by_month(self):
+        self.sign_in()
+        self.assertContains(self.client.get('/exams/'), 'your score for each month shows here')
+        for days, score in ((70, 4), (1, 9)):
+            Exam.objects.create(profile=self.profile, title='Mock', total=10, score=score,
+                                submitted_at=timezone.now() - timedelta(days=days))
+        scores = self.client.get('/exams/').context['scores']
+        self.assertEqual([b['pct'] for b in scores['bars']], [40, 90])
+        self.assertEqual(scores['up'], 50)
 
     def test_wrong_password_is_refused(self):
         res = self.client.post('/signin/', {'email': 'amani@example.com', 'password': 'nope'})
@@ -208,7 +232,10 @@ class WebAppTests(TestCase):
             mastered = mastered or 'Level mastered!' in res.content.decode()
         self.assertTrue(mastered)
         self.assertEqual(self.client.get(f'/learn/level/{self.step2.id}/').status_code, 200)
-        self.assertContains(self.client.get('/dashboard/'), 'Continue where you left off')
+        home = self.client.get('/dashboard/')
+        self.assertEqual(home.context['hero']['step'], self.step2)  # the headline points at the next level
+        self.assertContains(home, 'from <span class="mark">level 3</span>')
+        self.assertContains(self.client.get('/learn/'), 'Continue where you left off')
 
     def test_wrong_answer_shows_the_working(self):
         self.sign_in()
@@ -319,8 +346,8 @@ class WebAppTests(TestCase):
         for q in self.step1.questions.all()[:6]:
             Attempt.objects.create(profile=self.profile, question=q, step=self.step1, is_correct=False)
         page = self.client.get('/exams/')
-        self.assertContains(page, 'Topic test · Indices and Logarithms')
-        self.assertContains(page, 'you get 0% right')
+        self.assertContains(page, 'aria-label="Practise Indices and Logarithms"')
+        self.assertContains(page, '0% right')
 
     def test_exam_builder_is_staff_only(self):
         self.sign_in()
@@ -431,6 +458,45 @@ class WebAppTests(TestCase):
 
     # ------------------------------------------------------------ usernames, schools, home, grades
 
+    def test_profile_photo_is_cropped_where_the_learner_put_it(self):
+        import io
+        from PIL import Image
+        self.sign_in()
+        url = f'/profiles/{self.profile.id}/edit/'
+        base = {'name': 'Amani Wanjiku', 'handle': 'amani.w', 'school': 'Maseno School', 'grade': 'Form 2'}
+
+        def photo():  # 900 x 300: red, green and blue thirds
+            img = Image.new('RGB', (900, 300))
+            for i, c in enumerate([(255, 0, 0), (0, 255, 0), (0, 0, 255)]):
+                img.paste(c, (i * 300, 0, (i + 1) * 300, 300))
+            out = io.BytesIO()
+            img.save(out, 'PNG')
+            return ContentFile(out.getvalue(), name='me.png')
+
+        def saved():
+            self.profile.refresh_from_db()
+            img = Image.open(self.profile.profile_picture)
+            r, g, b = img.getpixel((img.width // 2, img.height // 2))
+            return img.size, 'red' if r > 200 else 'green' if g > 200 else 'blue' if b > 200 else '?'
+        for crop, want in (('0.66667,0,1', ((300, 300), 'blue')), ('0,0,0.5', ((150, 150), 'red')),
+                           ('', ((300, 300), 'green')), ('nan,0,1', ((300, 300), 'green')), ('9,9,9', ((300, 300), 'green'))):
+            res = self.client.post(url, {**base, 'crop': crop, 'profile_picture': photo()})
+            self.assertRedirects(res, '/account/', fetch_redirect_response=False)
+            self.assertEqual(saved(), want, crop)
+        # saving other details keeps the photo; a broken file is refused
+        self.client.post(url, base)
+        self.assertEqual(saved()[1], 'green')
+        res = self.client.post(url, {**base, 'profile_picture': ContentFile(b'not a photo', name='x.png')})
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.context['form'].errors['profile_picture'])
+        # a colour instead: one of five
+        self.client.post(url, {**base, 'profile_picture-clear': 'on', 'avatar_colour': 'purple'})
+        self.profile.refresh_from_db()
+        self.assertFalse(self.profile.profile_picture)
+        self.assertContains(self.client.get('/account/'), 'avatar lg c-purple')
+        self.assertContains(self.client.get(url), 'name="avatar_colour"', count=5)
+        self.assertEqual(self.client.post(url, {**base, 'avatar_colour': 'pink'}).status_code, 200)
+
     def test_profile_form_sets_username_and_school(self):
         from userauths.models import School
         self.sign_in()
@@ -480,10 +546,59 @@ class WebAppTests(TestCase):
         self.sign_in()
         page = self.client.get('/dashboard/')
         self.assertContains(page, 'data-billboard')
-        self.assertContains(page, 'Weekly challenge')          # this week's challenge slide
+        self.assertContains(page, 'Weekly challenge')          # this week's challenge
         self.assertContains(page, 'XP to overtake')            # rank neighbours
         self.assertContains(page, 'Maseno School')              # 6 learners: the school is ranked
         self.assertContains(page, 'Coming up')
+
+    def test_exam_board_reminder_is_set_emailed_once_and_removed(self):
+        from datetime import datetime
+        from django.core import mail
+        from learning.models import ExamReminder
+        self.sign_in()
+
+        def on(y, m, d):
+            return mock.patch('django.utils.timezone.now', return_value=timezone.make_aware(datetime(y, m, d, 9)))
+        with on(2027, 3, 10):
+            self.sign_in()
+            board = self.client.get('/dashboard/').context['exam']
+            self.assertTrue(board['open'])
+            self.assertEqual([str(board['date']), str(board['remind_on'])], ['2027-03-31', '2027-03-30'])
+            self.assertContains(self.client.post('/exams/reminder/', follow=True), 'Tuesday 30 March')
+            self.assertContains(self.client.get('/dashboard/'), 'Reminder set')
+            call_command('send_renewal_reminders', stdout=mock.MagicMock())
+            self.assertEqual(len(mail.outbox), 0)  # not yet
+        with on(2027, 3, 30):
+            call_command('send_renewal_reminders', stdout=mock.MagicMock())
+            call_command('send_exam_reminders', stdout=mock.MagicMock())
+            self.assertEqual([m.subject for m in mail.outbox], ['March 2027 exam closes soon'])
+            self.assertIn(f"/exams/challenge/{board['challenge_id']}/", mail.outbox[0].body)
+        # once the open paper is finished, the board shows the next exam
+        with on(2027, 3, 31):
+            self.sign_in()
+            self.client.post(f"/compete/challenge/{board['challenge_id']}/start/")
+            exam = Exam.objects.get(profile=self.profile, challenge_id=board['challenge_id'])
+            self.client.post(f'/exams/{exam.id}/submit/')
+            page = self.client.get('/dashboard/')
+            self.assertContains(page, 'Exam coming, opens tomorrow')
+            self.assertEqual(page.context['exam']['title'], 'April 2027 exam')
+            self.client.post('/exams/reminder/')
+            self.assertEqual(ExamReminder.objects.filter(moment='opens', emailed=False).count(), 1)
+            self.client.post('/exams/reminder/')
+            self.assertFalse(ExamReminder.objects.filter(moment='opens').exists())
+
+    def test_no_exam_reminder_after_finishing_the_paper(self):
+        from learning import exam_reminders
+        from learning.models import ExamReminder, WeeklyChallenge
+        self.sign_in()
+        board = self.client.get('/dashboard/').context['exam']
+        paper = WeeklyChallenge.objects.get(id=board['challenge_id'])
+        today = timezone.localdate()
+        ExamReminder.objects.create(profile=self.profile, moment='closes', title=paper.title, challenge=paper,
+                                    event_on=today, remind_on=today)
+        self.assertEqual(len(list(exam_reminders.due())), 1)
+        Exam.objects.create(profile=self.profile, challenge=paper, title=paper.title, total=40, submitted_at=timezone.now())
+        self.assertEqual(list(exam_reminders.due()), [])
 
     def test_winners_reactions_toggle(self):
         self.sign_in()
@@ -534,7 +649,7 @@ class WebAppTests(TestCase):
         page = self.client.get('/compete/')
         self.assertContains(page, 'Start the challenge')
         self.assertContains(page, 'XP leaderboard')
-        challenge_id = page.context['challenge']['id']
+        challenge_id = page.context['weekly']['id']
         res = self.client.post(f'/compete/challenge/{challenge_id}/start/')
         exam = Exam.objects.get(profile=self.profile, kind=Exam.Kind.CHALLENGE)
         self.assertRedirects(res, f'/exams/{exam.id}/', fetch_redirect_response=False)

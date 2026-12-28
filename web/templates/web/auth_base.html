@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
 {% include 'web/partials/head.html' %}
@@ -6,6 +6,17 @@
 </head>
 <body>
 {% include 'web/partials/messages.html' %}
-<main class="auth">{% block content %}{% endblock %}</main>
+<div class="auth">
+  <div class="auth-photo">
+    <img src="{% static 'web/img/boyStudying.jpg' %}" alt="A student with headphones revising from a book">
+    <a href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a>
+    <p class="display">Practice<br><span class="lime">makes perfect</span></p>
+  </div>
+  <main class="auth-main">
+    <a class="auth-logo" href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a>
+    <div class="auth-top">{% block top %}{% endblock %}</div>
+    <div class="auth-body">{% block content %}{% endblock %}</div>
+  </main>
+</div>
 </body>
 </html>

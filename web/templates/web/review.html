@@ -62,7 +62,7 @@
 </div>
 {% endif %}
 {% else %}
-<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph-fill ph-check-circle"></i></span><h3>Nothing here</h3><p class="muted">{% if status == 'draft' %}No questions are waiting for review.{% elif status == 'reported' %}No open reports. Learners haven't flagged anything.{% else %}No {{ status }} questions match these filters.{% endif %}</p></div>
+<div class="panel wash empty"><span class="tile lg" ><i class="ph-fill ph-check-circle"></i></span><h3>Nothing here</h3><p class="muted">{% if status == 'draft' %}No questions are waiting for review.{% elif status == 'reported' %}No open reports. Learners haven't flagged anything.{% else %}No {{ status }} questions match these filters.{% endif %}</p></div>
 {% endif %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {

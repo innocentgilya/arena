@@ -7,6 +7,8 @@ import re
 
 from userauths.models import HANDLE_RE, Profile, School
 
+from . import photos
+
 User = get_user_model()
 
 
@@ -15,7 +17,11 @@ class SignInForm(forms.Form):
     password = forms.CharField(widget=forms.PasswordInput)
 
 
+CLASSES = [(f'Form {n}', f'Form {n}') for n in range(1, 5)] + [(f'Grade {n}', f'Grade {n}') for n in (7, 8, 9)]
+
+
 class SignUpForm(forms.Form):
+    grade = forms.ChoiceField(label='Class', choices=CLASSES, required=False, widget=forms.RadioSelect)
     username = forms.CharField(label='Your name', max_length=100)
     email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput, min_length=8,
@@ -44,18 +50,21 @@ class ProfileForm(forms.ModelForm):
                   'Avoid your full name or phone number.')
     school = forms.CharField(label='School', max_length=120,
                              help_text='Start typing and pick your school. Not listed? Type its full name.')
+    crop = forms.CharField(required=False, widget=forms.HiddenInput)  # see photos.parse_crop
 
     class Meta:
         model = Profile
-        fields = ['name', 'handle', 'school', 'grade', 'show_school', 'profile_picture']
-        labels = {'name': 'Your name', 'profile_picture': 'Picture (optional, only you see it)',
+        fields = ['name', 'handle', 'school', 'grade', 'show_school', 'profile_picture', 'avatar_colour']
+        labels = {'name': 'Your name', 'profile_picture': 'Profile picture',
                   'show_school': 'Show my school next to my username'}
-        help_texts = {'name': 'Only you see this.'}
+        help_texts = {'profile_picture': 'Shown on your account and next to what you post in Community. Never on tables.'}
+        widgets = {'profile_picture': forms.FileInput(attrs={'accept': 'image/*'})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.school_ref_id:
             self.initial['school'] = self.instance.school_ref.name
+        self.fields['avatar_colour'].required = False
         self.fields['handle'].widget.attrs.update({'autocomplete': 'off', 'autocapitalize': 'none',
                                                    'spellcheck': 'false'})
         self.fields['school'].widget.attrs.update({'list': 'school-list', 'autocomplete': 'off'})
@@ -73,6 +82,24 @@ class ProfileForm(forms.ModelForm):
         if Profile.objects.filter(handle=handle).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError(f'@{handle} is taken. Try another.')
         return handle
+
+    def clean_avatar_colour(self):
+        return self.cleaned_data.get('avatar_colour') or self.instance.avatar_colour
+
+    def clean(self):
+        data = super().clean()
+        upload = self.files.get('profile_picture')
+        if upload and data.get('profile_picture'):
+            if upload.size > photos.MAX_BYTES:
+                self.add_error('profile_picture', 'That photo is too big. Choose one under 12 MB.')
+                return data
+            try:
+                data['profile_picture'] = photos.square(upload, photos.parse_crop(data.get('crop')))
+            except Exception:  # noqa: BLE001 - Pillow raises many kinds for a damaged photo
+                self.add_error('profile_picture', 'We could not read that photo. Try another one.')
+        elif self.data.get('profile_picture-clear'):
+            data['profile_picture'] = False  # Django's way of saying "remove it"
+        return data
 
     def clean_school(self):
         name = ' '.join((self.cleaned_data.get('school') or '').split())

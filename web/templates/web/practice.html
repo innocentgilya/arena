@@ -1,46 +1,48 @@
 {% extends 'web/base.html' %}
-{% load notes %}
+{% load notes brand %}
 {% block title %}{{ step.title }}{% endblock %}
-{% block wrapclass %} narrow{% endblock %}
-{% block content %}
-<a class="back" href="{% url 'web:topic' step.topic_id %}"><i class="ph ph-arrow-left"></i>{{ step.topic.name }}</a>
-<div class="practice-top">
-  <strong>Level {{ step.order }}: {{ step.title }}</strong>
-  <div class="bar{% if progress.state == 'mastered' %} good{% endif %}"><i style="width:{{ progress_pct }}%"></i></div>
-  {% if result %}<span class="chip xp"><i class="ph-fill ph-lightning"></i>+{{ result.xp_gained }} XP</span>{% endif %}
-</div>
-
-{% if result.mastered_now %}
-<div class="celebrate"><i class="ph-fill ph-trophy"></i><h2 style="margin-top:6px">Level mastered!</h2><p class="muted">You unlocked the next level.</p>
-  <div class="row" style="justify-content:center;margin-top:14px"><a class="btn ghost" href="{% url 'web:practice' step.id %}">Keep practising</a><a class="btn" href="{% url 'web:topic' step.topic_id %}">Next level <i class="ph-bold ph-arrow-right"></i></a></div></div>
-{% endif %}
+{% block shell %}
+{% include 'web/partials/messages.html' %}
+<main class="page focus"><div class="wrap">
+<header class="focus-top">
+  <a class="close" href="{% url 'web:topic' step.topic_id %}" aria-label="Back to {{ step.topic.name }}" title="Back to {{ step.topic.name }}"><i class="ph ph-x"></i></a>
+  <div class="grow"><h1 class="display">Level {{ step.order }}</h1><p class="sub">{{ step.title }}</p></div>
+  <button type="button" class="icon-btn" id="sound-toggle" title="Sounds on" aria-label="Turn sounds off"><i class="ph ph-speaker-high"></i></button>
+  {% if progress.state == 'mastered' %}<span class="display tally lime">Mastered</span>{% fan tone='dark' %}
+  {% else %}<span class="display tally" title="{{ progress.accuracy }}% right, you need {{ progress.target_accuracy }}%">{{ progress.answered }} of {{ progress.required }}</span>{% fan progress.answered progress.required tone='dark' mastered=False %}{% endif %}
+</header>
 
 {% if step.notes %}
-<details class="card level-notes"{% if notes_open %} open{% endif %}>
-  <summary><span class="tile"><i class="ph-fill ph-book-open-text"></i></span><span class="grow"><strong>Notes for this level</strong><span class="small muted">{% if notes_open %}Read these first, then answer below.{% else %}The key rules and examples, if you need them.{% endif %}</span></span><i class="ph-bold ph-caret-down caret"></i></summary>
+<div class="focus-notes"><details class="card level-notes"{% if notes_open %} open{% endif %}>
+  <summary><span class="tile"><i class="ph ph-book-open-text"></i></span><span class="grow"><strong>Notes for this level</strong><span class="small muted">{% if notes_open %}Read these first, then answer below.{% else %}The key rules and examples, if you need them.{% endif %}</span></span><i class="ph-bold ph-caret-down caret"></i></summary>
   <div class="notes-body">{{ step.notes|notes }}</div>
-</details>
+</details></div>
 {% endif %}
 
 {% if question %}
-<form class="card pad practice-form" method="post" action="{% url 'web:practice' step.id %}">{% csrf_token %}
+<form class="practice-form" method="post" action="{% url 'web:practice' step.id %}">{% csrf_token %}
   <input type="hidden" name="question" value="{{ question.id }}">
   <input type="hidden" name="started" value="{{ started }}">
-  <p class="small muted" style="margin-bottom:12px">{% if progress.state == 'mastered' %}<span style="color:var(--good);font-weight:800">Mastered</span> · practising to stay sharp{% else %}Mastery: {{ progress.answered }}/{{ progress.required }} answered · {{ progress.accuracy }}% right · need {{ progress.target_accuracy }}%{% endif %}</p>
-  {% include 'web/partials/question.html' with q=question reveal=result sel=selected typed=typed %}
-  {% if not result and question.hint %}<details class="hint"><summary><i class="ph ph-lightbulb"></i>Show a hint</summary><p>{{ question.hint }}</p></details>{% endif %}
-
-  {% if result %}
-  <div class="feedback {% if result.correct %}good{% else %}bad{% endif %}" data-result="{% if result.correct %}correct{% else %}wrong{% endif %}" data-xp="{{ result.xp_gained }}">
-    <i class="ph-fill {% if result.correct %}ph-check-circle{% else %}ph-x-circle{% endif %}" style="font-size:34px"></i>
-    <div class="grow"><div class="big">{% if result.correct %}{{ praise }}{% else %}Not quite{% endif %}</div><div class="small muted">+{{ result.xp_gained }} XP{% if not result.correct %} for trying · read the working above{% endif %}</div></div>
-    <a class="btn {% if result.correct %}good{% else %}bad{% endif %}" href="{% url 'web:practice' step.id %}" autofocus>Continue <i class="ph-bold ph-arrow-right"></i></a>
+  <div class="focus-body">
+    {% include 'web/partials/question.html' with q=question reveal=result sel=selected typed=typed %}
+    {% if not result and question.hint %}<details class="hint"><summary><i class="ph ph-lightbulb"></i>Show a hint</summary><p>{{ question.hint }}</p></details>{% endif %}
   </div>
+  {% if result %}
+  <div class="feedback {% if result.correct %}good{% else %}bad{% endif %}" data-result="{% if result.correct %}correct{% else %}wrong{% endif %}" data-xp="{{ result.xp_gained }}"><div>
+    {% if result.mastered_now %}
+    <div role="status"><p class="big display">Level mastered!</p><p>+{{ result.xp_gained }} XP. {{ progress.accuracy }}% right.</p></div>
+    <div class="row"><a class="btn white" href="{% url 'web:practice' step.id %}">Keep practising</a><a class="btn navy" href="{% url 'web:topic' step.topic_id %}" autofocus>See your levels</a></div>
+    {% else %}
+    <div role="status"><p class="big display">{% if result.correct %}{{ praise }}{% else %}Not quite{% endif %}</p><p>+{{ result.xp_gained }} XP{% if not result.correct %} for trying. Read the working above.{% elif progress.state != 'mastered' %}. {{ progress.accuracy }}% right so far, you need {{ progress.target_accuracy }}%.{% endif %}</p></div>
+    <a class="btn navy" href="{% url 'web:practice' step.id %}" autofocus>Continue</a>
+    {% endif %}
+  </div></div>
   {% else %}
-  <div class="feedback"><span class="small muted grow">Tip: press 1–4 to choose, Enter to check.</span><button class="btn" type="submit">Check</button></div>
+  <div class="feedback"><div><span class="muted wide-only">Press 1 to 4 to choose, Enter to check.</span><button class="btn" type="submit">Check</button></div></div>
   {% endif %}
 </form>
 {% else %}
-<div class="card pad" style="text-align:center"><span class="tile lg" style="margin:0 auto 10px"><i class="ph ph-hourglass"></i></span><h2>Questions on the way</h2><p class="muted">Questions for this level are still being reviewed. Check back soon.</p></div>
+<div class="focus-body empty"><h2>Questions on the way</h2><p class="muted" style="margin-top:12px">Questions for this level are still being reviewed. Check back soon.</p><a class="btn" href="{% url 'web:topic' step.topic_id %}">Back to the topic</a></div>
 {% endif %}
+</div></main>
 {% endblock %}
