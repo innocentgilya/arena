@@ -1,4 +1,25 @@
-<footer class="site-footer">
-  <a href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a>
-  <p>Kenyan maths practice, one level at a time.</p>
+{% load brand %}<footer class="site-footer">
+  {% fan cls='ft-fan' %}
+  <div class="ft-top">
+    <div class="ft-brand">
+      <a href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a>
+      <p>Kenyan maths practice, one level at a time. For 8-4-4 Form 1 to 4 and CBC Grade 7 to 9.</p>
+    </div>
+    <nav class="ft-links" aria-label="Footer">
+      <div><p class="ft-h" id="ft-a">Explore</p><ul aria-labelledby="ft-a">
+        <li><a href="{% url 'web:landing' %}#why">Why StudyArena</a></li>
+        <li><a href="{% url 'web:landing' %}#how">How it works</a></li>
+        <li><a href="{% url 'web:landing' %}#compete">Compete</a></li>
+        <li><a href="{% url 'web:landing' %}#devices">Phone, tablet, laptop</a></li></ul></div>
+      <div><p class="ft-h" id="ft-b">Parents</p><ul aria-labelledby="ft-b">
+        <li><a href="{% url 'web:landing' %}#parents">For parents</a></li>
+        <li><a href="{% url 'web:landing' %}#plans">Plans and prices</a></li>
+        <li><a href="{% url 'web:landing' %}#faq">Common questions</a></li></ul></div>
+      <div><p class="ft-h" id="ft-c">Account</p><ul aria-labelledby="ft-c">
+        <li><a href="{% url 'web:signup' %}">Create an account</a></li>
+        <li><a href="{% url 'web:signin' %}">Sign in</a></li>
+        <li><a href="{% url 'web:password_forgot' %}">Forgot password</a></li></ul></div>
+    </nav>
+  </div>
+  <div class="ft-end"><p>© {% now 'Y' %} StudyArena</p><p>Pay with M-Pesa or card</p><a href="#top">Back to top <i class="ph-bold ph-arrow-up" aria-hidden="true"></i></a></div>
 </footer>

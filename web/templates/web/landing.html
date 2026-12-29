@@ -50,7 +50,10 @@
     <li><b class="display">2</b><div><h3>Practise one level</h3><p>Get 80% right to unlock the next one.</p></div></li>
     <li><b class="display">3</b><div><h3>Test yourself</h3><p>Build a timed exam, then come back tomorrow to keep your streak.</p></div></li>
   </ol>
-  <img class="lp-screen reveal" src="{% static 'web/img/landing/screen-web-topic.jpg' %}" alt="The levels of a topic in the StudyArena web app, rising like steps" loading="lazy">
+  <div class="lp-duo reveal">
+    {% include 'web/partials/device_laptop.html' with src='web/img/landing/laptop-topic.webp' alt='The levels of a topic on a laptop, rising like steps' %}
+    {% include 'web/partials/device_phone.html' with src='web/img/landing/phone-levels.webp' alt='The same levels on a phone' %}
+  </div>
 </section>
 
 <section class="lp-section navy lp-two" id="game">
@@ -64,7 +67,7 @@
       <div><h3>{{ trophies }} trophies</h3><p>From your first answer to a 30-day streak.</p></div>
     </div>
   </div>
-  <div class="lp-phone reveal"><img src="{% static 'web/img/landing/screen-ph-answered.jpg' %}" alt="A maths question answered correctly in the StudyArena phone app" loading="lazy"></div>
+  <div class="lp-phone reveal">{% include 'web/partials/device_phone.html' with src='web/img/landing/phone-right.webp' alt='A maths question answered correctly on a phone' end='lime' %}</div>
 </section>
 
 <section class="lp-section blue lp-two" id="compete">
