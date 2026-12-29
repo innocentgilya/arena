@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import manage_views, views
+from . import manage_views, password_reset, views
 
 app_name = 'web'
 
@@ -9,6 +9,9 @@ urlpatterns = [
     path('signin/', views.signin, name='signin'),
     path('signup/', views.signup, name='signup'),
     path('signout/', views.signout, name='signout'),
+    path('password/forgot/', password_reset.Forgot.as_view(), name='password_forgot'),
+    path('password/sent/', password_reset.Sent.as_view(), name='password_sent'),
+    path('password/new/<uidb64>/<token>/', password_reset.New.as_view(), name='password_new'),
 
     path('profiles/', views.profiles, name='profiles'),
     path('profiles/new/', views.profile_form, name='profile_new'),

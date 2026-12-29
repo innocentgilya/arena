@@ -250,7 +250,9 @@ PAYSTACK_BASE_URL = 'https://api.paystack.co'
 # The address people use to reach the site, for links in emails (no trailing slash).
 SITE_URL = config('SITE_URL', default='http://localhost:8000').rstrip('/')
 
-# Email (renewal reminders). With no EMAIL_HOST, emails are printed to the console instead
+PASSWORD_RESET_TIMEOUT = 24 * 60 * 60  # the emails and pages say "24 hours"
+
+# Email (password resets and reminders). With no EMAIL_HOST, emails are printed to the console instead
 # of sent, which is what you want on your own computer. In production use an email
 # provider's SMTP details (Brevo, Mailgun, SendGrid, Zoho, Google Workspace...).
 EMAIL_HOST = config('EMAIL_HOST', default='')
@@ -307,6 +309,8 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
+    'TOKEN_REFRESH_SERIALIZER': 'api.serializers.RefreshSerializer',
+    'CHECK_REVOKE_TOKEN': True,  # changing the password signs the phone app out too
 }
 
 # Opening a book or past paper PDF through the API needs an active, verified plan.

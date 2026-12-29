@@ -3,6 +3,9 @@ import datetime
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.tokens import AccessToken
 
 from library.models import Book, PastPapaer, UserBook
 from payments.models import Payment, SubscriptionPlan
@@ -15,6 +18,15 @@ User = get_user_model()
 
 
 # ---------------------------------------------------------------- accounts
+
+class RefreshSerializer(TokenRefreshSerializer):
+    """Refuses (401) once the password has changed or the account is off, so the app asks to sign in again."""
+
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        JWTAuthentication().get_user(AccessToken(data['access']))
+        return data
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)

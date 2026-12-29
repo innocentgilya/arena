@@ -156,7 +156,7 @@ https://YOUR-CLOUD-RUN-URL/api/payments/webhook/
 
 Do this separately for test mode and live mode. The server only accepts webhooks signed with your Paystack secret key.
 
-**Email.** Reminders need an email provider that offers SMTP. Brevo, Mailgun, SendGrid and Zoho all have free or cheap plans, as does Google Workspace if you use it. Verify your sending domain with the provider so emails don't land in spam. Put the password in the `email-password` secret (step 5), then:
+**Email.** Password resets and reminders need an email provider that offers SMTP. Brevo, Mailgun, SendGrid and Zoho all have free or cheap plans, as does Google Workspace if you use it. Verify your sending domain with the provider so emails don't land in spam. Put the password in the `email-password` secret (step 5), then:
 
 ```bash
 gcloud run services update studyarena --region $REGION --update-env-vars \

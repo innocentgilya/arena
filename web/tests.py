@@ -1,10 +1,13 @@
 import json
+import re
 import shutil
 import tempfile
 from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -61,6 +64,50 @@ class WebAppTests(TestCase):
         page = self.client.get('/dashboard/')
         self.assertContains(page, ', Amani</p>')  # real name for the learner themselves
         self.assertContains(page, '<span>Learn</span>')  # side bar with labels
+
+    @override_settings(SITE_URL='https://arena.test')
+    def test_forgotten_password_is_reset_by_email(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.assertContains(self.client.get('/signin/'), 'href="/password/forgot/"')
+        old_app = self.client.post('/api/auth/login/', {'email': 'amani@example.com', 'password': 'pw-123456789'},
+                                   content_type='application/json').json()
+        bearer = {'Authorization': f"Bearer {old_app['access']}"}
+        self.assertEqual(self.client.get('/api/auth/me/', headers=bearer).status_code, 200)
+
+        def renew():
+            return self.client.post('/api/auth/refresh/', {'refresh': old_app['refresh']},
+                                    content_type='application/json').status_code
+        self.assertEqual(renew(), 200)
+
+        # an unknown email gets the same page and no message
+        for email, sent in (('nobody@example.com', 0), ('Amani@example.com', 1), ('amani@example.com', 1)):
+            res = self.client.post('/password/forgot/', {'email': email}, headers={'host': 'localhost'})
+            self.assertRedirects(res, '/password/sent/')
+            self.assertEqual(len(mail.outbox), sent)  # the third is too soon after the second
+        self.assertEqual(mail.outbox[0].to, ['amani@example.com'])
+        link = re.search(r'https://arena\.test(/password/new/\S+)', mail.outbox[0].body).group(1)
+
+        form = self.client.get(link, follow=True)
+        self.assertContains(form, 'Save new password')
+        url = form.redirect_chain[-1][0]
+        self.assertContains(self.client.post(url, {'new_password1': '12345678', 'new_password2': '12345678'}), 'too common')
+        res = self.client.post(url, {'new_password1': 'mango-tree-42', 'new_password2': 'mango-tree-42'}, follow=True)
+        self.assertContains(res, 'Your password is changed')
+        self.assertContains(self.sign_in(), 'Wrong email or password')
+        self.assertEqual(self.client.get('/api/auth/me/', headers=bearer).status_code, 401)
+        self.assertEqual(renew(), 401)  # the app then shows its sign-in screen
+        self.assertContains(self.client.get(link, follow=True), 'Send a new link')  # works once
+        self.assertRedirects(self.client.post('/signin/', {'email': 'amani@example.com', 'password': 'mango-tree-42'}),
+                             '/dashboard/', fetch_redirect_response=False)
+
+    def test_a_mail_outage_does_not_break_the_forgotten_password_page(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        with mock.patch('web.password_reset.send_mail', side_effect=OSError), self.assertLogs('web.password_reset'):
+            self.assertRedirects(self.client.post('/password/forgot/', {'email': 'amani@example.com'}), '/password/sent/')
+        self.client.post('/password/forgot/', {'email': 'amani@example.com'})
+        self.assertEqual(len(mail.outbox), 1)  # can try again straight away
 
     def test_class_picked_at_sign_up_fills_in_the_first_profile(self):
         page = self.client.get('/signup/')
