@@ -8,13 +8,13 @@
 </head>
 <body class="landing lp">
 
+<nav class="lp-nav stick" id="lp-nav" aria-label="Main">
+  <a href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a>
+  <div class="lp-links"><a href="#how">How it works</a><a href="#compete">Compete</a><a href="#parents">For parents</a><a href="#plans">Plans</a></div>
+  <a class="lp-signin" href="{% url 'web:signin' %}">Sign in</a>
+</nav>
 <header class="lp-hero" id="top">
   <img class="bg" src="{% static 'web/img/groupStudying.jpg' %}" alt="">
-  <nav class="lp-nav" aria-label="Main">
-    <a href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a>
-    <div class="lp-links"><a href="#how">How it works</a><a href="#compete">Compete</a><a href="#parents">For parents</a><a href="#plans">Plans</a></div>
-    <a class="lp-signin" href="{% url 'web:signin' %}">Sign in</a>
-  </nav>
   <div class="lp-hero-copy">
     <p class="kicker">Kenyan maths · 8-4-4 and CBC</p>
     <h1><span class="sr">Practice makes perfect. </span><span aria-hidden="true">Practice<br><span class="lime">makes perfect</span></span><span class="sub">One <span class="mark">level</span> at a time</span></h1>

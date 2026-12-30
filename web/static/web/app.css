@@ -72,6 +72,7 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 800; }
 .rail .push { flex: 1 1 20px; }
 .topbar { position: sticky; top: 0; z-index: 30; background: var(--navy); color: #fff; display: flex; align-items: center; gap: 18px; min-height: var(--topbar); padding: 6px var(--gutter); }
 .brand-sm { display: none; }
+.top-name { flex: none; font: italic 800 30px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; color: #fff; } .top-name span { color: var(--lime); } .top-name:hover { color: #fff; }
 .search { flex: 0 1 440px; position: relative; }
 .search input { width: 100%; height: 40px; border: 0; border-radius: 8px; background: var(--navy-700); padding: 0 16px 0 50px; font: 600 16px Nunito, system-ui, sans-serif; color: #fff; }
 .search input::placeholder { color: var(--on-navy); opacity: 1; }
@@ -369,7 +370,7 @@ span.pill { cursor: default; }
 /* ------------------------------------------------------------ questions */
 .q-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--muted); font-size: 16px; font-weight: 700; }
 .q-stem { font-size: clamp(24px, 2.4vw, 32px); font-weight: 800; line-height: 1.35; color: var(--ink); margin-bottom: 26px; }
-.q-diagram { max-width: 100%; border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: 22px; }
+.q-diagram { display: block; max-width: 100%; max-height: 460px; background: #fff; border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: 22px; }
 .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .option { position: relative; display: block; cursor: pointer; }
 .option input { position: absolute; opacity: 0; pointer-events: none; }
@@ -863,4 +864,30 @@ a.qcheck:hover span { color: var(--blue-700); }
   .rail { padding: 0 6px 12px; } .rail .brand { width: 74px; padding-left: 18px; } /* just the fan */
   .rail > a:not(.brand) { flex-direction: column; justify-content: center; gap: 4px; flex-basis: 58px; min-height: 44px; }
   .rail > a:not(.brand) span, .rail > a:not(.brand):is(:hover, :focus-visible) span { position: static; transform: none; padding: 0; background: none; box-shadow: none; color: inherit; font-size: 14px; opacity: 1; }
+}
+
+/* ------------------------------------------------ Admin: upload questions */
+.up-steps { display: grid; gap: 16px; margin-bottom: 20px; }
+.up-steps h2 { font-size: 28px; margin: 0 0 8px; }
+.up-steps input[type=file] { width: 100%; padding: 14px; border: 2px dashed var(--blue-300); border-radius: 8px; background: var(--blue-50); font: inherit; font-size: 16px; }
+.up-steps .field { margin: 16px 0 0; }
+.up-error { padding: 14px 18px; border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+.up-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+#upload-result { scroll-margin-top: calc(var(--topbar) + 16px); outline: 0; }
+.up-row { margin-bottom: 14px; }
+.up-row .where { margin-bottom: 10px; }
+.up-row.bad { border-color: var(--bad); }
+.up-notes { margin: 0 0 12px; padding: 10px 14px 10px 32px; border-radius: 8px; background: #fffbeb; color: #5c4400; line-height: 1.6; }
+.up-notes.bad { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+.up-row .q-stem, .review-item .q-stem { white-space: pre-line; }
+.review-note { margin: 12px 0; padding: 10px 14px; border-radius: 8px; background: #fffbeb; color: #5c4400; }
+@media (max-width: 600px) { .top-name { display: none; } } /* phones: the fan alone, so the streak and XP fit */
+@media (max-width: 480px) {
+  .me-row { flex-wrap: wrap; align-items: flex-start; } .me-row .grow { flex: 1 1 0; } .me-row .btn { flex: 1 0 100%; }
+  .books { gap: 28px 16px; } .book .meta { gap: 6px; } .book .meta .grow { min-width: 0; } .book h3 { font-size: 16px; overflow-wrap: break-word; hyphens: auto; } .book .meta .icon-btn { width: 40px; flex: none; }
+  .bb-pip { height: 44px; }
+}
+@media (max-width: 380px) {
+  .topbar { gap: 7px; } .brand-sm .fan { width: 44px; } .topbar .icon-btn { width: 38px; }
+  .focus-top { gap: 8px; } .focus-top .fan { width: 46px; height: 29px; } .focus-top h1 { white-space: nowrap; }
 }

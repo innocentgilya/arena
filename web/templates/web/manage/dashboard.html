@@ -4,6 +4,7 @@
 {% block content %}
 <div class="page-head">
   <div class="grow"><h1>Dashboard</h1><p class="muted">How learners are doing, what they find hard and what they enjoy. Totals only: anything about fewer than {{ min_group }} learners is hidden.</p></div>
+  <a class="btn" href="{% url 'web:manage_questions' %}"><i class="ph-bold ph-upload-simple"></i>Upload questions</a>
 </div>
 
 <form method="get" class="dash-filters" id="dash-filters">

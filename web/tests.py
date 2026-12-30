@@ -844,3 +844,103 @@ class RetiredRoutesTests(TestCase):
             self.assertEqual(self.client.post(url, '{"reference": "x"}', content_type='application/json').status_code,
                              404, url)
         self.assertRedirects(self.client.get('/payments/subscription-plans/'), '/plans/', fetch_redirect_response=False)
+
+
+@override_settings(MEDIA_ROOT=MEDIA,
+                   STORAGES={'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+                             'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}})
+class QuestionUploadTests(TestCase):
+    URL = '/manage/questions/'
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_kenya_maths', stdout=mock.MagicMock())
+
+    def setUp(self):
+        self.user = User.objects.create_user(email='staff@example.com', username='Staff', password='pw-123456789',
+                                             is_staff=True)
+        Profile.objects.create(user=self.user, name='Staff', grade='Form 4')
+        self.client.force_login(self.user)
+
+    def row(self, **changes):
+        return {'syllabus': '8-4-4', 'grade': 'Form 4', 'topic': 'Differentiation', 'kind': 'Number', 'level': '1',
+                'level_title': 'Gradient of a curve', 'stem': 'Find $x$ in the diagram.', 'answer': '2/3',
+                'explanation': 'Divide: $2 \\div 3$.', **changes}
+
+    def picture(self, name='curve.png', colour='red'):
+        import io
+
+        from PIL import Image
+        out = io.BytesIO()
+        Image.new('RGB', (40, 30), colour).save(out, 'PNG')
+        return ContentFile(out.getvalue(), name=name)
+
+    def send(self, rows, pictures=(), action='check'):
+        from learning.question_import import workbook
+        return self.client.post(self.URL, {'sheet': ContentFile(workbook(rows), name='q.xlsx'),
+                                           'pictures': list(pictures), 'action': action})
+
+    def test_staff_only(self):
+        self.user.is_staff = False
+        self.user.save()
+        self.assertEqual(self.client.get(self.URL).status_code, 404)
+        self.assertEqual(self.client.get(self.URL + 'template/').status_code, 404)
+        self.assertEqual(self.send([self.row()], action='save').status_code, 404)
+
+    def test_check_then_save_with_a_diagram(self):
+        before = Question.objects.count()
+        self.assertContains(self.client.get(self.URL), 'Download Excel template')
+        rows = [self.row(diagram='Curve.PNG', note='Blurred scan'),
+                self.row(stem='Pick $1+1$.', kind='Multiple choice', a='1', b='2', answer='b')]
+        page = self.send(rows, [self.picture()])
+        self.assertContains(page, '2 ready')
+        self.assertContains(page, 'data-file="curve.png"')
+        self.assertEqual(Question.objects.count(), before)
+        saved = self.send(rows, [self.picture()], 'save').json()
+        q = Question.objects.get(stem='Find $x$ in the diagram.')
+        self.assertEqual(saved, {'next': f'/review/?topic={q.topic_id}'})
+        self.assertEqual((q.status, q.answer, q.source, q.step.title), ('draft', '2/3', 'teacher', 'Gradient of a curve'))
+        self.assertTrue(q.diagram.name.startswith('question_diagrams/'))
+        mcq = Question.objects.get(stem='Pick $1+1$.')
+        self.assertEqual((mcq.correct_index, mcq.step), (1, q.step))
+        self.assertContains(self.client.get(f'/review/?topic={q.topic_id}'), 'Blurred scan')
+        # the same file again adds nothing, but the same words about another picture are a new question
+        self.assertContains(self.send(rows, [self.picture()]), '2 already added')
+        self.assertContains(self.send(rows[:1], [self.picture(colour='blue')]), '1 ready')
+
+    def test_mistakes_are_explained_and_left_out(self):
+        page = self.send([
+            self.row(topic='Diferentiation'), self.row(answer='2 1/2'), self.row(answer='5 cm'), self.row(diagram='no.png'),
+            self.row(kind='Multiple choice', a='1', b='2', answer='C'), self.row(stem='Find $x'),
+            self.row(level='3'), self.row(level='1', level_title=''), self.row(answer='1/0'), self.row(answer='nan'),
+            self.row(stem='Good one')])
+        for text in ('Did you mean &quot;Differentiation&quot;?', 'not &quot;2 1/2&quot;', 'not &quot;5 cm&quot;',
+                     '&quot;no.png&quot; was not uploaded', 'letter of the right option', 'without a partner',
+                     'created before level 2', 'has no level 1', 'not &quot;1/0&quot;', 'not &quot;nan&quot;', '1 ready', '10 to fix'):
+            self.assertContains(page, text)
+        before = Question.objects.count()
+        self.send([self.row(answer='x'), self.row(stem='Good one')], action='save')
+        self.assertEqual(Question.objects.count(), before + 1)
+
+    def test_files_that_cannot_be_used(self):
+        for name, data in (('q.xlsx', b'nope'), ('q.pdf', b'%PDF'), ('q.csv', b'Name,Age\nA,1'), ('q.csv', b'')):
+            res = self.client.post(self.URL, {'sheet': ContentFile(data, name=name)}) if data else self.client.post(self.URL)
+            self.assertEqual(res.status_code, 400, name)
+            self.assertTrue(res.json()['detail'])
+        self.assertContains(self.send([self.row(diagram='x.png')], [ContentFile(b'no', name='x.png')]),
+                            'is not a PNG, JPG or WebP picture')
+
+    def test_csv_and_template(self):
+        import csv
+        import io
+
+        import openpyxl
+        from learning.question_import import COLUMNS
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow([c[1] for c in COLUMNS])
+        w.writerow([self.row().get(c[0], '') for c in COLUMNS])
+        self.assertContains(self.client.post(self.URL, {'sheet': ContentFile(out.getvalue().encode(), name='q.csv')}), '1 ready')
+        book = openpyxl.load_workbook(io.BytesIO(self.client.get(self.URL + 'template/').content))
+        self.assertEqual(book.sheetnames, ['Questions', 'Examples', 'Topics', 'How to fill it in'])
+        self.assertEqual(book['Questions']['N2'].number_format, '@')

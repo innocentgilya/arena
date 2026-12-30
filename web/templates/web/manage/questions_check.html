@@ -1,0 +1,25 @@
+{% with ready=result.ready|length broken=result.broken|length dup=result.duplicates|length %}
+<h2>3. Check and save</h2>
+<div class="up-sum">
+  <span class="state-chip s-live">{{ ready }} ready</span>
+  {% if broken %}<span class="state-chip s-scheduled">{{ broken }} to fix</span>{% endif %}
+  {% if dup %}<span class="state-chip">{{ dup }} already added</span>{% endif %}
+  <span class="grow"></span>
+  {% if ready %}<button type="button" class="btn" data-save><i class="ph-bold ph-check"></i>Save {{ ready }} question{{ ready|pluralize }} for review</button>{% endif %}
+</div>
+{% if broken %}<p class="muted" style="margin-bottom:14px">{% if ready %}You can save the ready ones now. Fix the others in your file and upload it again: questions already added are skipped.{% else %}Fix these in your file, then check it again.{% endif %}</p>{% endif %}
+{% if result.unused %}<ul class="up-notes"><li>No question uses {% for n in result.unused %}{% if not forloop.first %}, {% endif %}"{{ n }}"{% endfor %}. Check the "Diagram file" column.</li></ul>{% endif %}
+{% for r in result.rows %}
+<article class="card pad up-row{% if r.errors %} bad{% endif %}">
+  <p class="small muted where"><strong>Row {{ r.number }}</strong>{% if r.question.topic_id %} · {{ r.question.topic.curriculum.short_name }} {{ r.question.topic.grade.name }} · {{ r.question.topic.name }}{% endif %}{% if r.question.step_id %} · Level {{ r.question.step.order }}{% elif r.new_level %} · New level {{ r.new_level.0 }}: {{ r.new_level.1 }}{% endif %}{% if r.duplicate %} · <strong>Already added, so it will be skipped</strong>{% endif %}</p>
+  {% if r.errors %}<ul class="up-notes bad">{% for e in r.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% if r.warnings and not r.duplicate %}<ul class="up-notes">{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+  {% if r.question and not r.duplicate %}
+  {% if r.diagram %}<img class="q-diagram" data-file="{{ r.diagram }}" alt="Diagram for row {{ r.number }}">{% endif %}
+  {% include 'web/partials/question.html' with q=r.question reveal=1 sel=None noreact=1 %}
+  {% if r.question.hint %}<p class="small muted">Hint: {{ r.question.hint }}</p>{% endif %}
+  {% if r.question.review_note %}<p class="review-note"><strong>Note:</strong> {{ r.question.review_note }}</p>{% endif %}
+  {% endif %}
+</article>
+{% endfor %}
+{% endwith %}

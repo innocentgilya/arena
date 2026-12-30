@@ -1,0 +1,22 @@
+{% extends 'web/base.html' %}
+{% block title %}Upload questions{% endblock %}
+{% block wrapclass %} mid{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'web:review' %}"><i class="ph-bold ph-caret-left"></i>Review questions</a>
+<h1>Upload questions</h1>
+<p class="muted" style="margin:4px 0 22px">Add many questions at once from an Excel or CSV file. They wait in Review, so learners see nothing until you approve them.</p>
+<form method="post" enctype="multipart/form-data" class="up-steps" id="upload-questions">{% csrf_token %}
+  <section class="card pad">
+    <h2>1. Get the template</h2>
+    <p class="muted" style="margin-bottom:14px">It has the right columns, examples, and every topic and level on the site.</p>
+    <a class="btn ghost" href="{% url 'web:manage_questions_template' %}"><i class="ph-bold ph-download-simple"></i>Download Excel template</a>
+  </section>
+  <section class="card pad">
+    <h2>2. Choose your files</h2>
+    <label class="field"><span>Question file</span><input type="file" name="sheet" accept=".xlsx,.csv" required><small>Excel (.xlsx) or CSV, up to {{ max_rows }} questions. Excel is safer, because CSV files can turn 2/3 into a date.</small></label>
+    <label class="field"><span>Diagrams (optional)</span><input type="file" name="pictures" accept="image/png,image/jpeg,image/webp" multiple><small>Select all the pictures together, up to {{ max_pictures }}. Each file name must match the "Diagram file" column.</small></label>
+    <button class="btn" style="margin-top:20px"><i class="ph-bold ph-list-checks"></i>Check my questions</button>
+  </section>
+</form>
+<div id="upload-result" aria-live="polite" tabindex="-1"></div>
+{% endblock %}

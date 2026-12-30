@@ -29,6 +29,7 @@
 <div class="shell-main">
 <header class="topbar">
   <a class="brand-sm" href="{% url 'web:dashboard' %}" aria-label="StudyArena home">{% fan tone='dark' %}</a>
+  <a class="top-name" href="{% url 'web:dashboard' %}">Study<span>Arena</span></a>
   <form class="search" action="{% url 'web:search' %}" method="get" role="search">
     <i class="ph ph-magnifying-glass"></i>
     <input type="search" name="q" placeholder="Search topics, books and past papers" value="{{ term|default:'' }}" aria-label="Search">
@@ -53,6 +54,7 @@
       <a href="{% url 'web:plans' %}"><i class="ph ph-crown"></i>Plans</a>
       {% if user.is_staff %}<a href="{% url 'web:manage_dashboard' %}"><i class="ph ph-chart-bar"></i>Dashboard</a>
       <a href="{% url 'web:manage_exams' %}"><i class="ph ph-magic-wand"></i>Exam builder</a>
+      <a href="{% url 'web:manage_questions' %}"><i class="ph ph-upload-simple"></i>Upload questions</a>
       <a href="{% url 'web:review' %}"><i class="ph ph-check-square-offset"></i>Review questions</a>
       <a href="{% url 'admin:index' %}"><i class="ph ph-wrench"></i>Admin</a>{% endif %}
       <a href="{% url 'web:signout' %}"><i class="ph ph-sign-out"></i>Sign out</a>

@@ -2,12 +2,13 @@
 from datetime import date
 
 from django.contrib import messages
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from learning import challenges, exam_builder, plans, thinking
+from learning import challenges, exam_builder, plans, question_import, thinking
 from learning.models import Curriculum, ExamPlan, GradeLevel, Question, Topic, WeeklyChallenge
 
 from .views import staff_required
@@ -292,3 +293,36 @@ def dashboard(request):
         'curricula': Curriculum.objects.filter(is_active=True).prefetch_related('grades'),
         'min_group': analytics.MIN_GROUP,
     })
+
+
+# ---------------------------------------------------------------- adding questions from a spreadsheet
+
+@staff_required
+def questions_upload(request):
+    """Upload a spreadsheet of questions and their diagrams. The page sends the same files twice:
+    first to check them, then to save the good rows as drafts. Nothing is kept in between."""
+    if request.method != 'POST':
+        return render(request, 'web/manage/questions_upload.html', {
+            'nav': 'review', 'max_rows': question_import.MAX_ROWS, 'max_pictures': question_import.MAX_PICTURES})
+    sheet = request.FILES.get('sheet')
+    try:
+        if sheet is None:
+            raise question_import.ImportProblem('Choose your question file first.')
+        result = question_import.check(sheet, request.FILES.getlist('pictures'))
+    except question_import.ImportProblem as e:
+        return JsonResponse({'detail': str(e)}, status=400)
+    if request.POST.get('action') == 'save' and result.ready:
+        n = question_import.save(result)
+        messages.success(request, f'{n} question{"s" if n != 1 else ""} added. Learners will see '
+                                  f'{"them" if n != 1 else "it"} once approved here.')
+        topics = {r.question.topic_id for r in result.ready}
+        return JsonResponse({'next': reverse('web:review') + (f'?topic={topics.pop()}' if len(topics) == 1 else '')})
+    return render(request, 'web/manage/questions_check.html', {'result': result})
+
+
+@staff_required
+def questions_template(request):
+    res = HttpResponse(question_import.workbook(),
+                       content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    res['Content-Disposition'] = 'attachment; filename="studyarena-questions.xlsx"'
+    return res

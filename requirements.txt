@@ -17,6 +17,7 @@ django-storages[google]==1.14.6
 python-decouple==3.8
 whitenoise==6.12.0
 pillow==12.3.0
+openpyxl==3.1.5
 
 # Serving and outside services
 gunicorn==27.0.1

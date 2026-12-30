@@ -461,6 +461,59 @@
     sums(); filter();
   }
 
+  // Landing page: the bar turns navy once the page moves.
+  var lpNav = document.getElementById('lp-nav');
+  if (lpNav) {
+    var lpStick = function () { lpNav.classList.toggle('on', window.scrollY > 24); };
+    window.addEventListener('scroll', lpStick, { passive: true });
+    lpStick();
+  }
+
+  // Upload questions: check the files, show every question, then send the same files again to save.
+  var upload = document.getElementById('upload-questions');
+  if (upload) {
+    var upOut = document.getElementById('upload-result'), upUrls = [];
+    var upFail = function (text) {
+      upOut.innerHTML = '<p class="up-error" role="alert"></p>';
+      upOut.firstChild.textContent = text;
+      upOut.scrollIntoView({ block: 'nearest' });
+    };
+    var upSend = function (action, btn) {
+      var body = new FormData(upload);
+      body.append('action', action);
+      btn.disabled = true;
+      fetch(upload.action, { method: 'POST', body: body, credentials: 'same-origin' }).then(function (r) {
+        if ((r.headers.get('Content-Type') || '').indexOf('json') > -1) return r.json().then(function (d) {
+          if (d.next) { location.href = d.next; return; }
+          btn.disabled = false; upFail(d.detail);
+        });
+        if (!r.ok || r.redirected) throw r;
+        return r.text().then(function (html) {
+          btn.disabled = false;
+          upOut.innerHTML = html;
+          upUrls.forEach(URL.revokeObjectURL); upUrls = [];
+          var files = {};
+          Array.from(upload.pictures.files).forEach(function (f) { files[f.name] = f; });
+          upOut.querySelectorAll('img[data-file]').forEach(function (img) {
+            if (files[img.dataset.file]) { img.src = URL.createObjectURL(files[img.dataset.file]); upUrls.push(img.src); }
+          });
+          renderMath(upOut);
+          upOut.scrollIntoView({ block: 'start' });
+          upOut.focus({ preventScroll: true });
+        });
+      }).catch(function () {
+        btn.disabled = false;
+        upFail('The upload did not go through. If you changed a file after choosing it, choose it again. Otherwise check your connection and refresh the page.');
+      });
+    };
+    upload.addEventListener('submit', function (e) { e.preventDefault(); upSend('check', upload.querySelector('button')); });
+    upload.addEventListener('change', function () { upOut.innerHTML = ''; });
+    upOut.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-save]');
+      if (btn) upSend('save', btn);
+    });
+  }
+
   // Review page: change a question's thinking level straight away.
   document.querySelectorAll('select.level-pick').forEach(function (sel) {
     sel.addEventListener('change', function () {

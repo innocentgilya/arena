@@ -5,7 +5,7 @@
 <h1 style="margin-bottom:32px">Settings</h1>
 {% include 'web/partials/renewal_banner.html' %}
 <div class="settings">
-<section><div class="row">
+<section><div class="row me-row">
   {% include 'web/partials/avatar.html' with p=me lg=1 %}
   <div class="grow"><h2>{{ me.name }}</h2><p style="margin-top:8px"><strong>@{{ me.handle }}</strong>, {{ me.grade }}{% if me.school_ref %}, {{ me.school_ref.name }}{% if not me.school_ref.approved %} (waiting for us to add it){% endif %}{% endif %}</p><p class="small muted">On tables, other learners see your username{% if me.show_school %} and school{% endif %}, never your name.</p><p class="small muted">{{ user.email }}</p></div>
   <a class="btn ghost sm" href="{% url 'web:profile_edit' me.id %}">Edit</a>

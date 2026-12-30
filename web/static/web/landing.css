@@ -80,3 +80,10 @@ html { scroll-behavior: smooth; }
   .lp-points.two { grid-template-columns: minmax(0, 1fr); } .lp-fan.fan { width: 120%; right: -30%; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* The landing page's bar stays in view: clear over the photo, then navy and slimmer once you scroll. */
+.lp-nav.stick { position: fixed; inset: 0 0 auto; z-index: 40; transition: padding .2s, background .2s; }
+.lp-nav.stick.on { background: var(--navy); padding-block: 10px; }
+.lp-nav.stick :focus-visible { outline-color: var(--lime); }
+.lp-nav.stick ~ .lp-hero { padding-top: 104px; }
+.lp-nav.stick ~ main .lp-section { scroll-margin-top: 60px; }

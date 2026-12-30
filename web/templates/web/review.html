@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-head">
   <div class="grow"><h1>Review questions</h1><p class="muted">Learners only see approved questions. Read each one, check the answer and working, then approve or reject it.</p></div>
+  <a class="btn" href="{% url 'web:manage_questions' %}"><i class="ph-bold ph-upload-simple"></i>Upload questions</a>
   <a class="btn ghost" href="{% url 'admin:learning_question_changelist' %}?status__exact={{ status }}"><i class="ph-bold ph-wrench"></i>Open in admin</a>
 </div>
 
@@ -41,6 +42,7 @@
           <ul>{% for r in q.open_reports %}<li><strong>{{ r.get_reason_display }}</strong>{% if r.note %}: “{{ r.note }}”{% endif %} <span class="muted">· {{ r.created_at|timesince }} ago</span></li>{% endfor %}</ul>
           <p class="small muted">Edit the question if needed, then mark the reports fixed. Status: {{ q.get_status_display }}.</p></div>{% endif %}
         {% include 'web/partials/question.html' with q=q reveal=1 sel=None noreact=1 %}
+        {% if q.review_note %}<p class="review-note"><strong>Note:</strong> {{ q.review_note }}</p>{% endif %}
         {% if q.hint %}<p class="small muted"><i class="ph ph-lightbulb"></i> Hint: {{ q.hint }}</p>{% endif %}
       </div>
     </div>

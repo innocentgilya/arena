@@ -117,6 +117,7 @@ The app's Home, Learn and Exams tabs come from the `learning` app (API under `/a
   - CBC: Fractions (Grade 7); Rates, Ratio, Proportions and Percentages (Grade 8).
   - The questions live in `learning/syllabus/logarithms.py`, `paths_844.py` and `paths_cbc.py`. A test checks those files are well formed.
 - **Only approved questions reach students.** Staff accounts review them at **/review/** on the website (also in the account menu as *Review questions*). It shows each question with the maths, the correct answer and the working. Approve or reject one at a time, or tick several and use *Approve selected*. Use *Edit* to fix a question in the admin. The admin list (**Learning › Questions**, filter *Status = Draft*, action *Approve*) still works too.
+- **Upload questions from Excel:** staff open **/manage/questions/** (also in the account menu), download the template, fill it in, then choose the file and any diagram pictures. The page checks every row and shows a preview before saving. Rows with mistakes and repeats are left out, and the rest are saved as drafts for review. The code is in `learning/question_import.py`.
 - **AI-drafted questions** (saved as drafts for you to review):
   ```bash
   ant auth login   # or set ANTHROPIC_API_KEY
