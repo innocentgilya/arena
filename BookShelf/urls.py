@@ -50,6 +50,9 @@ urlpatterns = [
 
     # Social sign-in (Google, Microsoft, Apple).
     path('accounts/password/reset/', RedirectView.as_view(pattern_name='web:password_forgot')),
+    # every new account goes through our sign-up page, where the terms are accepted
+    path('accounts/signup/', RedirectView.as_view(pattern_name='web:signup')),
+    path('accounts/social/signup/', RedirectView.as_view(pattern_name='web:signup')),
     path('accounts/', include('allauth.urls')),
 
     # The old library, settings, payments and chat pages were replaced by the web app

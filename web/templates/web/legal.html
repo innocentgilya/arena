@@ -1,0 +1,23 @@
+{% load assets %}<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include 'web/partials/head.html' %}
+<link rel="stylesheet" href="{% asset 'web/landing.css' %}">
+<title>{{ doc.title }} · StudyArena</title>
+</head>
+<body class="legal">
+<header class="legal-top" id="top"><a href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a><nav aria-label="Legal"><a href="{% url 'web:terms' %}"{% if name == 'terms' %} aria-current="page"{% endif %}>Terms</a><a href="{% url 'web:privacy' %}"{% if name == 'privacy' %} aria-current="page"{% endif %}>Privacy</a></nav></header>
+<main class="legal-main">
+  <h1>{{ doc.title }}</h1>
+  <p class="muted">Issued by {{ operator }}. In effect from {{ doc.date|date:'j F Y' }}.</p>
+  {% for p in doc.intro %}<p class="lead">{{ p }}</p>{% endfor %}
+  <details class="legal-toc"><summary>Contents</summary><ol>{% for s in doc.sections %}<li><a href="#s{{ s.n }}">{{ s.title }}</a></li>{% endfor %}</ol></details>
+  {% for s in doc.sections %}
+  <section id="s{{ s.n }}"><h2>{{ s.n }}. {{ s.title }}</h2>
+    {% for c in s.clauses %}<div class="clause"><span>{{ c.n }}</span><div><p>{{ c.text|urlize }}</p>{% if c.items %}<ul>{% for i in c.items %}<li>{{ i }}</li>{% endfor %}</ul>{% endif %}</div></div>{% endfor %}
+  </section>
+  {% endfor %}
+</main>
+{% include 'web/partials/footer.html' %}
+</body>
+</html>

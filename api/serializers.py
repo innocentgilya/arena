@@ -2,6 +2,7 @@ import datetime
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -11,6 +12,8 @@ from library.models import Book, PastPapaer, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AnswerQuestion, AskQuestion
 from userauths.models import GRADE_CHOICES as PROFILE_GRADE_CHOICES, Profile
+
+from web import legal
 
 from .subscriptions import active_payment, renewal_status
 
@@ -30,10 +33,22 @@ class RefreshSerializer(TokenRefreshSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
+    accept_terms = serializers.BooleanField(write_only=True)
+    adult_or_allowed = serializers.BooleanField(write_only=True)
 
     class Meta:
         model = User
-        fields = ['id', 'email', 'username', 'password']
+        fields = ['id', 'email', 'username', 'password', 'accept_terms', 'adult_or_allowed']
+
+    def validate_accept_terms(self, value):
+        if not value:
+            raise serializers.ValidationError('Please accept the terms and privacy policy to create an account.')
+        return value
+
+    def validate_adult_or_allowed(self, value):
+        if not value:
+            raise serializers.ValidationError('If you are under 18, ask your parent or guardian first.')
+        return value
 
     def validate_email(self, value):
         value = value.strip().lower()
@@ -42,11 +57,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
+        attrs.pop('accept_terms'), attrs.pop('adult_or_allowed')
         validate_password(attrs['password'], User(email=attrs['email'], username=attrs['username']))
         return attrs
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        return User.objects.create_user(terms_version=legal.VERSION, terms_accepted_at=timezone.now(), **validated_data)
 
 
 class SubscriptionPlanSerializer(serializers.ModelSerializer):
@@ -134,7 +150,7 @@ class ShelfItemSerializer(serializers.ModelSerializer):
 # ---------------------------------------------------------------- Q&A
 
 class AnswerSerializer(serializers.ModelSerializer):
-    responder_name = serializers.CharField(source='responder.name', read_only=True)
+    responder_name = serializers.CharField(source='responder.handle', read_only=True)
 
     class Meta:
         model = AnswerQuestion
@@ -143,7 +159,7 @@ class AnswerSerializer(serializers.ModelSerializer):
 
 
 class QuestionSerializer(serializers.ModelSerializer):
-    inquirer_name = serializers.CharField(source='inquirer.name', read_only=True)
+    inquirer_name = serializers.CharField(source='inquirer.handle', read_only=True)
     answers = AnswerSerializer(many=True, read_only=True)
 
     class Meta:

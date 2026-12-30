@@ -6,6 +6,8 @@ app_name = 'web'
 
 urlpatterns = [
     path('', views.landing, name='landing'),
+    path('terms/', views.legal_page, {'name': 'terms'}, name='terms'),
+    path('privacy/', views.legal_page, {'name': 'privacy'}, name='privacy'),
     path('signin/', views.signin, name='signin'),
     path('signup/', views.signup, name='signup'),
     path('signout/', views.signout, name='signout'),

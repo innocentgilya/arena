@@ -11,7 +11,7 @@
     {% for q in questions %}
     <a class="qa-item" href="{% url 'web:question' q.id %}">
       <div class="q">{{ q.question_text|truncatechars:180 }}</div>
-      <div class="muted" style="margin-top:6px;font-size:16px">{{ q.subject }}, {{ q.topic }}. {{ q.inquirer.name }}, {{ q.created_at|timesince }} ago. <strong>{{ q.answer_count }} answer{{ q.answer_count|pluralize }}</strong></div>
+      <div class="muted" style="margin-top:6px;font-size:16px">{{ q.subject }}, {{ q.topic }}. @{{ q.inquirer.handle }}, {{ q.created_at|timesince }} ago. <strong>{{ q.answer_count }} answer{{ q.answer_count|pluralize }}</strong></div>
     </a>
     {% empty %}<p class="muted">No questions yet. Be the first to ask!</p>{% endfor %}
   </div>

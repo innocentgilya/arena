@@ -31,6 +31,9 @@ class User(AbstractUser):
     email = models.EmailField(unique=True)
     username = models.CharField(max_length=100)
     profiles = models.ManyToManyField('Profile', blank=True, related_name='profile')
+    # Which terms and privacy policy they accepted at sign-up (see web/legal). Blank on older accounts.
+    terms_version = models.CharField(max_length=10, blank=True, editable=False)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ['username']

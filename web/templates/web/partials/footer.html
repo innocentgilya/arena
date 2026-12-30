@@ -4,6 +4,7 @@
     <div class="ft-brand">
       <a href="{% url 'web:landing' %}">{% include 'web/partials/logo.html' %}</a>
       <p>Kenyan maths practice, one level at a time. For 8-4-4 Form 1 to 4 and CBC Grade 7 to 9.</p>
+      <a class="ft-mail" href="mailto:info@studyarena.co.ke"><i class="ph ph-envelope-simple" aria-hidden="true"></i>info@studyarena.co.ke</a>
     </div>
     <nav class="ft-links" aria-label="Footer">
       <div><p class="ft-h" id="ft-a">Explore</p><ul aria-labelledby="ft-a">
@@ -21,5 +22,5 @@
         <li><a href="{% url 'web:password_forgot' %}">Forgot password</a></li></ul></div>
     </nav>
   </div>
-  <div class="ft-end"><p>© {% now 'Y' %} StudyArena</p><p>Pay with M-Pesa or card</p><a href="#top">Back to top <i class="ph-bold ph-arrow-up" aria-hidden="true"></i></a></div>
+  <div class="ft-end"><p>© {% now 'Y' %} StudyArena</p><a href="{% url 'web:terms' %}">Terms of use</a><a href="{% url 'web:privacy' %}">Privacy policy</a><p>Pay with M-Pesa or card</p><a class="up" href="#top">Back to top <i class="ph-bold ph-arrow-up" aria-hidden="true"></i></a></div>
 </footer>

@@ -1,0 +1,72 @@
+This policy explains what personal information StudyArena collects, why, who sees it and the choices you have. Many of our learners are children, so we collect only what we need to help them learn.
+
+# Who we are
+StudyArena is run by Gilvasoft Company Limited, which decides how your information is used (the "data controller" under Kenya's Data Protection Act, 2019).
+For any question about privacy, email info@studyarena.co.ke
+
+# Children and parents
+A learner under 18 needs a parent or guardian to agree before using StudyArena. When an account is created, we ask for confirmation that this has been done.
+We may contact the account email to check that a parent or guardian agrees. If we learn that they do not, we will close the account and delete the child's information.
+Parents and guardians may see, correct or delete their child's information, or withdraw their agreement, at any time by emailing us. We may need to check that you are the child's parent or guardian.
+We do not show advertising, and we do not use children's information for marketing.
+
+# What we collect
+Account details: your name, email address and password. The password is stored in a scrambled form that we cannot read. We also record when you accepted our terms and which version.
+Learner profiles: name, username, school and class, and a photo if you choose to add one.
+Learning activity: answers, scores, time taken, topics and levels, streaks, XP, trophies, exam reminders, saved books, likes and ratings.
+What you post: community questions and answers, pictures you attach, and problems you report.
+Payments: the plan, amount, date, payment reference and method, such as M-Pesa or card. You enter your card or M-Pesa details with Paystack. We never see your card number or M-Pesa PIN.
+Technical details: your IP address, the type of browser or device, and the time you signed in or used the service.
+We do not ask for ID numbers, health information or your precise location. When you add a profile photo on the website, we remove hidden details such as where it was taken.
+
+# Why we use it
+To provide the service you signed up for: running your account, marking answers, choosing the next level, showing progress and processing payments.
+With consent: a child's information, with the agreement of a parent or guardian, and optional things such as a photo or an exam reminder.
+For our legitimate interests: keeping StudyArena safe, preventing cheating and fraud, fixing problems, and improving questions using combined results.
+To meet the law: for example, keeping payment records for tax.
+We send service emails, such as password resets, plan reminders and the exam reminders you ask for. We do not send marketing emails without permission.
+StudyArena automatically marks answers, ranks results and unlocks levels. These have no legal effect. If you think a mark is wrong, tell us and a person will check it.
+
+# What other learners can see
+Rankings show a learner's username, class or score, and their school unless it is hidden in the profile settings. They never show a real name or photo.
+In the community, others can see your username, your photo if you added one, and what you wrote.
+Your email address, your payments and your full learning record are not shown to other learners.
+Everyone using the same account can see all the profiles on it.
+
+# Who we share it with
+We do not sell personal information.
+Paystack processes payments. We send it your account email, the amount and a payment reference.
+Google Cloud hosts our website, database and uploaded files. An email provider delivers our messages.
+Google Fonts, jsDelivr and unpkg supply the fonts, icons and maths symbols on our pages. Your browser contacts them directly, so they receive your IP address.
+Our authorised staff can see information when they need it to give support, check questions or keep the service safe.
+We may share information when the law requires it, to protect a child or another person from harm, or if the business is transferred, in which case this policy continues to protect you.
+
+# Where it is kept
+Our providers may store or handle information outside Kenya, including in South Africa, Europe and the United States. We use providers that commit to protecting it, and we follow the Data Protection Act's rules on sending information abroad.
+
+# How long we keep it
+We keep account and learning information while the account is open.
+When you ask us to delete an account, we delete it or remove the details that identify you within 14 days. Backup copies are overwritten soon after.
+We keep payment records for as long as tax and accounting law requires.
+We may keep limited records for longer if we need them for a dispute, an investigation or a legal duty.
+
+# How we protect it
+We use encrypted connections, scrambled passwords, limited staff access and backups. No system is perfectly safe, so please use a strong password and do not share it.
+If a breach is likely to put you at real risk of harm, we will report it to the Data Commissioner within 72 hours of learning about it, and tell you as soon as we reasonably can.
+
+# Cookies
+We use only the cookies the site needs: one keeps you signed in and one protects forms from misuse. Your browser also remembers whether you turned sounds off.
+We do not use advertising or tracking cookies.
+
+# Your rights
+Under Kenyan law, you, or a parent or guardian for a child, may:
+- ask what we hold about you and get a copy, free of charge, within 7 days;
+- have wrong information corrected, or information we no longer need deleted, within 14 days;
+- object to how we use your information, or ask us to limit it, within 14 days;
+- receive your information in a form you can move to another service, within 30 days; and
+- withdraw consent at any time. This does not affect what we did before you withdrew it.
+Email info@studyarena.co.ke from your account email. We may need to check who you are first.
+If you are not happy with our answer, you may complain to the Office of the Data Protection Commissioner at www.odpc.go.ke
+
+# Changes to this policy
+We will publish any change here with its date. If a change is important, we will tell you by email or on StudyArena first, and ask for consent again where the law requires it.

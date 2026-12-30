@@ -19,6 +19,8 @@
     {% include 'web/partials/field.html' with f=form.username %}
     {% include 'web/partials/field.html' with f=form.email %}
     {% include 'web/partials/field.html' with f=form.password %}
+    <div class="agree"><label><input type="checkbox" name="accept_terms" required{% if form.accept_terms.value %} checked{% endif %}><span>I accept the <a href="{% url 'web:terms' %}" target="_blank" rel="noopener">terms of use</a> and the <a href="{% url 'web:privacy' %}" target="_blank" rel="noopener">privacy policy</a>.</span></label>{{ form.accept_terms.errors }}</div>
+    <div class="agree"><label><input type="checkbox" name="adult_or_allowed" required{% if form.adult_or_allowed.value %} checked{% endif %}><span>I am 18 or older, or my parent or guardian agrees to this account.</span></label>{{ form.adult_or_allowed.errors }}</div>
     <button class="btn lg block" type="submit">Create account</button>
     <p class="fine">One account, with a profile for each learner.</p>
   </section>

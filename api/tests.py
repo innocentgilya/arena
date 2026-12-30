@@ -23,7 +23,8 @@ class ApiFlowTests(APITestCase):
 
     def register(self, email='kid@example.com'):
         res = self.client.post('/api/auth/register/', {
-            'email': email, 'username': 'kid', 'password': 'S3cure-pass-99'}, format='json')
+            'email': email, 'username': 'kid', 'password': 'S3cure-pass-99',
+            'accept_terms': True, 'adult_or_allowed': True}, format='json')
         self.assertEqual(res.status_code, 201, res.data)
         self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + res.data['tokens']['access'])
         return User.objects.get(email=email)
@@ -31,6 +32,16 @@ class ApiFlowTests(APITestCase):
     def subscribe(self, user):
         return Payment.objects.create(user=user, plan=self.plan, amount=550, reference='R1',
                                       verified=True, valid_until=date.today() + timedelta(days=5))
+
+    def test_register_needs_the_terms(self):
+        data = {'email': 'kid@example.com', 'username': 'kid', 'password': 'S3cure-pass-99'}
+        for extra, missing in (({}, 'accept_terms'), ({'accept_terms': False, 'adult_or_allowed': True}, 'accept_terms'),
+                               ({'accept_terms': True}, 'adult_or_allowed')):
+            res = self.client.post('/api/auth/register/', {**data, **extra}, format='json')
+            self.assertEqual(res.status_code, 400)
+            self.assertIn(missing, res.data)
+        self.assertFalse(User.objects.exists())
+        self.assertTrue(self.register().terms_accepted_at)
 
     def test_register_login_and_me(self):
         self.register()

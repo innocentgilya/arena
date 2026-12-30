@@ -31,6 +31,7 @@ from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
 from userauths.models import Profile, School
 
+from . import legal
 from .forms import AnswerForm, AskForm, ProfileForm, SignInForm, SignUpForm
 
 User = get_user_model()
@@ -145,6 +146,10 @@ def landing(request):
     })
 
 
+def legal_page(request, name):
+    return render(request, 'web/legal.html', {'name': name, 'doc': legal.load(name), 'operator': legal.OPERATOR})
+
+
 def signin(request):
     if request.user.is_authenticated:
         return redirect('web:dashboard')
@@ -171,7 +176,8 @@ def signup(request):
     if request.method == 'POST' and form.is_valid():
         user = User.objects.create_user(email=form.cleaned_data['email'],
                                         username=form.cleaned_data['username'],
-                                        password=form.cleaned_data['password'])
+                                        password=form.cleaned_data['password'],
+                                        terms_version=legal.VERSION, terms_accepted_at=timezone.now())
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         request.session['signup_grade'] = form.cleaned_data['grade']  # filled in on the first profile
         messages.success(request, 'Welcome to StudyArena! Choose a plan to get started.')

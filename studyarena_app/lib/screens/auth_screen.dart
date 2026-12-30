@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../core/config.dart';
 import '../core/session.dart';
 import '../widgets/common.dart';
 
@@ -137,6 +139,33 @@ class _AuthScreenState extends State<AuthScreen> {
                           : null,
                       onFieldSubmitted: (_) => _submit(),
                     ),
+                    if (register) ...[
+                      const SizedBox(height: 12),
+                      const _Agree(
+                        text: 'I accept the terms of use and privacy policy.',
+                        error: 'Please accept them to create an account',
+                      ),
+                      Wrap(
+                        children: [
+                          for (final (label, path) in const [
+                            ('Read the terms', 'terms'),
+                            ('Read the privacy policy', 'privacy'),
+                          ])
+                            TextButton(
+                              onPressed: () => launchUrl(
+                                Uri.parse('$apiBaseUrl/$path/'),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                              child: Text(label),
+                            ),
+                        ],
+                      ),
+                      const _Agree(
+                        text:
+                            'I am 18 or older, or my parent or guardian agrees to this account.',
+                        error: 'If you are under 18, ask them first',
+                      ),
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Text(
@@ -178,4 +207,31 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
   }
+}
+
+/// A box that must be ticked before the form can be sent.
+class _Agree extends StatelessWidget {
+  const _Agree({required this.text, required this.error});
+
+  final String text;
+  final String error;
+
+  @override
+  Widget build(BuildContext context) => FormField<bool>(
+    initialValue: false,
+    validator: (v) => v == true ? null : error,
+    builder: (field) => CheckboxListTile(
+      value: field.value,
+      onChanged: field.didChange,
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      title: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+      subtitle: field.hasError
+          ? Text(
+              field.errorText!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            )
+          : null,
+    ),
+  );
 }

@@ -33,11 +33,15 @@ void main() {
     await tester.pumpWidget(_wrap(const AuthScreen(register: true)));
 
     expect(find.text('Create your account'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+    final create = find.widgetWithText(FilledButton, 'Create account');
+    await tester.ensureVisible(create);
+    await tester.tap(create);
     await tester.pump();
 
     expect(find.text('Enter a valid email'), findsOneWidget);
     expect(find.text('Required'), findsNWidgets(2));
+    expect(find.text('Please accept them to create an account'), findsOneWidget);
+    expect(find.text('If you are under 18, ask them first'), findsOneWidget);
   });
 
   testWidgets('phones get a bottom navigation bar', (tester) async {

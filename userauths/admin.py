@@ -4,7 +4,8 @@ from userauths.models import Profile, School, User
 
 # Register your models here.
 class UserAdmin(admin.ModelAdmin):
-    list_display = ['username', 'email']
+    list_display = ['username', 'email', 'terms_version', 'terms_accepted_at']
+    readonly_fields = ['terms_version', 'terms_accepted_at']
 
 class ProfileAdmin(admin.ModelAdmin):
     list_display = ['name', 'user', 'profile_picture']

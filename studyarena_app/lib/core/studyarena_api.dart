@@ -28,6 +28,9 @@ class StudyArenaApi {
       'email': email,
       'username': username,
       'password': password,
+      // the sign-up form can't be sent until both boxes are ticked
+      'accept_terms': true,
+      'adult_or_allowed': true,
     });
     final tokens = data['tokens'] as Map<String, dynamic>;
     await client.saveTokens(

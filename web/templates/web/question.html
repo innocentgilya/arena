@@ -8,13 +8,13 @@
   <div class="q-stem">{{ q.question_text|linebreaksbr }}</div>
   {% if q.diagram %}<img class="q-diagram" src="{{ q.diagram.url }}" alt="Diagram">{% endif %}
   {% if q.explanation %}<p class="muted">{{ q.explanation|linebreaksbr }}</p>{% endif %}
-  <div class="row small muted" style="margin-top:10px">{% include 'web/partials/avatar.html' with p=q.inquirer %}<span>{{ q.inquirer.name }} · {{ q.created_at|timesince }} ago</span></div>
+  <div class="row small muted" style="margin-top:10px">{% include 'web/partials/avatar.html' with p=q.inquirer %}<span>@{{ q.inquirer.handle }} · {{ q.created_at|timesince }} ago</span></div>
 </div>
 <h2 class="section-title">{{ answers|length }} answer{{ answers|length|pluralize }}</h2>
 <div class="stack">
   {% for a in answers %}
   <div class="card pad">
-    <div class="row small muted" style="margin-bottom:8px">{% include 'web/partials/avatar.html' with p=a.responder %}<span><strong style="color:var(--ink)">{{ a.responder.name }}</strong> · {{ a.created_at|timesince }} ago</span></div>
+    <div class="row small muted" style="margin-bottom:8px">{% include 'web/partials/avatar.html' with p=a.responder %}<span><strong style="color:var(--ink)">@{{ a.responder.handle }}</strong> · {{ a.created_at|timesince }} ago</span></div>
     <div>{{ a.answer_text|linebreaksbr }}</div>
     {% if a.explanation %}<div class="explain"><strong>How they got it</strong><div>{{ a.explanation|linebreaksbr }}</div></div>{% endif %}
   </div>

@@ -26,6 +26,10 @@ class SignUpForm(forms.Form):
     email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput, min_length=8,
                                help_text='At least 8 characters.')
+    accept_terms = forms.BooleanField(error_messages={
+        'required': 'Please accept the terms and privacy policy to create an account.'})
+    adult_or_allowed = forms.BooleanField(error_messages={
+        'required': 'If you are under 18, ask your parent or guardian first.'})
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip().lower()

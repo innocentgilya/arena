@@ -28,6 +28,7 @@
 </section>
 <section><div class="row"><div class="grow"><h3>Profiles</h3><p class="muted">{{ profiles|length }} learner{{ profiles|length|pluralize }} on this account.</p></div><a class="btn sm ghost" href="{% url 'web:profiles' %}">Switch</a></div></section>
 <section><div class="row"><div class="grow"><h3>My shelf</h3><p class="muted">Books you saved.</p></div><a class="btn sm ghost" href="{% url 'web:shelf' %}">Open</a></div></section>
+<section><div class="row"><div class="grow"><h3>Terms and privacy</h3><p class="muted">Questions, or want your information deleted? Email <a href="mailto:info@studyarena.co.ke">info@studyarena.co.ke</a>.</p></div><a class="btn sm ghost" href="{% url 'web:terms' %}">Terms</a><a class="btn sm ghost" href="{% url 'web:privacy' %}">Privacy</a></div></section>
 <section><div class="row"><h3 class="grow">Sign out of this browser</h3><a class="btn sm ghost" href="{% url 'web:signout' %}">Sign out</a></div></section>
 </div>
 {% endblock %}

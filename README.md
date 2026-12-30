@@ -69,7 +69,7 @@ All endpoints need `Authorization: Bearer <access token>` except register, login
 
 | Endpoint | What it does |
 |---|---|
-| `POST /api/auth/register/` | `{email, username, password}` → user + tokens |
+| `POST /api/auth/register/` | `{email, username, password, accept_terms: true, adult_or_allowed: true}` → user + tokens |
 | `POST /api/auth/login/` | `{email, password}` → `{access, refresh}` |
 | `POST /api/auth/refresh/` | `{refresh}` → new access token |
 | `GET  /api/auth/me/` | user, active subscription, profile count |

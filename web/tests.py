@@ -18,6 +18,7 @@ from library.models import Book, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
 from userauths.models import Profile
+from web import legal
 
 User = get_user_model()
 MEDIA = tempfile.mkdtemp()
@@ -113,7 +114,7 @@ class WebAppTests(TestCase):
         page = self.client.get('/signup/')
         self.assertContains(page, 'Which class are you in?')
         self.client.post('/signup/', {'grade': 'Form 3', 'username': 'Baraka', 'email': 'b2@example.com',
-                                      'password': 'a-long-pass-99'})
+                                      'password': 'a-long-pass-99', 'accept_terms': 'on', 'adult_or_allowed': 'on'})
         self.user = User.objects.get(email='b2@example.com')
         self.subscribe()
         self.assertContains(self.client.get('/profiles/new/'), '<option value="Form 3" selected>Form 3</option>', html=True)
@@ -140,9 +141,37 @@ class WebAppTests(TestCase):
 
     def test_sign_up_then_plans(self):
         res = self.client.post('/signup/', {'username': 'Baraka', 'email': 'B@Example.com',
-                                            'password': 'long-pass-1234'})
+                                            'password': 'long-pass-1234', 'accept_terms': 'on',
+                                            'adult_or_allowed': 'on'})
         self.assertRedirects(res, '/plans/', fetch_redirect_response=False)
-        self.assertTrue(User.objects.filter(email='b@example.com').exists())
+        user = User.objects.get(email='b@example.com')
+        self.assertEqual(user.terms_version, legal.VERSION)
+        self.assertIsNotNone(user.terms_accepted_at)
+
+    def test_no_account_without_accepting_the_terms(self):
+        data = {'username': 'Baraka', 'email': 'b@example.com', 'password': 'long-pass-1234'}
+        for extra, error in (({'adult_or_allowed': 'on'}, 'Please accept the terms'),
+                             ({'accept_terms': 'on'}, 'ask your parent or guardian first')):
+            self.assertContains(self.client.post('/signup/', {**data, **extra}), error)
+        self.assertRedirects(self.client.post('/accounts/signup/', data), '/signup/')  # no way round it
+        self.assertFalse(User.objects.filter(email='b@example.com').exists())
+
+    def test_terms_and_privacy_pages(self):
+        for url, text in (('/terms/', 'Cancellations and refunds'), ('/privacy/', 'Children and parents')):
+            page = self.client.get(url)
+            self.assertContains(page, text)
+            self.assertContains(page, 'mailto:info@studyarena.co.ke')
+        self.assertContains(self.client.get('/signup/'), 'href="/terms/"')
+
+    def test_community_shows_usernames_not_real_names(self):
+        self.sign_in()
+        other = Profile.objects.create(user=User.objects.create_user(email='z@example.com', username='z', password='x'),
+                                       name='Zuri Mwangi', school='Hill', grade='Form 2')
+        q = AskQuestion.objects.create(inquirer=other, subject='Maths', topic='Surds', question_text='How?')
+        for url in ('/community/', f'/community/{q.id}/'):
+            page = self.client.get(url)
+            self.assertContains(page, '@' + other.handle)
+            self.assertNotContains(page, 'Zuri Mwangi')
 
     def test_new_profiles_need_a_plan(self):
         self.sign_in()
