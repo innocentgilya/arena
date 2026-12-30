@@ -8,7 +8,7 @@
 set -euo pipefail
 
 PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null)}"
-REGION="${REGION:-africa-south1}"
+REGION="${REGION:-europe-west1}"
 SERVICE="${SERVICE:-studyarena}"
 REPO="${REPO:-studyarena}"
 

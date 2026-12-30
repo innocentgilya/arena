@@ -11,7 +11,7 @@ This guide puts the StudyArena **server** (the Django website and the API the ph
 | Database updates | **Cloud Run job** (`studyarena-migrate`) | Runs `manage.py migrate` before each release. |
 | Renewal reminders | **Cloud Run job** (`studyarena-reminders`) + **Cloud Scheduler** | Emails plans ending soon, every morning at 9:00 Nairobi time. |
 
-Region: `africa-south1` (Johannesburg), the closest to Kenya. If Google says a service isn't available there, use `europe-west1` throughout.
+Region: `europe-west1` (Belgium). Cloud Run can connect `studyarena.co.ke` directly there, with no load balancer to pay for. Johannesburg (`africa-south1`) is closer to Kenya but needs a load balancer for the domain. Choose before you start: the database and uploads can't be moved to another region without copying them.
 
 Rough cost for a pilot: **USD 15–40 a month**. Most of it is the always-on database. Set a budget alert (step 10) so you're never surprised.
 
@@ -29,7 +29,7 @@ Rough cost for a pilot: **USD 15–40 a month**. Most of it is the always-on dat
 4. Create a project with billing turned on at https://console.cloud.google.com, then:
    ```bash
    export PROJECT_ID=your-project-id
-   export REGION=africa-south1
+   export REGION=europe-west1
    gcloud config set project $PROJECT_ID
    ```
 
@@ -156,11 +156,11 @@ https://YOUR-CLOUD-RUN-URL/api/payments/webhook/
 
 Do this separately for test mode and live mode. The server only accepts webhooks signed with your Paystack secret key.
 
-**Email.** Password resets and reminders need an email provider that offers SMTP. Brevo, Mailgun, SendGrid and Zoho all have free or cheap plans, as does Google Workspace if you use it. Verify your sending domain with the provider so emails don't land in spam. Put the password in the `email-password` secret (step 5), then:
+**Email.** Password resets and reminders are sent from the `info@studyarena.co.ke` mailbox at Truehost. That is enough for a pilot, but shared hosting limits how many emails you can send an hour, so move to a sending service (Brevo, Mailgun, SendGrid) as you grow. Put the mailbox password in the `email-password` secret (step 5), then:
 
 ```bash
 gcloud run services update studyarena --region $REGION --update-env-vars \
-  "EMAIL_HOST=smtp-relay.brevo.com,EMAIL_PORT=587,EMAIL_HOST_USER=you@example.com,DEFAULT_FROM_EMAIL=StudyArena <hello@yourdomain.com>"
+  "EMAIL_HOST=mail.studyarena.co.ke,EMAIL_PORT=465,EMAIL_HOST_USER=info@studyarena.co.ke,DEFAULT_FROM_EMAIL=StudyArena <info@studyarena.co.ke>"
 ```
 
 **Daily reminders.** This is a job that emails plans ending in 3 days, ending today, or ended in the last week, and sends the exam reminders learners asked for, plus a schedule that runs it every morning:
@@ -169,7 +169,7 @@ gcloud run services update studyarena --region $REGION --update-env-vars \
 gcloud run jobs create studyarena-reminders --image $IMAGE "${COMMON[@]}" \
   --set-cloudsql-instances $CONN --command python --args manage.py,send_renewal_reminders
 gcloud run jobs update studyarena-reminders --region $REGION --update-env-vars \
-  "SITE_URL=$URL,EMAIL_HOST=smtp-relay.brevo.com,EMAIL_PORT=587,EMAIL_HOST_USER=you@example.com,DEFAULT_FROM_EMAIL=StudyArena <hello@yourdomain.com>"
+  "SITE_URL=$URL,EMAIL_HOST=mail.studyarena.co.ke,EMAIL_PORT=465,EMAIL_HOST_USER=info@studyarena.co.ke,DEFAULT_FROM_EMAIL=StudyArena <info@studyarena.co.ke>"
 
 gcloud run jobs add-iam-policy-binding studyarena-reminders --region $REGION \
   --member=serviceAccount:$SA --role=roles/run.invoker
@@ -179,7 +179,7 @@ gcloud scheduler jobs create http studyarena-reminders --location $REGION \
   --oauth-service-account-email $SA
 ```
 
-If Cloud Scheduler isn't offered in `africa-south1`, create only the schedule in `europe-west1`; it can still start the job in Johannesburg. To try it straight away, run `gcloud run jobs execute studyarena-reminders --region $REGION --wait`. Each reminder goes once per payment, so running it twice is harmless. The admin (Payments › Renewal reminders) shows what was sent.
+To try it straight away, run `gcloud run jobs execute studyarena-reminders --region $REGION --wait`. Each reminder goes once per payment, so running it twice is harmless. The admin (Payments › Renewal reminders) shows what was sent.
 
 ## 9. Point the apps at the server
 
@@ -208,11 +208,36 @@ It builds the image, runs `migrate` with it, then switches traffic to the new ve
 - **Logs and errors:** Cloud Run › studyarena › Logs. Django errors appear there.
 - **Backups:** Cloud SQL › studyarena-db › Backups. They run daily, and Google keeps 7 by default.
 
-## 12. Your own domain (later)
+## 12. Your own domain
 
-When you have a domain (e.g. `studyarena.co.ke`):
+Do this once the site works at its Cloud Run address. The domain's DNS is managed at Truehost. **Leave the nameservers alone.** Google still calls direct domain mapping a preview feature, which is fine for a pilot.
 
-1. Connect it to the service. Cloud Run's own domain mapping isn't offered in every region, so if `africa-south1` doesn't have it, put **Firebase Hosting** (simplest) or a **load balancer** in front of Cloud Run.
-2. Update the Paystack webhook URL and `SITE_URL` (the address used in email links) to the new domain.
-3. Add the domain: `--update-env-vars "^@^DJANGO_ALLOWED_HOSTS=studyarena.co.ke,www.studyarena.co.ke@CSRF_TRUSTED_ORIGINS=https://studyarena.co.ke,https://www.studyarena.co.ke"` (the `^@^` lets the values contain commas).
-4. Once everything has worked over HTTPS for a few weeks, raise `DJANGO_HSTS_SECONDS` to `31536000` (one year).
+1. **Protect the email first.** The mailbox shares this domain. In Truehost's *Zone Editor*, look at the current records and copy them somewhere safe. Then check:
+   - `mail.studyarena.co.ke` is an **A** record pointing to the Truehost server (`141.95.120.221`). If it is a CNAME to `studyarena.co.ke`, replace it with that A record.
+   - The **MX** record points to `mail.studyarena.co.ke`. If it points to `studyarena.co.ke`, change it. Otherwise email will stop when the website moves.
+   - The **SPF** record (a TXT starting `v=spf1`) includes `ip4:141.95.120.221`.
+
+   Send and receive a test email before going on.
+2. **Prove you own the domain.** This opens Google Search Console, which gives you a TXT record to add at Truehost:
+   ```bash
+   gcloud domains verify studyarena.co.ke
+   ```
+3. **Connect it:**
+   ```bash
+   for D in studyarena.co.ke www.studyarena.co.ke; do
+     gcloud beta run domain-mappings create --service studyarena --domain $D --region $REGION
+     gcloud beta run domain-mappings describe --domain $D --region $REGION --format='yaml(status.resourceRecords)'
+   done
+   ```
+4. **Add the records it prints** (A, AAAA and CNAME) in the Zone Editor, replacing only the old A, AAAA or CNAME records for `studyarena.co.ke` and `www`. The secure certificate usually takes about 15 minutes, but can take up to 24 hours.
+5. **Tell the site its new address** (`^@^` lets the values contain commas), for the website and the reminders job:
+   ```bash
+   gcloud run services update studyarena --region $REGION --update-env-vars \
+     "^@^DJANGO_ALLOWED_HOSTS=studyarena.co.ke,www.studyarena.co.ke,${URL#https://}@CSRF_TRUSTED_ORIGINS=https://studyarena.co.ke,https://www.studyarena.co.ke,$URL@SITE_URL=https://studyarena.co.ke"
+   gcloud run jobs update studyarena-reminders --region $REGION --update-env-vars "SITE_URL=https://studyarena.co.ke"
+   ```
+6. **Update the Paystack webhook URL** to `https://studyarena.co.ke/api/payments/webhook/`.
+7. **Test the email again.** Webmail moves too: `studyarena.co.ke/webmail` will stop working, so use `https://lim106.truehost.cloud:2096`.
+8. Once everything has worked over HTTPS for a few weeks, raise `DJANGO_HSTS_SECONDS` to `31536000` (one year).
+
+Don't put Firebase Hosting in front of the site: it removes the cookies that keep people signed in.
