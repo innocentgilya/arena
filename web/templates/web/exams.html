@@ -10,7 +10,7 @@
     {% else %}
     <div><h1>Mock exam<br><span class="mark">{{ next_exam.opens|date:'j F' }}</span></h1>
     <p>{% if next_exam.scheduled %}{{ next_exam.scheduled.question_ids|length }} questions, {{ next_exam.scheduled.time_limit_minutes }} minutes{% if next_exam.scheduled.grade %}, across {{ next_exam.scheduled.grade.name }} maths{% endif %}.{% else %}A full paper across the syllabus.{% endif %} A new one opens on the 1st of every month.</p></div>
-    <div><a class="btn" href="{% url 'web:exam_new' %}">Practise with my own exam</a></div>
+    <div>{% if paid %}<a class="btn" href="{% url 'web:exam_new' %}">Practise with my own test</a>{% else %}<a class="btn" href="{% url 'web:learn' %}">Practise the topics</a>{% endif %}</div>
     {% endif %}
   </section>
   <section>
@@ -27,15 +27,16 @@
     <div class="section-head"><h2>{% if next_exam.open %}Fix these first{% else %}Fix these before {{ next_exam.opens|date:'F' }}{% endif %}</h2></div>
     {% if weak %}
     <ul class="rows">{% for t in weak %}<li><span class="name"><strong>{{ t.name }}</strong><span class="small muted">{{ t.grade.name }}</span></span><span class="side">{{ t.accuracy }}% right</span>
-      <form method="post" action="{% url 'web:exam_new' %}">{% csrf_token %}<input type="hidden" name="topics" value="{{ t.id }}"><input type="hidden" name="count" value="10"><input type="hidden" name="minutes" value="15"><button class="btn ghost sm" aria-label="Practise {{ t.name }}">Practise</button></form></li>{% endfor %}</ul>
-    <p class="board-note">Practise gives you a 10-question test in 15 minutes.</p>
-    {% else %}<p class="muted">Answer at least 5 questions in a topic and your weakest ones show here.</p>{% endif %}
+      {% if paid %}<form method="post" action="{% url 'web:exam_new' %}">{% csrf_token %}<input type="hidden" name="topics" value="{{ t.id }}"><input type="hidden" name="count" value="10"><input type="hidden" name="minutes" value="15"><button class="btn ghost sm" aria-label="Practise {{ t.name }}">Practise</button></form>{% else %}<a class="go" href="{% url 'web:topic' t.id %}" aria-label="Practise {{ t.name }}">Practise</a>{% endif %}</li>{% endfor %}</ul>
+    {% if paid %}<p class="board-note">Practise gives you a 10-question test in 15 minutes.</p>{% endif %}
+    {% else %}<p class="muted">Nothing to fix yet. Topics where you get less than 80% right show here, once you have answered 5 questions in them.</p>{% endif %}
+    {% if redo %}<form method="post" action="{% url 'web:exam_redo' %}" style="margin-top:20px">{% csrf_token %}<button class="btn ghost">Redo {{ redo|length }} question{{ redo|length|pluralize }} you got wrong</button></form>{% endif %}
   </section>
   <section>
-    <div class="section-head"><h2>Past exams</h2><a class="link" href="{% url 'web:exam_new' %}">New custom exam</a></div>
+    <div class="section-head"><h2>Past exams</h2><a class="link" href="{% url 'web:exam_new' %}">My own test</a></div>
     {% if history %}
     <ul class="rows">{% for e in history %}<li><span class="name"><strong>{{ e.title }}</strong><span class="small muted">{{ e.get_kind_display }}, {{ e.started_at|date:'j M Y' }}</span></span>
-      {% if e.submitted_at %}<span class="side">{{ e.pct }}%{% if e.grade %}, {{ e.grade }}{% endif %}</span><a class="go" href="{% url 'web:exam' e.id %}">See answers</a>{% else %}<span class="side">In progress</span><a class="go" href="{% url 'web:exam' e.id %}">Carry on</a>{% endif %}</li>{% endfor %}</ul>
+      {% if e.submitted_at %}<span class="side">{{ e.pct }}%{% if e.grade %}, {{ e.grade }}{% endif %}</span><a class="go" href="{% url 'web:exam' e.id %}">See result</a>{% else %}<span class="side">In progress</span><a class="go" href="{% url 'web:exam' e.id %}">Carry on</a>{% endif %}</li>{% endfor %}</ul>
     {% else %}<p class="muted">No exams yet. Start with this month's exam or build your own.</p>{% endif %}
   </section>
 </div>

@@ -85,7 +85,10 @@ class ApiFlowTests(APITestCase):
     def test_profile_limit_follows_plan(self):
         user = self.register()
         data = {'name': 'Amani', 'school': 'Hill', 'grade': 'Grade 3'}
+        self.assertEqual(self.client.post('/api/profiles/', data, format='json').status_code, 201)  # one is free
         self.assertEqual(self.client.post('/api/profiles/', data, format='json').status_code, 403)
+        self.plan.max_profiles = 2
+        self.plan.save()
         self.subscribe(user)
         self.assertEqual(self.client.post('/api/profiles/', data, format='json').status_code, 201)
         self.assertEqual(self.client.post('/api/profiles/', data, format='json').status_code, 403)

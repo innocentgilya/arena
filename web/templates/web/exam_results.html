@@ -17,7 +17,19 @@
 </section>
 {% endblock %}
 {% block content %}
-<h2 style="margin-bottom:20px">Review your answers</h2>
+{% if not review %}
+<section class="panel wash paid-only">
+  <h2>See where you lost marks</h2>
+  <p>A paid plan shows the working for every question in this exam, and which topics to fix first.</p>
+  <div class="row" style="flex-wrap:wrap"><a class="btn" href="{% url 'web:plans' %}">See plans</a><a class="btn white" href="{% url 'web:learn' %}">Keep practising</a></div>
+</section>
+{% endif %}
+{% if by_topic %}
+<h2>Topics to fix first</h2>
+<ul class="rows" style="margin:16px 0 40px">{% for r in by_topic %}<li><a href="{% url 'web:topic' r.topic.id %}"><span class="name"><strong>{{ r.topic.name }}</strong></span><span class="side">{{ r.right }} of {{ r.total }} right</span></a></li>{% endfor %}</ul>
+{% endif %}
+{% if review %}
+<h2 style="margin-bottom:20px">Review your answers</h2>{% endif %}
 <div>
   {% for it in items %}
   <details class="review">

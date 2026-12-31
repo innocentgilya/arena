@@ -41,8 +41,9 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     final user = session.user;
     final theme = Theme.of(context);
     final subscribed = user?.isSubscribed ?? false;
-    final limit = user?.subscription?.plan.maxProfiles ?? 0;
-    final canAdd = subscribed && session.profiles.length < limit;
+    // the Free plan has one profile
+    final limit = user?.subscription?.plan.maxProfiles ?? 1;
+    final canAdd = session.profiles.length < limit;
 
     return Scaffold(
       appBar: AppBar(
@@ -74,7 +75,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                   style: theme.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 24),
-                if (!subscribed) ...[
+                if (!subscribed && session.profiles.isNotEmpty) ...[
                   _SubscribeBanner(onTap: () => context.push('/plans')),
                   const SizedBox(height: 24),
                 ],
@@ -203,7 +204,7 @@ class _SubscribeBanner extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Choose a plan to start creating profiles and reading books.',
+                'You are on the Free plan: level 1 of every topic, challenges and tournaments. A paid plan opens every level.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),

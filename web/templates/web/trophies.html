@@ -8,6 +8,9 @@
 </section>
 {% endblock %}
 {% block content %}
+{% if next_trophy %}<div class="trio" style="margin-bottom:44px">
+  <div class="panel navy"><span class="display lime">{{ next_trophy.name }}</span><p>Next trophy: {{ next_trophy.description }} {{ next_trophy.progress|default:0 }} of {{ next_trophy.target }}.</p><span class="bar"><i style="width:{{ next_trophy.pct }}%"></i></span></div>
+</div>{% endif %}
 <h2>Your exam grades</h2>
 <p class="muted" style="margin-top:12px">Every exam of 10 or more questions gets a KCSE-style grade. Better grades earn more XP.</p>
 <div class="grade-shelf">{% for g in shelf %}<div class="grade-chip{% if not g.count %} none{% endif %}"><strong>{{ g.grade }}</strong><span>{% if g.count %}×{{ g.count }}{% else %}<span class="sr">none yet</span>–{% endif %}</span></div>{% endfor %}</div>

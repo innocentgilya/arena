@@ -65,10 +65,11 @@ We may remove Content that breaks these terms. To report Content, email info@stu
 We may keep records needed to investigate abuse or settle a dispute, and may work with parents, schools or the authorities to protect a child, as the law allows.
 
 # Plans and payments
-Some features are free and others need a Plan. The price in Kenya shillings, the number of days and the number of profiles are shown before you pay.
+Some features are free and others need a Plan. The plans page lists what is free. The price in Kenya shillings, the number of days and the number of profiles are shown before you pay.
 Payments are handled by Paystack, using M-Pesa, card or another method it offers. Pay only through the Platform. We never ask you to send money to a personal number.
 A Plan starts when Paystack confirms the payment and lasts for the number of days shown.
 Plans do not renew by themselves, and we do not charge you again without your action. If you renew early, the new days are added after your current Plan ends.
+When a Plan ends, the account moves to the free features. Learners keep their profiles, scores, streaks and trophies.
 If a Learner is under 18, a parent or guardian must approve the payment.
 We may change prices. A change does not affect a Plan you have already paid for.
 

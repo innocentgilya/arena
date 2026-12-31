@@ -4,7 +4,7 @@
   <div class="grow">
     {% if renewal.state == 'expired' %}
     <b>Your {{ renewal.plan }} plan ended on {{ renewal.valid_until|date:'j M' }}.</b>
-    <span>Your streaks, levels and trophies are saved. Renew to keep going.</span>
+    <span>You are on the Free plan now. Your streaks, levels and trophies are saved.</span>
     {% elif renewal.days_left == 0 %}
     <b>Your {{ renewal.plan }} plan ends today.</b>
     <span>Renew now so tomorrow's practice carries on.</span>

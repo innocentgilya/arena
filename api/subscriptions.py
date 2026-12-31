@@ -26,11 +26,21 @@ def active_payment(user):
     )
 
 
+FREE_PROFILES = 1
+
+
+def is_paid(user):
+    """Whether the user has a paid plan now. Staff always do; everyone else is on the Free plan."""
+    return user.is_staff or active_payment(user) is not None
+
+
 def profile_limit_message(user):
     """Why this user may not add another profile, or None if they may."""
     payment = active_payment(user)
     if payment is None and not user.is_staff:
-        return 'Subscribe to a plan before creating a profile.'
+        if user.user_profiles.count() >= FREE_PROFILES:
+            return 'The Free plan has one learner profile. Choose a plan to add more.'
+        return None
     limit = payment.plan.max_profiles if payment and payment.plan else None
     if limit is not None and user.user_profiles.count() >= limit:
         return f'Your plan allows {limit} profile(s). Upgrade to add more.'

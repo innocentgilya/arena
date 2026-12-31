@@ -9,7 +9,7 @@
   <div class="eb-acts">
     {% if exam.started %}<a class="btn" href="{% url 'web:exam' exam.exam_id %}">Carry on</a>
     {% elif exam.open %}<a class="btn" href="{% url 'web:challenge' exam.challenge_id %}">See the paper</a>
-    {% else %}<a class="btn glass" href="{% url 'web:exam_new' %}">Practise for it</a>{% endif %}
+    {% else %}<a class="btn glass" href="{% url 'web:learn' %}">Practise for it</a>{% endif %}
     {% if exam.reminder and not exam.reminder.emailed %}
     <form method="post" action="{% url 'web:exam_reminder' %}">{% csrf_token %}<button class="btn glass" aria-label="Reminder set. Remove it"><i class="ph-fill ph-bell-ringing"></i>Reminder set</button></form>
     {% elif exam.remind_on and not exam.reminder %}

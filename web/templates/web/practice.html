@@ -13,8 +13,8 @@
 </header>
 
 {% if step.notes %}
-<div class="focus-notes"><details class="card level-notes"{% if notes_open %} open{% endif %}>
-  <summary><span class="tile"><i class="ph ph-book-open-text"></i></span><span class="grow"><strong>Notes for this level</strong><span class="small muted">{% if notes_open %}Read these first, then answer below.{% else %}The key rules and examples, if you need them.{% endif %}</span></span><i class="ph-bold ph-caret-down caret"></i></summary>
+<div class="focus-notes"><details class="card level-notes">
+  <summary><span class="tile"><i class="ph ph-book-open-text"></i></span><span class="grow"><strong>Need help?</strong><span class="small muted">Open the notes for this level.</span></span><i class="ph-bold ph-caret-down caret"></i></summary>
   <div class="notes-body">{{ step.notes|notes }}</div>
 </details></div>
 {% endif %}

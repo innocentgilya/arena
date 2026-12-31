@@ -20,6 +20,9 @@ urlpatterns = [
     path('profiles/<int:profile_id>/edit/', views.profile_form, name='profile_edit'),
     path('profiles/<int:profile_id>/use/', views.use_profile, name='use_profile'),
 
+    path('parents/', views.parents, name='parents'),
+    path('parents/report/', views.parent_report, name='parent_report'),
+
     path('dashboard/', views.dashboard, name='dashboard'),
     path('dashboard/goal/', views.set_goal, name='set_goal'),
 
@@ -28,6 +31,7 @@ urlpatterns = [
     path('search/', views.search, name='search'),
     path('learn/topic/<int:topic_id>/', views.topic, name='topic'),
     path('learn/topic/<int:topic_id>/notes/', views.topic_notes, name='topic_notes'),
+    path('learn/topic/<int:topic_id>/free/', views.free_topic, name='free_topic'),
     path('learn/level/<int:step_id>/', views.practice, name='practice'),
 
     path('exams/', views.exams, name='exams'),

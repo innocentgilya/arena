@@ -6,8 +6,8 @@ from django.db.models import Count, Min, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
-from learning import challenges, engine, services, tournaments
-from learning.models import Announcement, BillboardReaction, DailyActivity, ExamReminder, Question, Topic, WeeklyChallenge
+from learning import access, challenges, engine, services
+from learning.models import Announcement, BillboardReaction, DailyActivity, ExamReminder, Question, Step, StepProgress, Topic, WeeklyChallenge
 from userauths.models import Profile
 
 MIN_SCHOOL = 5          # a school shows on boards once this many of its learners took part
@@ -25,9 +25,65 @@ def _days(d):
 NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
 
 
-def hero(profile, cur, stats):
-    """The headline: how far the learner is from the next level. None before any practice."""
-    point = services.continue_point(profile, curriculum=cur.code if cur else None)
+def _ready_steps(cur):
+    """Maths levels that have questions to answer, in syllabus order."""
+    return (Step.objects.filter(topic__curriculum=cur, topic__subject__slug='mathematics',
+                                questions__status=Question.Status.APPROVED)
+            .select_related('topic__grade').distinct().order_by('topic__grade__order', 'topic__order', 'topic_id', 'order'))
+
+
+def study_class(cur, grade_code):
+    """The class whose topics to show: the learner's own once it has levels, else the closest one below
+    it to revise, else the closest above. None shows every class."""
+    if not cur or not grade_code:
+        return None
+    grades = {g.code: g for g in cur.grades.all()}
+    own = grades.get(grade_code)
+    ready = {s.topic.grade_id for s in _ready_steps(cur)}
+    ready = [g for g in grades.values() if g.id in ready]
+    if own is None or not ready or own in ready:
+        return own
+    return min(ready, key=lambda g: (g.order > own.order, abs(g.order - own.order)))
+
+
+def next_up(profile, cur, grade_code):
+    """The one level to do next: carry on with the last topic, else the first open level not yet mastered.
+    'choose' marks a level that opens once its topic is picked as the free one. None when nothing is left."""
+    if not cur:
+        return None
+    allowed = access.Access(profile)
+    point = services.continue_point(profile, 'mathematics', cur.code)
+    if point and point['step'].questions.filter(status=Question.Status.APPROVED).exists():
+        if allowed.allows(point['step']):
+            return {**point, 'choose': False}
+        if allowed.free_topic is None:
+            return {**point, 'choose': True}
+    mastered = set(StepProgress.objects.filter(profile=profile, mastered_at__isnull=False).values_list('step_id', flat=True))
+    here = study_class(cur, grade_code)
+    steps, topics = list(_ready_steps(cur)), {}
+    if here:
+        steps = [s for s in steps if s.topic.grade_id == here.id]
+    for s in steps:
+        topics.setdefault(s.topic_id, []).append(s)
+    ordered = list(topics.values())
+    if allowed.free_topic:  # finish the chosen topic before starting others
+        ordered.sort(key=lambda group: group[0].topic_id != allowed.free_topic.id)
+    for group in ordered:
+        step = next((s for s in group if s.id not in mastered), None)
+        if step is None or not allowed.allows(step):
+            continue
+        status = engine.step_status(profile, step, mastered)
+        if status['state'] == 'locked':
+            continue
+        every = list(step.topic.steps.order_by('order'))
+        return {'topic': step.topic, 'step': step, 'number': every.index(step) + 1, 'total': len(every),
+                'mastered': sum(1 for s in every if s.id in mastered), 'choose': False,
+                'answered': min(status['answered'], status['required']), 'required': status['required']}
+    return None
+
+
+def hero(profile, point):
+    """The headline: how far the learner is from the next level (see next_up)."""
     if point is None:
         return None
     st = engine.step_status(profile, point['step'])
@@ -38,28 +94,12 @@ def hero(profile, cur, stats):
     last = point['number'] == point['total']
     return {
         'step': point['step'], 'topic': point['topic'], 'number': point['number'], 'total': point['total'],
-        'answered': point['answered'], 'required': point['required'],
+        'choose': point['choose'], 'answered': point['answered'], 'required': point['required'],
         'accuracy': st['accuracy'], 'target': st['target_accuracy'],
         'count': (NUMBERS[left] if left < len(NUMBERS) else str(left)) if reachable else '', 'left': left,
         'goal': 'mastery' if last else f"level {point['number'] + 1}", 'last': last,
         'segs': [i < point['answered'] for i in range(point['required'])],
     }
-
-
-def class_topics(profile, cur, grade_code, current_id, limit=6):
-    """A few of the class's maths topics, keeping the one being practised in view."""
-    if not cur:
-        return []
-    topics = [t for t in services.topics_with_progress(profile, cur.code, 'mathematics', grade_code) if t.step_count]
-    at = next((i for i, t in enumerate(topics) if t.id == current_id), 0)
-    first = max(0, min(at - limit // 2, len(topics) - limit))
-    shown = topics[first:first + limit]
-    started = services.started_topic_ids(profile)
-    for t in shown:
-        t.started = t.id in started
-        t.pct = 100 if t.mastered_steps == t.step_count else 0
-        t.dots = [i < t.mastered_steps for i in range(t.step_count)]
-    return shown
 
 
 # ---------------------------------------------------------------- rank and schools
@@ -297,15 +337,15 @@ def scheduled_monthly(cur, grade_code):
     return qs.order_by('week_start').first()
 
 
-def recommended(profile, cur):
-    """A short test on the weakest topic, and wrong answers to redo."""
-    out = {}
-    weak = services.weak_topics(profile, cur, limit=1)
-    if weak:
-        out['weak'] = weak[0]
+def to_redo(profile):
+    """Questions answered wrong lately and not put right since: at most five, from levels the plan opens."""
+    allowed = access.Access(profile)
     since = timezone.now() - timedelta(days=14)
     wrong = dict.fromkeys(profile.attempts.filter(created_at__gte=since, is_correct=False, question__status='approved')
                           .order_by('-created_at').values_list('question_id', flat=True))
     right_later = set(profile.attempts.filter(created_at__gte=since, is_correct=True).values_list('question_id', flat=True))
-    out['redo'] = [q for q in wrong if q not in right_later][:5]
-    return out
+    ids = [q for q in wrong if q not in right_later]
+    if not allowed.paid:
+        found = Question.objects.select_related('step').in_bulk(ids)
+        ids = [q for q in ids if found[q].step and allowed.allows(found[q].step)]
+    return ids[:5]

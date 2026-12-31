@@ -105,7 +105,7 @@
     <h2>One plan. Every child in the house.</h2>
     <div class="lp-points two">
       <div><h3>Up to {{ most_children|default:4 }} children</h3><p>Each has their own profile, level and streak.</p></div>
-      <div><h3>Progress you can see</h3><p>Topics mastered, daily goals and exam scores.</p></div>
+      <div><h3>Progress you can see</h3><p>A page for parents and a short email every Sunday.</p></div>
       <div><h3>The Kenyan syllabus</h3><p>8-4-4 and CBC maths, topic by topic.</p></div>
       <div><h3>Safe by design</h3><p>No private messages with strangers.</p></div>
     </div>
@@ -116,8 +116,15 @@
 
 <section class="lp-section midnight" id="plans">
   <p class="kicker">Plans</p>
-  <h2>Pick a plan. Every plan has every topic.</h2>
+  <h2>Start free. Upgrade when you are ready.</h2>
   <div class="lp-plans">
+    <article class="lp-plan">
+      <h3>Free</h3>
+      <p class="who">1 child</p>
+      <p class="price display">KSh 0</p><p>no card needed</p>
+      <ul>{% for f in free_features %}<li><i class="ph-bold ph-check" aria-hidden="true"></i>{{ f }}</li>{% endfor %}</ul>
+      <a class="btn white block" href="{% url 'web:signup' %}">Start free</a>
+    </article>
     {% for c in plans %}
     <article class="lp-plan{% if c.featured %} featured{% endif %}">
       <h3>{{ c.name }}</h3>
@@ -126,15 +133,16 @@
       <ul>{% for f in c.features %}<li><i class="ph-bold ph-check" aria-hidden="true"></i>{{ f }}</li>{% endfor %}</ul>
       <a class="btn {% if c.featured %}navy{% else %}white{% endif %} block" href="{% url 'web:signup' %}">Choose {{ c.name }}</a>
     </article>
-    {% empty %}<p>Plans are coming soon.</p>{% endfor %}
+    {% endfor %}
   </div>
-  <p class="lp-note">Coming soon to every plan: textbooks and past papers in the library.</p>
+  <p class="lp-note">Coming soon to every paid plan: textbooks and past papers in the library.</p>
 </section>
 
 <section class="lp-section" id="faq">
   <h2>Questions parents and students ask</h2>
   <dl class="lp-faq">
     <div><dt>Which classes is it for?</dt><dd>8-4-4 Form 1 to 4 and CBC Grade 7 to 9, maths first.</dd></div>
+    <div><dt>Is it free?</dt><dd>Yes, to start. Level 1 of every topic is free, and so is every level of one topic you choose.</dd></div>
     <div><dt>How do I pay?</dt><dd>M-Pesa or card through Paystack. Each plan runs for {{ cheapest.duration_days|default:30 }} days.</dd></div>
     <div><dt>Do you have past papers?</dt><dd>Not yet. Textbooks and past papers are coming to the library.</dd></div>
     <div><dt>Is it safe for my child?</dt><dd>No private messages with strangers, and leaderboards show usernames, not real names.</dd></div>

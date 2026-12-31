@@ -6,7 +6,7 @@
 <a class="back" href="{% url 'web:topic' topic.id %}"><i class="ph ph-arrow-left"></i>{{ topic.name }}</a>
 <div class="page-head">
   <div class="grow">
-    <p class="kicker">Before you start</p>
+    <p class="kicker">Notes</p>
     <h1>{{ topic.name }}</h1>
     <p class="muted">{{ topic.curriculum.short_name }} · {{ topic.grade.name }} · {{ noted|length }} short note{{ noted|length|pluralize }}</p>
   </div>
@@ -45,6 +45,7 @@
         {% endif %}
       </div>
     </section>
+    {% if forloop.last and paid_notes %}<div class="panel wash paid-only"><h2>{{ paid_notes }} more note{{ paid_notes|pluralize }}</h2><p>Notes for the other levels open with those levels: with a paid plan, or by making this your free topic.</p><a class="btn" href="{% url 'web:topic' topic.id %}">See the levels</a></div>{% endif %}
     {% empty %}
     {% if not topic.notes %}<div class="card pad">Notes for this topic are being written. You can still <a href="{% url 'web:topic' topic.id %}">start the levels</a>.</div>{% endif %}
     {% endfor %}

@@ -21,8 +21,10 @@ CLASSES = [(f'Form {n}', f'Form {n}') for n in range(1, 5)] + [(f'Grade {n}', f'
 
 
 class SignUpForm(forms.Form):
+    who = forms.ChoiceField(choices=User.AccountType.choices, required=False)
     grade = forms.ChoiceField(label='Class', choices=CLASSES, required=False, widget=forms.RadioSelect)
     username = forms.CharField(label='Your name', max_length=100)
+    child_name = forms.CharField(label="Your child's name", max_length=50, required=False)
     email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput, min_length=8,
                                help_text='At least 8 characters.')
@@ -39,6 +41,10 @@ class SignUpForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        data['who'] = data.get('who') or User.AccountType.STUDENT
+        if data['who'] == User.AccountType.PARENT and data.get('grade') and not data.get('child_name') \
+                and 'child_name' not in self.errors:
+            self.add_error('child_name', "Type your child's name.")
         if data.get('password') and data.get('email'):
             try:
                 validate_password(data['password'], User(email=data['email'], username=data.get('username', '')))
@@ -52,14 +58,14 @@ class ProfileForm(forms.ModelForm):
         label='Username', max_length=20,
         help_text='What other learners see instead of your name. 3 to 20 letters, numbers, dots or underscores. '
                   'Avoid your full name or phone number.')
-    school = forms.CharField(label='School', max_length=120,
-                             help_text='Start typing and pick your school. Not listed? Type its full name.')
+    school = forms.CharField(label='School (optional)', max_length=120, required=False,
+                             help_text='Counts your XP for your school. Start typing and pick your school. Not listed? Type its full name.')
     crop = forms.CharField(required=False, widget=forms.HiddenInput)  # see photos.parse_crop
 
     class Meta:
         model = Profile
         fields = ['name', 'handle', 'school', 'grade', 'show_school', 'profile_picture', 'avatar_colour']
-        labels = {'name': 'Your name', 'profile_picture': 'Profile picture',
+        labels = {'name': "Learner's name", 'profile_picture': 'Profile picture',
                   'show_school': 'Show my school next to my username'}
         help_texts = {'profile_picture': 'Shown on your account and next to what you post in Community. Never on tables.'}
         widgets = {'profile_picture': forms.FileInput(attrs={'accept': 'image/*'})}
@@ -107,14 +113,16 @@ class ProfileForm(forms.ModelForm):
 
     def clean_school(self):
         name = ' '.join((self.cleaned_data.get('school') or '').split())
-        if len(name) < 3:
+        if name and len(name) < 3:
             raise forms.ValidationError('Type your school\'s name.')
         return name
 
     def save(self, commit=True):
         profile = super().save(commit=False)
         name = self.cleaned_data['school']
-        school = School.objects.filter(name__iexact=name).first() or School.objects.create(name=name, approved=False)
+        school = None
+        if name:
+            school = School.objects.filter(name__iexact=name).first() or School.objects.create(name=name, approved=False)
         profile.school_ref = school
         profile.school = name[:50]
         if commit:

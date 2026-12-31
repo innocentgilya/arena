@@ -13,7 +13,8 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from learning.models import Exam, Question, Topic
+from learning import services
+from learning.models import Exam, LearnerStats, Question, Step, StepProgress, Topic
 from library.models import Book, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
@@ -110,14 +111,152 @@ class WebAppTests(TestCase):
         self.client.post('/password/forgot/', {'email': 'amani@example.com'})
         self.assertEqual(len(mail.outbox), 1)  # can try again straight away
 
-    def test_class_picked_at_sign_up_fills_in_the_first_profile(self):
-        page = self.client.get('/signup/')
-        self.assertContains(page, 'Which class are you in?')
-        self.client.post('/signup/', {'grade': 'Form 3', 'username': 'Baraka', 'email': 'b2@example.com',
-                                      'password': 'a-long-pass-99', 'accept_terms': 'on', 'adult_or_allowed': 'on'})
-        self.user = User.objects.get(email='b2@example.com')
+    def sign_up(self, **extra):
+        return self.client.post('/signup/', {'grade': 'Form 2', 'username': 'Baraka', 'email': 'b2@example.com',
+                                             'password': 'a-long-pass-99', 'accept_terms': 'on',
+                                             'adult_or_allowed': 'on', **extra})
+
+    def test_student_goes_from_sign_up_to_the_first_question(self):
+        self.assertContains(self.client.get('/signup/'), 'Which class are you in?')
+        res = self.sign_up()
+        profile = Profile.objects.get(user__email='b2@example.com')
+        self.assertEqual((profile.name, profile.grade, profile.school), ('Baraka', 'Form 2', ''))
+        self.assertEqual(profile.user.account_type, 'student')
+        self.assertFalse(profile.user.weekly_report)
+        step = Step.objects.get(id=int(res.url.strip('/').split('/')[-1]))
+        self.assertEqual((step.order, step.topic.grade.code), (1, 'form-2'))
+        page = self.client.get(res.url)
+        self.assertContains(page, 'class="practice-form"')
+        self.assertNotContains(page, 'level-notes" open')
+
+    def test_class_without_levels_starts_with_revision(self):
+        self.assertContains(self.client.get('/signup/'), 'You can start with Form 3 revision now.')
+        res = self.sign_up(grade='Form 4')
+        step = Step.objects.get(id=int(res.url.strip('/').split('/')[-1]))
+        self.assertEqual(step.topic.grade.code, 'form-3')
+        self.assertContains(self.client.get('/dashboard/'), 'here is Form 3 to revise')
+        learn = self.client.get('/learn/')
+        self.assertEqual(learn.context['grade'], 'form-3')
+        self.assertContains(learn, 'Topics for Form 4 are being written')
+
+    def test_parent_signs_up_and_sees_progress(self):
+        self.assertContains(self.sign_up(who='parent'), 'Type your child')
+        self.assertFalse(User.objects.filter(email='b2@example.com').exists())
+        self.assertRedirects(self.sign_up(who='parent', child_name='Zuri'), '/parents/', fetch_redirect_response=False)
+        user = User.objects.get(email='b2@example.com')
+        self.assertEqual((user.account_type, user.weekly_report), ('parent', True))
+        self.assertContains(self.client.get('/parents/'), "Zuri hasn't started yet")
+        child = user.user_profiles.get()
+        for q in self.step1.questions.all()[:5]:
+            services.answer(child, q, self.step1, 99, 'wrong')
+        page = self.client.get('/parents/')
+        self.assertContains(page, '1 of 7')
+        self.assertContains(page, 'Indices and Logarithms, 0% right')
+        self.assertNotContains(page, 'Amani')  # only their own children
+        self.client.get('/signout/')
+        res = self.client.post('/signin/', {'email': 'b2@example.com', 'password': 'a-long-pass-99'})
+        self.assertRedirects(res, '/parents/', fetch_redirect_response=False)
+        self.client.post('/parents/report/', {'on': '0'})
+        user.refresh_from_db()
+        self.assertFalse(user.weekly_report)
+
+    def test_weekly_parent_email_goes_once_on_sunday(self):
+        from datetime import datetime
+        from learning import engine
+
+        def run(day):
+            with mock.patch('django.utils.timezone.now', return_value=timezone.make_aware(datetime(2027, 3, day, 9))):
+                call_command('send_renewal_reminders', stdout=mock.MagicMock())
+            return len(mail.outbox)
+        User.objects.filter(id=self.user.id).update(weekly_report=True, date_joined=timezone.make_aware(datetime(2027, 3, 8)))
+        with mock.patch('django.utils.timezone.now', return_value=timezone.make_aware(datetime(2027, 3, 10, 9))):
+            engine.award(self.profile, answered=8, correct=6, xp=80)
+        self.assertEqual([run(13), run(14), run(14), run(15)], [0, 1, 1, 1])  # Saturday, Sunday twice, Monday
+        message = mail.outbox[0]
+        self.assertEqual(message.subject, "Amani's maths this week")
+        self.assertIn('Practised on 1 of 7 days', message.body)
+        self.assertIn('Answered 8 questions, 75% right', message.body)
+        self.assertEqual(run(21), 2)
+        self.assertEqual(run(28), 3)
+        User.objects.filter(id=self.user.id).update(weekly_report=False)
+        self.assertEqual(run(31), 3)
+        User.objects.filter(id=self.user.id).update(weekly_report=True, report_sent_on=None)
+        with mock.patch('django.utils.timezone.now', return_value=timezone.make_aware(datetime(2027, 6, 6, 9))):
+            call_command('send_parent_reports', stdout=mock.MagicMock())
+        self.assertEqual(len(mail.outbox), 3)  # nobody has practised for months
+
+    # ------------------------------------------------------------ the Free plan
+
+    def master(self, step):
+        StepProgress.objects.create(profile=self.profile, step=step, mastered_at=timezone.now())
+
+    def test_free_plan_opens_level_one_and_one_chosen_topic(self):
+        self.sign_in()
+        self.assertContains(self.client.get(f'/learn/topic/{self.topic.id}/'), 'Paid plan')
+        self.master(self.step1)
+        url = f'/learn/level/{self.step2.id}/'
+        page = self.client.get(url)
+        self.assertContains(page, 'Free: make this your topic')
+        self.assertNotContains(page, 'practice-form')
+        q = self.step2.questions.first()
+        self.assertNotContains(self.client.post(url, {'question': q.id, 'choice': 0}), 'The working')
+        notes = self.client.get(f'/learn/topic/{self.topic.id}/notes/')
+        self.assertContains(notes, 'id="level-1"')
+        self.assertNotContains(notes, 'id="level-2"')
+
+        self.client.post(f'/learn/topic/{self.topic.id}/free/')
+        self.assertContains(self.client.get(url), 'practice-form')
+        self.client.post(url, {'question': q.id, 'choice': 0, 'answer': '1'})
+        other = Topic.objects.filter(steps__isnull=False).exclude(id=self.topic.id).first()
+        res = self.client.post(f'/learn/topic/{other.id}/free/', follow=True)  # started, so it can't be swapped
+        self.assertContains(res, 'can no longer be changed')
+        first, second = other.steps.order_by('order')[:2]
+        self.assertContains(self.client.get(f'/learn/level/{first.id}/'), 'practice-form')
+        self.master(first)
+        self.assertNotContains(self.client.get(f'/learn/level/{second.id}/'), 'practice-form')
         self.subscribe()
-        self.assertContains(self.client.get('/profiles/new/'), '<option value="Form 3" selected>Form 3</option>', html=True)
+        self.assertContains(self.client.get(f'/learn/level/{second.id}/'), 'practice-form')
+
+    def test_home_always_points_at_something_open(self):
+        self.profile.grade = 'Form 2'
+        self.profile.save()
+        self.sign_in()
+        hero = self.client.get('/dashboard/').context['hero']
+        self.assertEqual(hero['number'], 1)
+        LearnerStats.objects.update_or_create(profile=self.profile, defaults={'free_topic': self.topic})
+        for step in self.topic.steps.all():
+            self.master(step)
+        for _ in range(30):  # walks through every free level, then says so
+            page = self.client.get('/dashboard/')
+            hero = page.context['hero']
+            if hero is None:
+                break
+            self.assertContains(self.client.get(f"/learn/level/{hero['step'].id}/"), 'practice-form')
+            self.master(hero['step'])
+        self.assertContains(page, 'everything ready on the Free plan')
+
+    def test_free_monthly_exam_shows_the_score_not_the_answers(self):
+        from learning import challenges
+        self.sign_in()
+        paper = challenges.current(self.topic.curriculum, challenges.MONTHLY)
+        self.client.post(f'/compete/challenge/{paper.id}/start/')
+        exam = Exam.objects.get(profile=self.profile)
+        self.client.post(f'/exams/{exam.id}/submit/')
+        page = self.client.get(f'/exams/{exam.id}/')
+        self.assertContains(page, 'See where you lost marks')
+        self.assertNotContains(page, 'class="review"')
+        self.subscribe()
+        page = self.client.get(f'/exams/{exam.id}/')
+        self.assertContains(page, 'class="review"')
+        self.assertContains(page, 'Topics to fix first')
+
+    def test_plans_page_starts_with_free(self):
+        self.sign_in()
+        self.assertContains(self.client.get('/plans/'), 'Your plan')
+        for url in ('/exams/new/',):
+            self.assertRedirects(self.client.get(url), '/plans/', fetch_redirect_response=False)
+        self.subscribe()
+        self.assertNotContains(self.client.get('/plans/'), 'class="your-plan"')
 
     def test_fan_lights_feathers_with_progress(self):
         from web.templatetags.brand import fan, lit
@@ -139,11 +278,12 @@ class WebAppTests(TestCase):
         res = self.client.post('/signin/', {'email': 'amani@example.com', 'password': 'nope'})
         self.assertContains(res, 'Wrong email or password')
 
-    def test_sign_up_then_plans(self):
+    def test_sign_up_without_a_class(self):
         res = self.client.post('/signup/', {'username': 'Baraka', 'email': 'B@Example.com',
                                             'password': 'long-pass-1234', 'accept_terms': 'on',
                                             'adult_or_allowed': 'on'})
-        self.assertRedirects(res, '/plans/', fetch_redirect_response=False)
+        self.assertRedirects(res, '/profiles/new/', fetch_redirect_response=False)
+        self.assertEqual(self.client.get('/profiles/new/').status_code, 200)  # no payment asked
         user = User.objects.get(email='b@example.com')
         self.assertEqual(user.terms_version, legal.VERSION)
         self.assertIsNotNone(user.terms_accepted_at)
@@ -173,7 +313,7 @@ class WebAppTests(TestCase):
             self.assertContains(page, '@' + other.handle)
             self.assertNotContains(page, 'Zuri Mwangi')
 
-    def test_new_profiles_need_a_plan(self):
+    def test_a_second_profile_needs_a_plan(self):
         self.sign_in()
         self.assertRedirects(self.client.get('/profiles/new/'), '/plans/', fetch_redirect_response=False)
         self.subscribe()
@@ -270,7 +410,8 @@ class WebAppTests(TestCase):
 
     def test_notes_before_the_levels(self):
         self.sign_in()
-        self.assertContains(self.client.get(f'/learn/topic/{self.topic.id}/'), 'Before you start: read the notes')
+        self.subscribe()
+        self.assertContains(self.client.get(f'/learn/topic/{self.topic.id}/'), 'Need help? Read the notes')
         page = self.client.get(f'/learn/topic/{self.topic.id}/notes/')
         self.assertContains(page, 'What this topic is about')
         self.assertContains(page, 'Laws of indices')
@@ -278,10 +419,10 @@ class WebAppTests(TestCase):
         self.assertContains(page, 'class="note-rule"')
         self.assertContains(page, 'Start level 1')
         self.assertContains(page, 'Master level 1 to unlock this level.')
-        # The level's notes open above the first question, then fold away once you've answered.
+        # The level's notes are one tap away, so the question comes first.
         page = self.client.get(f'/learn/level/{self.step1.id}/')
-        self.assertContains(page, 'Notes for this level')
-        self.assertContains(page, '<details class="card level-notes" open>')
+        self.assertContains(page, 'Open the notes for this level.')
+        self.assertContains(page, '<details class="card level-notes">')
 
     def test_notes_markup_is_escaped(self):
         from web.templatetags.notes import notes
@@ -293,6 +434,7 @@ class WebAppTests(TestCase):
 
     def test_practice_marks_answers_and_unlocks_the_next_level(self):
         self.sign_in()
+        self.subscribe()
         self.assertRedirects(self.client.get(f'/learn/level/{self.step2.id}/'),
                              f'/learn/topic/{self.topic.id}/', fetch_redirect_response=False)
         self.assertContains(self.client.get(f'/learn/level/{self.step1.id}/'), 'Check')
@@ -324,12 +466,13 @@ class WebAppTests(TestCase):
     def test_daily_goal(self):
         self.sign_in()
         self.client.post('/dashboard/goal/', {'daily_goal': 20})
-        self.assertContains(self.client.get('/dashboard/'), '/20</strong>')
+        self.assertContains(self.client.get('/dashboard/'), "Today's goal: 20 more questions")
 
     # ------------------------------------------------------------ exams
 
     def test_custom_exam_flow(self):
         self.sign_in()
+        self.subscribe()
         self.assertContains(self.client.get('/exams/new/'), 'Indices and Logarithms')
         res = self.client.post('/exams/new/', {'topics': [self.topic.id], 'count': 4, 'minutes': '10'})
         exam = Exam.objects.get(profile=self.profile)
@@ -404,6 +547,7 @@ class WebAppTests(TestCase):
         from learning import challenges
         from learning.models import WeeklyChallenge
         self.sign_in()
+        self.subscribe()
         old = challenges.current(self.topic.curriculum, challenges.MONTHLY)
         old.week_start = old.week_start.replace(year=old.week_start.year - 1)
         old.save()
@@ -501,6 +645,7 @@ class WebAppTests(TestCase):
     def test_paper_feedback(self):
         from learning.models import ExamFeedback
         self.sign_in()
+        self.subscribe()
         self.client.post('/exams/new/', {'topics': [self.topic.id], 'count': 3, 'minutes': 10})
         exam = Exam.objects.get(profile=self.profile)
         url = f'/exams/{exam.id}/feedback/'
@@ -608,7 +753,7 @@ class WebAppTests(TestCase):
         self.assertEqual(rows[0]['school'], 'Kenya High School')
         self.assertNotIn('Zawadi', str(rows))
 
-    def test_home_billboard_rank_and_schools(self):
+    def test_compete_billboard_rank_and_schools(self):
         from learning import engine
         from userauths.models import School
         school = School.objects.get(name='Maseno School')
@@ -620,7 +765,8 @@ class WebAppTests(TestCase):
             engine.award(p, answered=1, correct=1, xp=10 + i)
         engine.award(self.profile, answered=1, correct=1, xp=12)
         self.sign_in()
-        page = self.client.get('/dashboard/')
+        self.assertNotContains(self.client.get('/dashboard/'), 'data-billboard')  # Home stays short
+        page = self.client.get('/compete/')
         self.assertContains(page, 'data-billboard')
         self.assertContains(page, 'Weekly challenge')          # this week's challenge
         self.assertContains(page, 'XP to overtake')            # rank neighbours
@@ -688,6 +834,7 @@ class WebAppTests(TestCase):
     def test_exam_grade_bonus_and_grade_trophies(self):
         from learning import services
         self.sign_in()
+        self.subscribe()
         self.client.post('/exams/new/', {'topics': [self.topic.id], 'count': 10, 'minutes': 20})
         exam = Exam.objects.get(profile=self.profile)
         for it in exam.items.select_related('question'):
@@ -714,7 +861,7 @@ class WebAppTests(TestCase):
         self.sign_in()
         q = Question.objects.filter(step=self.step1, kind=Question.Kind.MCQ).first()
         self.client.post(f'/learn/level/{self.step1.id}/', {'question': q.id, 'choice': (q.correct_index + 1) % 4})
-        self.assertContains(self.client.get('/dashboard/'), 'you got wrong')
+        self.assertContains(self.client.get('/exams/'), 'you got wrong')
         res = self.client.post('/exams/redo/')
         exam = Exam.objects.get(profile=self.profile)
         self.assertRedirects(res, f'/exams/{exam.id}/', fetch_redirect_response=False)
@@ -755,8 +902,7 @@ class WebAppTests(TestCase):
         page = self.client.get('/trophies/')
         self.assertContains(page, '1 of ')
         self.assertContains(page, 'Speed runner')
-        home = self.client.get('/dashboard/')
-        self.assertContains(home, 'Next trophy')
+        self.assertContains(page, 'Next trophy')
 
     def test_landing_shows_every_device(self):
         page = self.client.get('/')
@@ -768,7 +914,7 @@ class WebAppTests(TestCase):
         SubscriptionPlan.objects.create(name='Oak', price=550, max_profiles=2, duration_days=30)
         SubscriptionPlan.objects.create(name='Redwood', price=900, max_profiles=4, duration_days=30)
         page = self.client.get('/')
-        for text in ('Choose Maple', 'KSh 550', 'Best for two', 'Everything in Oak', 'Up to 4 children',
+        for text in ('Start free', 'KSh 0', 'Choose Maple', 'KSh 550', 'Best for two', 'Everything in Oak', 'Up to 4 children',
                      'From KSh 350 for 30 days', 'Example leaderboard'):
             self.assertContains(page, text)
 

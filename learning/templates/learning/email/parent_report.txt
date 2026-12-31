@@ -1,0 +1,17 @@
+{% autoescape off %}Hi {{ name }},
+
+Here is the maths practice from {{ start|date:"j F" }} to {{ end|date:"j F" }}.
+{% for c in children %}
+{{ c.profile.name }}, {{ c.profile.grade }}
+{% if c.answered %}- Practised on {{ c.practised }} of 7 days
+- Answered {{ c.answered }} question{{ c.answered|pluralize }}, {{ c.right }}% right
+{% if c.passed %}- Passed: {% for s in c.passed %}{{ s.topic.name }} level {{ s.order }}{% if not forloop.last %}, {% endif %}{% endfor %}
+{% endif %}{% else %}- No practice this week. Ten minutes today is a good start.
+{% endif %}{% if c.weak %}- Needs more practice: {% for t in c.weak %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+{% endif %}{% endfor %}
+See more: {{ url }}
+
+The StudyArena team
+
+You get this every Sunday. To stop it, open {{ url }} and turn off the weekly email.
+{% endautoescape %}

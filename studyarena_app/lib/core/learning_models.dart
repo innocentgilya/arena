@@ -309,6 +309,7 @@ class ExamDetail {
       kind = (j['kind'] ?? 'custom') as String,
       tournamentRound = j['round'] as int?,
       seconds = j['seconds'] as int?,
+      answersNeedPlan = j['answers_need_plan'] == true,
       rank = j['rank'] as int?,
       players = j['players'] as int?,
       celebrations = Celebration.listFrom(j['celebrations']),
@@ -322,6 +323,9 @@ class ExamDetail {
   final int? timeLimitMinutes;
   final DateTime? deadline;
   final bool submitted;
+
+  /// A finished monthly exam on the Free plan: the score shows, the answers don't.
+  final bool answersNeedPlan;
   final int score;
   final int total;
   final int xpEarned;

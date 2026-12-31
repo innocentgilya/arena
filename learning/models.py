@@ -190,6 +190,8 @@ class LearnerStats(models.Model):
     last_active = models.DateField(null=True, blank=True)
     daily_goal = models.PositiveIntegerField(default=10, help_text='Questions per day')
     streak_freezes = models.PositiveIntegerField(default=1)
+    free_topic = models.ForeignKey('Topic', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+                                   help_text='On the Free plan: the one topic with every level open')
 
     def __str__(self):
         return f'{self.profile} · {self.xp} XP · {self.current_streak}🔥'

@@ -3,7 +3,7 @@
 {% block wrapclass %} narrow{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'web:exams' %}"><i class="ph ph-arrow-left"></i>Exams</a>
-<h1 style="margin-bottom:32px">Build your <span class="mark">own exam</span></h1>
+<h1 style="margin-bottom:32px">Build your <span class="mark">own test</span></h1>
 {% if topics %}
 <form method="post">{% csrf_token %}
   <h3>1. Topics</h3>
@@ -16,7 +16,7 @@
   <div class="pills" style="margin:14px 0 36px">
     {% for value, label in timers %}<label class="pill"><input type="radio" name="minutes" value="{{ value }}" {% if value == '20' %}checked{% endif %}> {{ label }}</label>{% endfor %}
   </div>
-  <button class="btn lg" type="submit">Start exam</button>
+  <button class="btn lg" type="submit">Start the test</button>
 </form>
 {% else %}
 <div class="card pad"><p class="muted">No approved questions in this syllabus yet. Check back soon.</p></div>

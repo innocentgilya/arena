@@ -87,3 +87,16 @@ html { scroll-behavior: smooth; }
 .lp-nav.stick :focus-visible { outline-color: var(--lime); }
 .lp-nav.stick ~ .lp-hero { padding-top: 104px; }
 .lp-nav.stick ~ main .lp-section { scroll-margin-top: 60px; }
+
+/* Very subtle motion: the headline settles in once, sections fade up a little, buttons and plans lift slightly.
+   Nothing loops. Turned off for people who ask their device for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-hero-copy > * { animation: lp-in .8s var(--ease-out) both; }
+  .lp-hero-copy > :nth-child(2) { animation-delay: .08s; } .lp-hero-copy > :nth-child(3) { animation-delay: .16s; } .lp-hero-copy > :nth-child(4) { animation-delay: .24s; }
+  .lp-hero { overflow: hidden; } .lp-hero .bg { animation: lp-settle 2.4s var(--ease-out) both; }
+  .motion .lp .reveal { transform: translateY(10px); } .motion .lp .reveal.in { transform: none; }
+  .lp-plan { transition: translate .25s var(--ease-out); } .lp-actions .btn, .lp-last .btn { transition: translate .2s var(--ease-out), background .15s; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) { .lp-plan:hover { translate: 0 -3px; } :is(.lp-actions, .lp-last) .btn:hover { translate: 0 -1px; } }
+@keyframes lp-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes lp-settle { from { transform: scale(1.03); } }

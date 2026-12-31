@@ -48,7 +48,7 @@
       {% endif %}
       {% if not c.open %}
         <form method="post" action="{% url 'web:challenge_practice' c.id %}">{% csrf_token %}
-          <button class="btn {% if c.attempt %}ghost{% endif %}"><i class="ph-bold ph-arrows-clockwise"></i>Practise this paper</button>
+          <button class="btn {% if c.attempt %}ghost{% endif %}"><i class="ph-bold ph-arrows-clockwise"></i>Practise this paper</button>{% if c.kind == 'monthly' and not paid %} <span class="tag">Paid plan</span>{% endif %}
         </form>
         <span class="muted small">An unranked copy, as often as you like.</span>
       {% endif %}

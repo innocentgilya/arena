@@ -5,24 +5,26 @@
 <form method="post" data-signup style="margin:0">{% csrf_token %}
   <section data-step="1">
     <h1>Start <span class="mark">practising</span></h1>
-    <div class="toggle" style="margin-top:28px" role="group" aria-label="Who is signing up" data-js hidden>
-      <label><input type="radio" name="who" value="student" checked><span>I am a student</span></label>
-      <label><input type="radio" name="who" value="parent"><span>I am a parent</span></label>
+    <div class="toggle" style="margin-top:28px" role="group" aria-label="Who is signing up">
+      <label><input type="radio" name="who" value="student"{% if form.who.value != 'parent' %} checked{% endif %}><span>I am a student</span></label>
+      <label><input type="radio" name="who" value="parent"{% if form.who.value == 'parent' %} checked{% endif %}><span>I am a parent</span></label>
     </div>
     <h2 class="sub" data-ask>Which class are you in?</h2>
     <div class="classes">{% for value, label in form.fields.grade.choices %}<label><input type="radio" name="grade" value="{{ value }}"{% if form.grade.value == value %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+    {% for own, instead in revise.items %}<p class="fine" data-revise="{{ own }}" hidden>{{ own }} topics are being written. You can start with {{ instead }} revision now.</p>{% endfor %}
     <p class="fine">Another class? Leave this blank and choose it later.</p>
     <button type="button" class="btn lg block" style="margin-top:24px" data-next data-js hidden>Continue</button>
   </section>
   <section data-step="2">
     <h1 style="margin-bottom:28px">Save your <span class="mark">progress</span></h1>
     {% include 'web/partials/field.html' with f=form.username %}
+    <div data-child>{% include 'web/partials/field.html' with f=form.child_name %}</div>
     {% include 'web/partials/field.html' with f=form.email %}
     {% include 'web/partials/field.html' with f=form.password %}
     <div class="agree"><label><input type="checkbox" name="accept_terms" required{% if form.accept_terms.value %} checked{% endif %}><span>I accept the <a href="{% url 'web:terms' %}" target="_blank" rel="noopener">terms of use</a> and the <a href="{% url 'web:privacy' %}" target="_blank" rel="noopener">privacy policy</a>.</span></label>{{ form.accept_terms.errors }}</div>
     <div class="agree"><label><input type="checkbox" name="adult_or_allowed" required{% if form.adult_or_allowed.value %} checked{% endif %}><span>I am 18 or older, or my parent or guardian agrees to this account.</span></label>{{ form.adult_or_allowed.errors }}</div>
     <button class="btn lg block" type="submit">Create account</button>
-    <p class="fine">One account, with a profile for each learner.</p>
+    <p class="fine">Free to start. No payment needed.<span data-child> We'll email you a short progress report every Sunday. You can turn it off.</span></p>
   </section>
 </form>
 {% endblock %}

@@ -6,7 +6,7 @@ Renew now to keep reading and practising without a break. Renewing early doesn't
 
 Renew today so tomorrow's practice, streaks and challenges carry on without a break.{% else %}Your StudyArena {{ plan }} plan ended on {{ valid_until|date:"j F" }}.
 
-Your streaks, levels, trophies and saved books are all kept. Renew to pick up exactly where you left off.{% endif %}
+Your streaks, levels, trophies and saved books are all kept. You are now on the Free plan: level 1 of every topic, plus one full topic you choose. Renew to open everything again.{% endif %}
 
 Renew with M-Pesa or card: {{ renew_url }}
 

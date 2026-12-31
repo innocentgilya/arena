@@ -1,0 +1,35 @@
+{% extends 'web/base.html' %}
+{% block title %}For parents{% endblock %}
+{% block wrapclass %} mid{% endblock %}
+{% block content %}
+<div class="page-head"><div class="grow"><h1>How {% if children|length == 1 %}<span class="mark">{{ children.0.profile.name }}</span> is{% else %}your <span class="mark">children</span> are{% endif %} doing</h1><p class="muted">The last 7 days, up to today.</p></div></div>
+{% for c in children %}
+<section class="child">
+  <div class="row"><div>{% include 'web/partials/avatar.html' with p=c.profile lg=1 %}</div><div class="grow"><h2>{{ c.profile.name }}</h2><p class="muted">{{ c.profile.grade }}{% if c.last_active %}. Last practised {{ c.last_active|date:"l j F" }}{% endif %}</p></div></div>
+  {% if not c.last_active %}
+  <p class="child-line">{{ c.profile.name }} hasn't started yet. Hand over the phone or laptop to begin.</p>
+  {% else %}
+  <ul class="wk">{% for d in c.days %}<li class="{% if d.answered %}met{% endif %}{% if forloop.last %} today{% endif %}"><span>{% if d.answered %}{{ d.answered }}<span class="sr"> questions</span>{% else %}<span class="sr">none</span>{% endif %}</span>{{ d.label }}</li>{% endfor %}</ul>
+  <p class="small muted" style="margin-top:8px">Questions answered each day.</p>
+  <div class="nums">
+    <div><strong>{{ c.practised }} of 7</strong><span>days practised</span></div>
+    <div><strong>{% if c.right is None %}–{% else %}{{ c.right }}%{% endif %}</strong><span>answers right</span></div>
+    <div><strong>{{ c.levels }}</strong><span>level{{ c.levels|pluralize }} passed in total</span></div>
+    <div><strong>{{ c.topics }}</strong><span>topic{{ c.topics|pluralize }} finished</span></div>
+  </div>
+  <dl class="child-facts">
+    <div><dt>Passed this week</dt><dd>{% for s in c.passed %}{{ s.topic.name }}, level {{ s.order }}{% if not forloop.last %}<br>{% endif %}{% empty %}No new levels yet{% endfor %}</dd></div>
+    <div><dt>Needs more practice</dt><dd>{% for t in c.weak %}{{ t.name }}, {{ t.accuracy }}% right{% if not forloop.last %}<br>{% endif %}{% empty %}Nothing stands out yet{% endfor %}</dd></div>
+    <div><dt>Last monthly exam</dt><dd>{% if c.exam %}{{ c.exam.score }} of {{ c.exam.total }} ({{ c.exam_pct }}%){% if c.exam.grade %}, grade {{ c.exam.grade }}{% endif %}{% else %}Not taken yet{% endif %}</dd></div>
+  </dl>
+  {% endif %}
+  <form method="post" action="{% url 'web:use_profile' c.profile.id %}">{% csrf_token %}<button class="btn">{% if c.last_active %}Open {{ c.profile.name }}'s page{% else %}Start as {{ c.profile.name }}{% endif %}</button></form>
+</section>
+{% endfor %}
+<div class="settings" style="margin-top:44px">
+<section><div class="row"><div class="grow"><h3>Weekly email</h3><p class="muted">{% if user.weekly_report %}On. A short report goes to {{ user.email }} every Sunday.{% else %}Off. Get a short report at {{ user.email }} every Sunday.{% endif %}</p></div>
+  <form method="post" action="{% url 'web:parent_report' %}">{% csrf_token %}<input type="hidden" name="on" value="{% if user.weekly_report %}0{% else %}1{% endif %}"><button class="btn sm ghost">{% if user.weekly_report %}Turn off{% else %}Turn on{% endif %}</button></form></div></section>
+<section><div class="row"><div class="grow"><h3>{% if payment %}{{ payment.plan.name }} plan{% elif paid %}Staff account{% else %}Free plan{% endif %}</h3><p class="muted">{% if payment %}Active until {{ payment.valid_until|date:'j M Y' }}.{% elif paid %}Everything is open.{% else %}Level 1 of every topic and one full topic.{% endif %}{% if refusal %} {{ refusal }}{% endif %}</p></div>
+  {% if not refusal %}<a class="btn sm ghost" href="{% url 'web:profile_new' %}">Add a child</a>{% endif %}<a class="btn sm ghost" href="{% url 'web:plans' %}">See plans</a></div></section>
+</div>
+{% endblock %}

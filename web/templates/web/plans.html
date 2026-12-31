@@ -2,16 +2,25 @@
 {% block title %}Plans{% endblock %}
 {% block content %}
 {% if not me %}<a class="back" href="{% url 'web:profiles' %}"><i class="ph ph-arrow-left"></i>Profiles</a>{% endif %}
-<div class="page-head"><div class="grow"><h1>Pick a <span class="mark">plan</span></h1><p class="muted">{% if payment %}Your {{ payment.plan.name }} plan is active until {{ payment.valid_until|date:'j M Y' }}.{% else %}Every plan has every topic. Pay with M-Pesa or card.{% endif %}</p></div></div>
-<div class="grid c3">
+<div class="page-head"><div class="grow"><h1>Pick a <span class="mark">plan</span></h1><p class="muted">{% if payment %}Your {{ payment.plan.name }} plan is active until {{ payment.valid_until|date:'j M Y' }}.{% else %}You are on the Free plan. Upgrade when you want every level. Pay with M-Pesa or card.{% endif %}</p></div></div>
+<div class="grid plans-grid">
+  <div class="plan{% if not payment %} current{% endif %}">
+    <h2>Free</h2>
+    <p><span class="display price">KSh 0</span> <span class="muted">always</span></p>
+    <ul>
+      <li><i class="ph-bold ph-check"></i>1 learner profile</li>
+      {% for f in free_features %}<li><i class="ph-bold ph-check"></i>{{ f }}</li>{% endfor %}
+    </ul>
+    {% if not payment %}<p class="your-plan">Your plan</p>{% endif %}
+  </div>
   {% for plan in plans %}
   <form class="plan{% if payment.plan_id == plan.id %} current{% endif %}" method="post">{% csrf_token %}
     <input type="hidden" name="plan" value="{{ plan.id }}">
     <h2>{{ plan.name }}</h2>
     <p><span class="display price">KSh {{ plan.price|floatformat:0 }}</span> <span class="muted">for {{ plan.duration_days }} days</span></p>
     <ul>
-      <li><i class="ph-bold ph-check"></i>Up to {{ plan.max_profiles }} learner profile{{ plan.max_profiles|pluralize }}</li>
-      <li><i class="ph-bold ph-check"></i>All books and past papers</li>
+      <li><i class="ph-bold ph-check"></i>{% if plan.max_profiles > 1 %}Up to {% endif %}{{ plan.max_profiles }} learner profile{{ plan.max_profiles|pluralize }}</li>
+      {% for f in paid_features %}<li><i class="ph-bold ph-check"></i>{{ f }}</li>{% endfor %}
       {% if plan.description %}<li><i class="ph-bold ph-check"></i>{{ plan.description }}</li>{% endif %}
     </ul>
     <button class="btn block" type="submit">{% if payment.plan_id == plan.id %}Renew{% else %}Choose {{ plan.name }}{% endif %}</button>

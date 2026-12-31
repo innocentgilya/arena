@@ -20,9 +20,10 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from api.subscriptions import (activate, active_payment, new_reference, paystack_initialize, plan_label,
+from api.subscriptions import (activate, active_payment, is_paid, new_reference, paystack_initialize, plan_label,
                                paystack_verify, profile_limit_message)
-from learning import achievements, challenges, engine, feedback, grades, services, thinking, tournaments
+from learning import (access, achievements, challenges, engine, feedback, grades, progress, services, thinking,
+                      tournaments)
 from learning.models import (Curriculum, Exam, ExamFeedback, Question, QuestionReport, Step, Subject, Topic, Tournament, TournamentRound,
                              WeeklyChallenge)
 from learning.services import LearningError
@@ -97,7 +98,18 @@ def _curriculum_obj(request, profile):
 def _can_read(user):
     if not getattr(settings, 'API_REQUIRE_SUBSCRIPTION_FOR_PDFS', True):
         return True
-    return user.is_staff or active_payment(user) is not None
+    return is_paid(user)
+
+
+def _own_grade(profile, cur):
+    """The learner's own class in the syllabus they are looking at, as a grade code, or None."""
+    own = CLASS_OF.get(profile.grade)
+    return own[1] if cur and own and own[0] == cur.code else None
+
+
+def _plan_needed(request, text):
+    messages.info(request, text)
+    return redirect('web:plans')
 
 
 def _safe_next(request, fallback):
@@ -128,7 +140,8 @@ def landing(request):
     for i, plan in enumerate(plans):
         n = plan.max_profiles
         if i == 0:
-            features = ['All maths topics and levels', 'Weekly challenges and monthly exams', 'Tournaments and trophies']
+            features = ['Everything in Free', 'Every level of every topic', 'Monthly exam answers and topics to fix',
+                        'Tests you build yourself']
         else:
             features = [f'Everything in {plan_label(plans[i - 1])}', f'A profile for each of {n} children', 'Progress for each child']
         cards.append({
@@ -140,7 +153,7 @@ def landing(request):
             'badge': 'Best for two' if n == 2 else 'Recommended',
         })
     return render(request, 'web/landing.html', {
-        'plans': cards, 'trophies': len(achievements.TROPHIES),
+        'plans': cards, 'free_features': access.FREE_FEATURES, 'trophies': len(achievements.TROPHIES),
         'cheapest': plans[0] if plans else None,
         'most_children': max((p.max_profiles for p in plans), default=0),
     })
@@ -162,9 +175,12 @@ def signin(request):
         else:
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             profiles = list(user.user_profiles.all()[:2])
+            home_page = reverse('web:parents' if user.account_type == User.AccountType.PARENT else 'web:dashboard')
             if len(profiles) == 1:
                 request.session['profile_id'] = profiles[0].id
-                return redirect(_safe_next(request, reverse('web:dashboard')))
+                return redirect(_safe_next(request, home_page))
+            if profiles and user.account_type == User.AccountType.PARENT:
+                return redirect(_safe_next(request, home_page))
             return redirect('web:profiles')
     return render(request, 'web/signin.html', {'form': form})
 
@@ -174,15 +190,43 @@ def signup(request):
         return redirect('web:dashboard')
     form = SignUpForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        user = User.objects.create_user(email=form.cleaned_data['email'],
-                                        username=form.cleaned_data['username'],
-                                        password=form.cleaned_data['password'],
+        data = form.cleaned_data
+        parent = data['who'] == User.AccountType.PARENT
+        user = User.objects.create_user(email=data['email'], username=data['username'], password=data['password'],
+                                        account_type=data['who'], weekly_report=parent,
                                         terms_version=legal.VERSION, terms_accepted_at=timezone.now())
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-        request.session['signup_grade'] = form.cleaned_data['grade']  # filled in on the first profile
-        messages.success(request, 'Welcome to StudyArena! Choose a plan to get started.')
-        return redirect('web:plans')
-    return render(request, 'web/signup.html', {'form': form})
+        if not data['grade']:  # a class we don't list: the profile form has them all
+            messages.success(request, 'Welcome to StudyArena! Tell us who is learning.')
+            return redirect('web:profile_new')
+        profile = Profile.objects.create(user=user, name=data['child_name'] if parent else data['username'][:50],
+                                         grade=data['grade'])
+        request.session['profile_id'] = profile.id
+        if parent:
+            messages.success(request, f"Welcome to StudyArena! {profile.name}'s profile is ready.")
+            return redirect('web:parents')
+        messages.success(request, f'Karibu, {profile.name}! Here is your first question.')
+        return _first_question(request, profile)
+    return render(request, 'web/signup.html', {'form': form, 'revise': _revision_classes()})
+
+
+def _first_question(request, profile):
+    from . import home
+    cur = _curriculum_obj(request, profile)
+    point = home.next_up(profile, cur, _own_grade(profile, cur))
+    return redirect('web:practice', step_id=point['step'].id) if point else redirect('web:dashboard')
+
+
+def _revision_classes():
+    """Classes with no levels yet, and the class they start with instead: {'Form 4': 'Form 3'}."""
+    from . import home
+    curricula = {c.code: c for c in Curriculum.objects.filter(is_active=True).prefetch_related('grades')}
+    out = {}
+    for name, (code, grade) in CLASS_OF.items():
+        here = home.study_class(curricula.get(code), grade)
+        if here and here.code != grade:
+            out[name] = here.name
+    return out
 
 
 def signout(request):
@@ -226,7 +270,7 @@ def profile_form(request, profile_id=None):
         if instance is None:
             request.session['profile_id'] = profile.id
             messages.success(request, f'Profile created. Karibu, {profile.name}!')
-            return redirect('web:dashboard')
+            return redirect('web:parents' if request.user.account_type == User.AccountType.PARENT else 'web:dashboard')
         messages.success(request, 'Profile updated.')
         return redirect('web:account')
     return render(request, 'web/profile_form.html', {
@@ -240,48 +284,49 @@ def profile_form(request, profile_id=None):
 
 @profile_required
 def dashboard(request):
+    """One thing to do next, today's goal and the next exam. Tables and news are on Compete."""
     from . import home
     profile = request.profile
     stats = services.stats_payload(profile)
-    span = stats['next_level_xp'] - stats['level_start_xp']
     cur = _curriculum_obj(request, profile)
-    own = CLASS_OF.get(profile.grade)
-    grade_code = own[1] if cur and own and own[0] == cur.code else None
-    weekly, monthly = _challenge_card(request), _challenge_card(request, challenges.MONTHLY)
-    scheduled = home.scheduled_monthly(cur, grade_code)
-    cups = [tournaments.summary(t, profile) for t in tournaments.visible(profile)
-            if tournaments.status(t) != 'finished'][:2]
-    schools = home.school_board(profile)
-    cont = services.continue_ref(profile)
-    if cont:
-        step = Step.objects.filter(id=cont['step_id']).first()
-        if step:
-            st = engine.step_status(profile, step)
-            cont.update(answered=min(st['answered'], st['required']), required=st['required'],
-                        levels=step.topic.steps.count(), state=st['state'])
-    rec = home.recommended(profile, cur)
-    next_trophy = _next_trophy(profile)
-    topics = home.class_topics(profile, cur, grade_code, cont['topic_id'] if cont else None)
+    grade_code = _own_grade(profile, cur)
+    here = home.study_class(cur, grade_code)
     return render(request, 'web/dashboard.html', {
-        'hero': home.hero(profile, cur, stats), 'topics': topics, 'weekly': weekly,
-        'class_name': profile.grade if grade_code else '',
-        'nav': 'home',
-        'stats': stats,
+        'nav': 'home', 'stats': stats, 'greeting': _greeting(),
         'first_name': (profile.name.split() or [''])[0],
+        'hero': home.hero(profile, home.next_up(profile, cur, grade_code)),
+        'revising': here.name if here and here.code != grade_code else '',
+        'paid': is_paid(request.user),
         'remaining': max(0, stats['daily_goal'] - stats['answered_today']),
         'goal_pct': min(100, round(100 * stats['answered_today'] / max(stats['daily_goal'], 1))),
-        'level_pct': round(100 * (stats['xp'] - stats['level_start_xp']) / span) if span else 0,
-        'xp_to_next': stats['next_level_xp'] - stats['xp'],
         'week': _week(profile, stats['daily_goal']),
-        'continue': cont,
         'goals': [(5, 'Casual'), (10, 'Regular'), (20, 'Serious'), (40, 'Intense')],
-        'slides': home.slides(profile, cur, grade_code, weekly, cups, stats, _tournament_cover, schools),
-        'exam': home.exam_board(profile, cur, monthly, scheduled),
-        'upcoming': home.upcoming(profile, weekly, monthly, cups, scheduled),
-        'rank': home.rank_neighbours(profile), 'schools': schools,
-        'weak': rec.get('weak'), 'redo': rec.get('redo'), 'next_trophy': next_trophy,
-        'greeting': _greeting(),
+        'exam': home.exam_board(profile, cur, _challenge_card(request, challenges.MONTHLY),
+                                home.scheduled_monthly(cur, grade_code)),
     })
+
+
+# ---------------------------------------------------------------- parents
+
+@signed_in
+def parents(request):
+    """How each child on the account is doing, in plain words."""
+    children = [progress.report(p) for p in request.user.user_profiles.order_by('id')]
+    if not children:
+        return redirect('web:profile_new')
+    return render(request, 'web/parents.html', {
+        'nav': 'parents', 'children': children, 'payment': active_payment(request.user),
+        'paid': is_paid(request.user), 'refusal': profile_limit_message(request.user)})
+
+
+@signed_in
+@require_POST
+def parent_report(request):
+    request.user.weekly_report = request.POST.get('on') == '1'
+    request.user.save(update_fields=['weekly_report'])
+    messages.success(request, f"We'll email {request.user.email} every Sunday." if request.user.weekly_report
+                     else 'The weekly email is off.')
+    return redirect('web:parents')
 
 
 @profile_required
@@ -338,10 +383,10 @@ def billboard_react(request):
 def exam_redo(request):
     """A short practice exam of questions the learner got wrong in the last two weeks."""
     from . import home
-    ids = home.recommended(request.profile, None).get('redo') or []
+    ids = home.to_redo(request.profile)
     if not ids:
         messages.info(request, 'Nothing to redo. You have fixed every recent mistake!')
-        return redirect('web:dashboard')
+        return redirect('web:exams')
     exam = services.exam_from_questions(request.profile, ids, 'Redo: questions you got wrong', 10)
     return redirect('web:exam', exam_id=exam.id)
 
@@ -388,8 +433,9 @@ def _learn_grade(request, profile, current):
         request.session[key] = request.GET['grade'] if request.GET['grade'] in codes else 'all'
     grade = request.session.get(key)
     if grade is None:
-        own = CLASS_OF.get(profile.grade)
-        grade = own[1] if own and own[0] == current.code else 'all'
+        from . import home
+        here = home.study_class(current, _own_grade(profile, current))
+        grade = here.code if here else 'all'
     return grade if grade in codes else None
 
 
@@ -422,7 +468,13 @@ def learn(request):
     paths = [t for t in topics if t.step_count]
     if resume:
         resume['dots'] = [i < resume['mastered'] for i in range(resume['total'])]
+    from . import home
+    own = _own_grade(profile, current)
+    here = home.study_class(current, own)
     return render(request, 'web/learn.html', {
+        'access': access.Access(profile),
+        # their own class has no levels yet, so another one is open for revision
+        'waiting': bool(own and here and here.code != own and grade == here.code),
         'nav': 'learn', 'subjects': subjects, 'subject': subject,
         'curricula': curricula, 'current': current, 'grade': grade,
         'grade_name': next((g.name for g in current.grades.all() if g.code == grade), '') if current else '',
@@ -472,10 +524,22 @@ def topic(request, topic_id):
         p = s.mastery
         s.pct = 100 if p['state'] == 'mastered' else round(100 * min(p['answered'], p['required']) / p['required'])
     return render(request, 'web/topic.html', {
-        'nav': 'learn', 'topic': topic, 'steps': steps, 'mastered': mastered,
+        'access': access.Access(request.profile), 'nav': 'learn', 'topic': topic, 'steps': steps, 'mastered': mastered,
         'pct': round(100 * mastered / len(steps)) if steps else 0,
         'has_notes': bool(topic.notes or any(s.notes for s in steps)),
     })
+
+
+@profile_required
+@require_POST
+def free_topic(request, topic_id):
+    """On the Free plan: choose the one topic with every level open."""
+    topic = get_object_or_404(Topic, id=topic_id)
+    if access.pick_free_topic(request.profile, topic):
+        messages.success(request, f'{topic.name} is your free topic. Every level in it is open to you.')
+    else:
+        messages.error(request, 'You have already started your free topic, so it can no longer be changed.')
+    return redirect('web:topic', topic_id=topic.id)
 
 
 @profile_required
@@ -485,7 +549,8 @@ def topic_notes(request, topic_id):
     steps = services.steps_with_progress(request.profile, topic)
     return render(request, 'web/topic_notes.html', {
         'nav': 'learn', 'topic': topic, 'steps': steps,
-        'noted': [s for s in steps if s.notes],
+        'noted': [s for s in steps if s.notes and not s.mastery['needs_plan']],
+        'paid_notes': sum(1 for s in steps if s.notes and s.mastery['needs_plan']),
     })
 
 
@@ -497,6 +562,12 @@ def practice(request, step_id):
     if progress['state'] == 'locked':
         messages.warning(request, 'Master the level before this one to unlock it.')
         return redirect('web:topic', topic_id=step.topic_id)
+
+    allowed = access.Access(profile)
+    if not allowed.allows(step):
+        return render(request, 'web/level_paid.html', {
+            'nav': 'learn', 'step': step, 'topic': step.topic, 'access': allowed,
+            'cheapest': SubscriptionPlan.objects.order_by('price').first(), 'features': access.PAID_FEATURES})
 
     result = selected = typed = None
     if request.method == 'POST':
@@ -527,8 +598,6 @@ def practice(request, step_id):
         'progress_pct': 100 if p['state'] == 'mastered' else round(100 * min(p['answered'], p['required']) / p['required']),
         'started': int(timezone.now().timestamp() * 1000),
         'praise': ['Correct!', 'Nice one!', 'Sawa sawa!', 'Great work!', 'Spot on!'][p['answered'] % 5],
-        # Open the level's notes above the first question; after that they stay one click away.
-        'notes_open': not result and p['answered'] == 0,
     })
 
 
@@ -621,6 +690,7 @@ def _monthly_scores(profile, months=6):
 
 @profile_required
 def exams(request):
+    from . import home
     profile = request.profile
     cur = _curriculum_obj(request, profile)
     open_now = [_challenge_cover(c) for c in (_challenge_card(request, challenges.MONTHLY),
@@ -641,16 +711,19 @@ def exams(request):
                'sub': f'{p.get_grade_display()} · {p.subject}', 'meta': 'Read the paper', 'ribbon': '',
                'tone': 'new', 'name': p.title, 'line': p.subject, 'url': reverse('web:reader', args=['papers', p.id])}
               for p in PastPapaer.objects.order_by('-published_date', '-id')[:3]]
+    paid = is_paid(request.user)
     history = list(profile.exams.order_by('-started_at')[:10])
     for e in history:
         e.pct = _pct(e.score, e.total)
     return render(request, 'web/exams.html', {
         'next_exam': _next_exam(request, cur), 'scores': _monthly_scores(profile),
-        'weak': services.weak_topics(profile, cur.code, limit=4) if cur else [],
+        'weak': [t for t in services.weak_topics(profile, cur.code, limit=4, practice_only=not paid)
+                 if t.accuracy < 80] if cur else [],
+        'paid': paid, 'redo': home.to_redo(profile),
         'nav': 'exams', 'open_now': open_now, 'practice': practice + papers,
         'papers_soon': not papers, 'history': history,
         'build_your_own': {'kind': 'custom', 'eyebrow': 'Custom exam', 'big': 'Mix', 'title': 'Build your own',
-                           'sub': 'Pick topics and a length', 'meta': 'Any length · timer optional', 'ribbon': '',
+                           'sub': 'Pick topics and a length', 'meta': 'Any length · timer optional', 'ribbon': '' if paid else 'Paid plan',
                            'name': 'Custom exam', 'line': 'Shuffled from the question bank',
                            'url': reverse('web:exam_new')},
         'papers_coming': {'kind': 'paper', 'eyebrow': 'Past papers', 'big': 'KCSE', 'title': 'KCSE and KCPE papers',
@@ -669,7 +742,7 @@ def challenge_detail(request, challenge_id):
                   .order_by('grade__order', 'order'))
     return render(request, 'web/challenge.html', {
         'nav': 'exams', 'c': c, 'cover': _challenge_cover(c), 'topics': topics,
-        'last_day': _day(_last_day(c)),
+        'last_day': _day(_last_day(c)), 'paid': is_paid(request.user),
     })
 
 
@@ -680,6 +753,8 @@ def challenge_practice(request, challenge_id):
     if challenges.is_open(ch):
         messages.error(request, 'You can practise this paper once it has closed.')
         return redirect('web:challenge', challenge_id=ch.id)
+    if ch.kind == challenges.MONTHLY and not is_paid(request.user):
+        return _plan_needed(request, 'Practising old monthly exams, with the answers, is part of a paid plan.')
     try:
         exam = services.exam_from_questions(
             request.profile, ch.question_ids, f'Practice: {ch.title}', ch.time_limit_minutes)
@@ -691,6 +766,8 @@ def challenge_practice(request, challenge_id):
 
 @profile_required
 def exam_new(request):
+    if not is_paid(request.user):
+        return _plan_needed(request, 'Building your own test is part of a paid plan.')
     code = _curriculum(request, request.profile)
     topics = [t for t in services.topics_with_progress(request.profile, code) if t.question_count]
     if request.method == 'POST':
@@ -711,6 +788,16 @@ def _owned_exam(request, exam_id):
     return get_object_or_404(Exam, id=exam_id, profile=request.profile)
 
 
+def _by_topic(items):
+    """Right answers per topic in a finished paper, weakest first."""
+    rows = {}
+    for it in items:
+        r = rows.setdefault(it.question.topic_id, {'topic': it.question.topic, 'right': 0, 'total': 0})
+        r['right'] += bool(it.is_correct)
+        r['total'] += 1
+    return sorted(rows.values(), key=lambda r: (r['right'] / r['total'], -r['total']))
+
+
 @profile_required
 def exam(request, exam_id):
     exam = _owned_exam(request, exam_id)
@@ -718,14 +805,17 @@ def exam(request, exam_id):
     if exam.submitted_at:
         pct = round(100 * exam.score / exam.total) if exam.total else 0
         rank, players = tournaments.exam_rank(exam)
+        review = access.Access(request.profile).can_review(exam)
         feedback.mark_liked(request.profile, [it.question for it in items])
         return render(request, 'web/exam_results.html', {
             'fb': feedback.feedback_of(exam), 'feels': ExamFeedback.Feel.choices,
             'grade': grades.info(exam.grade),
-            'nav': 'exams' if exam.kind == Exam.Kind.CUSTOM else 'compete', 'exam': exam, 'items': items, 'pct': pct,
+            'nav': 'exams' if exam.kind == Exam.Kind.CUSTOM else 'compete', 'exam': exam, 'pct': pct,
+            'review': review, 'items': items if review else [],
+            'by_topic': _by_topic(items) if review and exam.kind == Exam.Kind.MONTHLY else [],
             'rank': rank, 'players': players,
             'verdict': ('Excellent work!' if pct >= 70 else
-                        'Good effort. Keep practising!' if pct >= 40 else "Let's revise and try again"),
+                        'Good effort. Keep practising!' if pct >= 40 else "Let's revise and try again."),
             'tone': 'good' if pct >= 70 else ('ok' if pct >= 40 else 'bad'),
         })
     for it in items:
@@ -837,8 +927,13 @@ def compete(request):
     from . import home
     own = CLASS_OF.get(request.profile.grade)
     cur = _curriculum_obj(request, request.profile)
-    scheduled = home.scheduled_monthly(cur, own[1] if cur and own and own[0] == cur.code else None)
+    code = own[1] if cur and own and own[0] == cur.code else None
+    scheduled = home.scheduled_monthly(cur, code)
+    schools = home.school_board(request.profile)
     return render(request, 'web/compete.html', {
+        'slides': home.slides(request.profile, cur, code, weekly, cups[:2], services.stats_payload(request.profile),
+                              _tournament_cover, schools),
+        'schools': schools, 'rank': home.rank_neighbours(request.profile),
         'podium': _podium(weekly), 'gap': _podium_gap(weekly),
         'upcoming': home.upcoming(request.profile, weekly, monthly, cups, scheduled),
         'nav': 'compete', 'weekly': weekly, 'monthly': monthly, 'ranked': ranked, 'which': which,
@@ -863,7 +958,7 @@ def challenge_start(request, challenge_id):
 def tournament_list(request):
     items = [tournaments.summary(t, request.profile) for t in tournaments.visible(request.profile)]
     return render(request, 'web/tournaments.html', {
-        'nav': 'tournaments',
+        'nav': 'compete',
         'live': [i for i in items if i['status'] == 'live'],
         'upcoming': [i for i in items if i['status'] == 'upcoming'],
         'finished': [i for i in items if i['status'] == 'finished'][:12],
@@ -885,7 +980,7 @@ def tournament(request, tournament_id):
     if data['board']:
         for row in data['board']['rows']:
             row['time'] = _minutes_seconds(row['seconds'])
-    return render(request, 'web/tournament.html', {'nav': 'tournaments', 't': data})
+    return render(request, 'web/tournament.html', {'nav': 'compete', 't': data})
 
 
 @profile_required
@@ -923,8 +1018,8 @@ def trophies(request):
         groups.setdefault(t['group'], []).append(t)
     earned = sum(1 for t in items if t['earned'])
     return render(request, 'web/trophies.html', {
-        'nav': 'trophies', 'groups': groups.items(), 'earned': earned, 'total': len(items),
-        'shelf': achievements.grade_shelf(request.profile),
+        'nav': 'compete', 'groups': groups.items(), 'earned': earned, 'total': len(items),
+        'shelf': achievements.grade_shelf(request.profile), 'next_trophy': _next_trophy(request.profile),
         'pct': round(100 * earned / len(items)) if items else 0,
     })
 
@@ -1054,7 +1149,7 @@ def question(request, question_id):
 @profile_required
 def account(request):
     return render(request, 'web/account.html', {
-        'nav': 'account', 'payment': active_payment(request.user),
+        'nav': 'account', 'payment': active_payment(request.user), 'access': access.Access(request.profile),
         'profiles': request.user.user_profiles.all().order_by('id'),
         'stats': services.stats_payload(request.profile),
         'goals': [(5, 'Casual'), (10, 'Regular'), (20, 'Serious'), (40, 'Intense')],
@@ -1079,6 +1174,7 @@ def plans(request):
     return render(request, 'web/plans.html', {
         'nav': 'account', 'plans': SubscriptionPlan.objects.all().order_by('price'),
         'payment': active_payment(request.user), 'profile': active_profile(request),
+        'free_features': access.FREE_FEATURES, 'paid_features': access.PAID_FEATURES,
     })
 
 

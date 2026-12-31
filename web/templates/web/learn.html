@@ -40,6 +40,8 @@
   <a class="btn" href="?subject=mathematics">Go to Mathematics</a>
 </div>
 {% elif current %}
+{% if waiting %}<p class="free-note">Topics for {{ me.grade }} are being written. Until then, here is {{ grade_name }} to revise.</p>{% endif %}
+{% if not access.paid %}<p class="free-note"><span><strong>Free plan:</strong> level 1 of every topic{% if access.free_topic %}, and all of {{ access.free_topic.name }}{% else %}, and every level of one topic you choose{% endif %}. <a href="{% url 'web:plans' %}">See plans</a></span></p>{% endif %}
 <div class="pills">
   {% for g in current.grades.all %}<a class="pill{% if grade == g.code %} on{% endif %}" href="?grade={{ g.code }}">{{ g.name }}</a>{% endfor %}
   <a class="pill{% if not grade %} on{% endif %}" href="?grade=all">All</a>

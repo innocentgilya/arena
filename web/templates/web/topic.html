@@ -11,11 +11,19 @@
 {% if has_notes %}
 <a class="notes-callout" href="{% url 'web:topic_notes' topic.id %}">
   <div class="grow">
-    <strong>Before you start: read the notes</strong>
-    <p class="muted">{% if mastered %}The key rules and worked examples for every level, if you need a reminder.{% else %}A few minutes on the key rules makes the first level much easier.{% endif %}</p>
+    <strong>Need help? Read the notes</strong>
+    <p class="muted">{% if mastered %}The key rules and worked examples if you need a reminder.{% else %}A few minutes on the key rules makes the first level much easier.{% endif %}</p>
   </div>
   <span class="btn white sm">Read notes</span>
 </a>
+{% endif %}
+{% if not access.paid and steps|length > 1 %}
+<div class="free-note">
+  {% if access.free_topic.id == topic.id %}<p><strong>This is your free topic.</strong> Every level here is open to you as you pass the one before.</p>
+  {% elif access.can_pick %}<p class="grow"><strong>Level 1 is free.</strong> {% if access.free_topic %}Your free topic is {{ access.free_topic.name }}. You can still swap it for this one.{% else %}You can also choose one topic to keep free all the way. Make it this one?{% endif %}</p>
+  <form method="post" action="{% url 'web:free_topic' topic.id %}">{% csrf_token %}<button class="btn white sm">Make this my free topic</button></form>
+  {% else %}<p><strong>Level 1 is free.</strong> The other levels are part of a paid plan. Your free topic is <a href="{% url 'web:topic' access.free_topic.id %}">{{ access.free_topic.name }}</a>.</p>{% endif %}
+</div>
 {% endif %}
 <ol class="steps">
   {% for s in steps %}
@@ -24,8 +32,9 @@
     <div class="step-box {{ s.mastery.state }}" style="--n:{{ forloop.counter0 }}">
       <p class="display">Level {{ s.order }}</p>
       <h3>{{ s.title }}</h3>
-      {% if s.mastery.state == 'mastered' %}<p>Mastered</p><a class="again" href="{% url 'web:practice' s.id %}">Practise again</a>
-      {% elif s.mastery.state == 'locked' %}<p>Master level {{ s.order|add:'-1' }} to unlock</p><span class="lock"><i class="ph ph-lock-simple" aria-hidden="true"></i>Locked</span>
+      {% if s.mastery.state == 'mastered' %}<p>Mastered</p><a class="again" href="{% url 'web:practice' s.id %}">Practise again</a>{% if s.mastery.needs_plan %}<span class="tag">Paid plan</span>{% endif %}
+      {% elif s.mastery.needs_plan and s.mastery.state != 'locked' %}<p>{{ s.objective }}</p><span class="tag">Paid plan</span><a class="btn" href="{% url 'web:practice' s.id %}">Open</a>
+      {% elif s.mastery.state == 'locked' %}<p>Master level {{ s.order|add:'-1' }} to unlock</p><span class="lock"><i class="ph ph-lock-simple" aria-hidden="true"></i>Locked</span>{% if s.mastery.needs_plan %}<span class="tag">Paid plan</span>{% endif %}
       {% elif not s.question_count %}<p>Questions coming soon</p>
       {% elif s.mastery.answered %}<p>{{ s.mastery.answered }} of {{ s.mastery.required }} answered, {{ s.mastery.accuracy }}% right. You need {{ s.mastery.target_accuracy }}%.</p><a class="btn" href="{% url 'web:practice' s.id %}">Continue</a>
       {% else %}<p>{{ s.objective }}</p><a class="btn" href="{% url 'web:practice' s.id %}">Start</a>{% endif %}

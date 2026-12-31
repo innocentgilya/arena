@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from userauths.models import Profile
 
-from . import achievements, challenges, engine, services, tournaments
+from . import access, achievements, challenges, engine, services, tournaments
 from .models import Curriculum, Exam, Question, Step, Topic, Tournament, TournamentRound, WeeklyChallenge
 from .services import LearningError, stats_payload
 
@@ -104,6 +104,8 @@ def next_question(request, step_id):
     progress = engine.step_status(profile, step)
     if progress['state'] == 'locked':
         raise PermissionDenied('Master the previous level first to unlock this one.')
+    if not access.Access(profile).allows(step):
+        raise PermissionDenied(services.LEVEL_NEEDS_PLAN)
     q = engine.next_question(profile, step)
     if q is None:
         return Response({'detail': 'No approved questions in this level yet.'}, status=404)
@@ -159,6 +161,7 @@ def achievement_celebrations(profile):
 
 def _exam_payload(request, exam):
     submitted = exam.submitted_at is not None
+    reveal = submitted and access.Access(exam.profile).can_review(exam)
     deadline = services.exam_deadline(exam)
     return {
         'id': exam.id, 'title': exam.title, 'config': exam.config,
@@ -167,12 +170,13 @@ def _exam_payload(request, exam):
         'score': exam.score, 'total': exam.total, 'xp_earned': exam.xp_earned,
         'kind': exam.kind, 'challenge': exam.challenge_id, 'round': exam.round_id,
         'competition': exam.kind != Exam.Kind.CUSTOM, 'seconds': exam.duration_seconds,
+        'answers_need_plan': submitted and not reveal,
         'items': [{
             'order': it.order,
             'selected_index': it.selected_index,
             'answer_text': it.answer_text,
             'is_correct': it.is_correct if submitted else None,
-            'question': question_payload(request, it.question, reveal=submitted),
+            'question': question_payload(request, it.question, reveal=reveal),
         } for it in exam.items.select_related('question__topic')],
     }
 
@@ -198,6 +202,8 @@ def exams(request):
             profile, request.data.get('topics') or [], request.data.get('count', 20),
             request.data.get('time_limit_minutes'), request.data.get('difficulty'),
             request.data.get('title'))
+    except services.PlanNeeded as exc:
+        raise PermissionDenied(str(exc))
     except LearningError as exc:
         raise ValidationError({'topics': str(exc)})
     return Response(_exam_payload(request, exam), status=status.HTTP_201_CREATED)

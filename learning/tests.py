@@ -4,12 +4,14 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import SimpleTestCase
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from payments.models import Payment, SubscriptionPlan
 from userauths.models import Profile
 
 from . import engine
-from .models import Curriculum, EarnedAchievement, Exam, LearnerStats, Question, Step, Topic, WeeklyChallenge
+from .models import Curriculum, EarnedAchievement, Exam, ExamQuestion, LearnerStats, Question, Step, Topic, WeeklyChallenge
 
 User = get_user_model()
 
@@ -26,6 +28,11 @@ class LearningTests(APITestCase):
         self.profile = Profile.objects.create(user=self.user, name='Amani', school='Hill', grade='Grade 9')
         self.client.force_authenticate(self.user)
         Question.objects.update(status=Question.Status.APPROVED)
+
+    def subscribe(self):
+        plan = SubscriptionPlan.objects.create(name='Oak', price=550, max_profiles=2, duration_days=30)
+        Payment.objects.create(user=self.user, plan=plan, amount=550, reference='T1', verified=True,
+                               valid_until=timezone.localdate() + timedelta(days=30))
 
     def answer(self, q, right=True, step=None):
         data = {'profile': self.profile.id, 'step': (step or q.step).id}
@@ -85,6 +92,7 @@ class LearningTests(APITestCase):
     # ------------------------------------------------------------ practice flow
 
     def test_level_two_is_locked_until_level_one_is_mastered(self):
+        self.subscribe()
         url = f'/api/learn/steps/{self.step2.id}/next/?profile={self.profile.id}'
         self.assertEqual(self.client.get(url).status_code, 403)
 
@@ -123,7 +131,27 @@ class LearningTests(APITestCase):
 
     # ------------------------------------------------------------ exams
 
+    def test_free_plan_rules_hold_in_the_api(self):
+        paid = self.step2.questions.first()
+        self.assertEqual(self.answer(paid, step=self.step1).status_code, 403)  # not through a free level
+        res = self.client.post(f'/api/learn/questions/{paid.id}/answer/', {'profile': self.profile.id}, format='json')
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(self.answer(self.step1.questions.first()).status_code, 200)
+        steps = self.client.get(f'/api/learn/topics/{self.topic.id}/?profile={self.profile.id}').data['steps']
+        self.assertEqual([s['needs_plan'] for s in steps[:2]], [False, True])
+        res = self.client.post('/api/learn/exams/', {'profile': self.profile.id, 'topics': [self.topic.id]}, format='json')
+        self.assertEqual(res.status_code, 403)
+        exam = Exam.objects.create(profile=self.profile, title='M', kind='monthly', total=1, submitted_at=timezone.now())
+        ExamQuestion.objects.create(exam=exam, question=paid, order=1)
+        url = f'/api/learn/exams/{exam.id}/?profile={self.profile.id}'
+        data = self.client.get(url).data
+        self.assertTrue(data['answers_need_plan'])
+        self.assertNotIn('explanation', data['items'][0]['question'])
+        self.subscribe()
+        self.assertIn('explanation', self.client.get(url).data['items'][0]['question'])
+
     def test_custom_exam_hides_answers_until_submitted_and_grades(self):
+        self.subscribe()
         res = self.client.post('/api/learn/exams/', {
             'profile': self.profile.id, 'topics': [self.topic.id], 'count': 5,
             'time_limit_minutes': 10}, format='json')
@@ -150,6 +178,7 @@ class LearningTests(APITestCase):
         self.assertEqual(again.data['stats']['answered_today'], 3)  # no double counting
 
     def test_exam_needs_questions(self):
+        self.subscribe()
         empty = Topic.objects.get(slug='natural-numbers')
         res = self.client.post('/api/learn/exams/', {'profile': self.profile.id, 'topics': [empty.id]},
                                format='json')
@@ -290,6 +319,9 @@ class CompeteTests(APITestCase):
 
     def test_fast_and_perfect_exam_trophies(self):
         from . import services
+        User.objects.filter(id=self.user.id).update(is_staff=True)  # building a test needs full access
+        self.me.refresh_from_db()
+        self.me.user.refresh_from_db()
         exam = services.create_exam(self.me, [self.topic.id], count=10, time_limit_minutes=30)
         for it in exam.items.select_related('question'):
             q = it.question

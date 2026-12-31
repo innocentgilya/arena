@@ -1,0 +1,26 @@
+<!doctype html>
+<html><body style="margin:0;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:#0b1b3f">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3fb;padding:24px 12px">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden">
+  <tr><td style="background:#070f2b;padding:20px 28px;color:#ffffff;font-size:22px;font-weight:700">StudyArena</td></tr>
+  <tr><td style="padding:28px">
+    <p style="margin:0 0 14px;font-size:16px">Hi {{ name }},</p>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.5">Here is the maths practice from {{ start|date:"j F" }} to {{ end|date:"j F" }}.</p>
+    {% for c in children %}
+    <div style="border-top:1px solid #dbe5f5;padding:18px 0">
+      <h2 style="margin:0 0 10px;font-size:19px">{{ c.profile.name }}, {{ c.profile.grade }}</h2>
+      {% if c.answered %}
+      <p style="margin:0 0 8px;font-size:15px;line-height:1.5">Practised on <b>{{ c.practised }} of 7 days</b>. Answered <b>{{ c.answered }} question{{ c.answered|pluralize }}</b>, {{ c.right }}% right.</p>
+      {% if c.passed %}<p style="margin:0 0 8px;font-size:15px;line-height:1.5"><b>Passed:</b> {% for s in c.passed %}{{ s.topic.name }} level {{ s.order }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% else %}<p style="margin:0 0 8px;font-size:15px;line-height:1.5">No practice this week. Ten minutes today is a good start.</p>{% endif %}
+      {% if c.weak %}<p style="margin:0;font-size:15px;line-height:1.5"><b>Needs more practice:</b> {% for t in c.weak %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <p style="margin:10px 0 22px"><a href="{{ url }}" style="background:#d2dd47;color:#101d4d;text-decoration:none;font-weight:700;padding:13px 24px;border-radius:8px;display:inline-block">See their progress</a></p>
+    <p style="margin:0;font-size:15px">The StudyArena team</p>
+  </td></tr>
+  <tr><td style="padding:16px 28px;background:#f5f8fd;color:#5b6b8c;font-size:12px;line-height:1.5">You get this every Sunday. To stop it, open <a href="{{ url }}" style="color:#5b6b8c">your parent page</a> and turn off the weekly email.</td></tr>
+</table>
+</td></tr></table>
+</body></html>

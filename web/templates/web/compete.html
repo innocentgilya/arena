@@ -35,6 +35,35 @@
     <section><div class="section-head"><h2>Coming up</h2></div>{% include 'web/partials/dates.html' %}</section>
   </div>
 </div>
+{% if slides %}
+<section class="billboard block" aria-roledescription="carousel" aria-label="What's happening" data-billboard>
+  <div class="bb-track">
+  {% for s in slides %}
+    <div class="bb-slide t-{{ s.theme }} k-{{ s.kind }}{% if forloop.first %} on{% endif %}" role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ slides|length }}"{% if not forloop.first %} aria-hidden="true"{% endif %}>
+      {% if s.image %}<img class="bb-image" src="{{ s.image }}" alt="">{% endif %}
+      <div class="bb-copy">
+        <span class="bb-badge">{{ s.badge }}</span>
+        <h2>{{ s.title }}</h2>
+        {% if s.text %}<p>{{ s.text }}</p>{% endif %}
+        {% if s.note %}<p class="bb-note">{{ s.note }}</p>{% endif %}
+        {% if s.button %}<a class="bb-btn" href="{{ s.button.url }}">{{ s.button.label }}</a>{% endif %}
+        {% if s.reactions %}<div class="bb-reactions" data-key="{{ s.key }}">{% for r in s.reactions %}<button type="button" class="react{% if r.on %} on{% endif %}" data-emoji="{{ r.emoji }}" aria-pressed="{% if r.on %}true{% else %}false{% endif %}" aria-label="{{ r.label }}"><i class="ph-fill ph-{% if r.emoji == 'clap' %}hands-clapping{% elif r.emoji == 'fire' %}fire{% else %}heart{% endif %}"></i><span>{{ r.n }}</span></button>{% endfor %}</div>{% endif %}
+      </div>
+      {% if s.podium %}{% include 'web/partials/podium.html' with podium=s.podium %}{% endif %}
+      {% if s.bars %}<div class="bb-bars">{% for b in s.bars %}<div class="bb-bar{% if b.mine %} mine{% endif %}"><span><span>{{ b.rank }}. {{ b.name }}{% if b.mine %} (your school){% endif %}</span><b>{{ b.avg }} XP</b></span><i><i style="width:{{ b.pct }}%"></i></i></div>{% endfor %}</div>{% endif %}
+      {% if s.cover %}<div class="bb-cover">{% include 'web/partials/exam_cover.html' with c=s.cover %}</div>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  {% if slides|length > 1 %}
+  <div class="bb-controls">
+    {% for s in slides %}<button type="button" class="bb-pip{% if forloop.first %} on{% endif %}" aria-label="Show slide {{ forloop.counter }}"></button>{% endfor %}
+    <button type="button" class="bb-pause" aria-label="Pause the billboard"><i class="ph-fill ph-pause"></i><i class="ph-fill ph-play"></i></button>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
 <div class="cols block">
   <section class="wide">
     <div class="section-head"><h2>XP leaderboard</h2></div>
@@ -45,11 +74,17 @@
     {% if board.rows %}
     {% if me_shown %}{% include 'web/partials/board.html' with rows=board.rows unit='xp' %}{% else %}{% include 'web/partials/board.html' with rows=board.rows unit='xp' mine=board.me %}{% endif %}
     {% else %}<p class="muted">No XP yet{% if board.period == 'week' %} this week{% endif %}{% if board.scope != 'all' %} in this group{% endif %}. Answer a question to get on the board!</p>{% endif %}
+    {% if rank.gap %}<p class="board-note">{{ rank.gap.xp }} XP to overtake {{ rank.gap.name }} in {{ me.grade }} this week.</p>{% elif rank.rank %}<p class="board-note">You're top of {{ me.grade }} this week!</p>{% endif %}
   </section>
   <section>
-    <div class="section-head"><h2>Tournaments</h2><a class="link" href="{% url 'web:tournaments' %}">All tournaments</a></div>
+    <div class="section-head"><h2>Tournaments</h2><span><a class="link" href="{% url 'web:trophies' %}">My trophies</a> &nbsp; <a class="link" href="{% url 'web:tournaments' %}">All tournaments</a></span></div>
     {% if cups %}<div class="grid">{% for c in cups %}{% include 'web/partials/tournament_card.html' %}{% endfor %}</div>
     {% else %}<p class="muted">No tournaments right now. They run in rounds: the best in each round go through to the next.</p>{% endif %}
+    <h2 class="section-title">Schools this week</h2>
+    {% if schools.rows %}
+    <table class="board"><thead><tr><th scope="col">#</th><th scope="col">School</th><th scope="col" class="num">XP per learner</th></tr></thead>
+    <tbody>{% for s in schools.rows %}<tr{% if s.mine %} class="me"{% endif %}><td class="rank">{{ s.rank }}</td><td>{{ s.name }}{% if s.mine %} (your school){% endif %}</td><td class="num">{{ s.avg }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted">Schools appear once 5 or more of their learners practise this week.{% if not me.school_ref %} <a href="{% url 'web:profile_edit' me.id %}">Add your school</a> to take part.{% endif %}</p>{% endif %}
   </section>
 </div>
 {% endblock %}

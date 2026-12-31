@@ -35,6 +35,15 @@ class User(AbstractUser):
     terms_version = models.CharField(max_length=10, blank=True, editable=False)
     terms_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
 
+    class AccountType(models.TextChoices):
+        STUDENT = 'student', 'Student'
+        PARENT = 'parent', 'Parent'
+
+    account_type = models.CharField(max_length=10, choices=AccountType.choices, blank=True,
+                                    help_text='Who signed up. Blank on older accounts and in the phone app.')
+    weekly_report = models.BooleanField(default=False, help_text='Email a progress report every Sunday')
+    report_sent_on = models.DateField(null=True, blank=True, editable=False)
+
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ['username']
 
@@ -92,7 +101,7 @@ class Profile(models.Model):
     birth_date = models.DateField(null=True, blank=True, default=timezone.now)
     profile_picture = models.ImageField(upload_to='profile_pictures/', null=True, blank=True)
     avatar_colour = models.CharField(max_length=10, choices=Colour.choices, default=Colour.BLUE)
-    school = models.CharField(max_length=50)
+    school = models.CharField(max_length=50, blank=True)
     grade = models.CharField(max_length=50, choices=GRADE_CHOICES)
     # What other learners see: never the real name.
     handle = models.CharField(max_length=20, unique=True, null=True, blank=True,

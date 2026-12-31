@@ -10,18 +10,16 @@
 <div class="shell">
 <nav class="rail" aria-label="Main">
   <a class="brand" href="{% url 'web:dashboard' %}" aria-label="StudyArena home">{% include 'web/partials/logo.html' %}</a>
+  {% if user.account_type == 'parent' %}{% include 'web/partials/nav_link.html' with to='web:parents' key='parents' icon='chart-line-up' label='For parents' %}{% endif %}
   {% include 'web/partials/nav_link.html' with to='web:dashboard' key='home' icon='house' label='Home' %}
   {% include 'web/partials/nav_link.html' with to='web:learn' key='learn' icon='path' label='Learn' %}
   {% include 'web/partials/nav_link.html' with to='web:exams' key='exams' icon='exam' label='Exams' %}
   {% include 'web/partials/nav_link.html' with to='web:compete' key='compete' icon='ranking' label='Compete' %}
-  {% include 'web/partials/nav_link.html' with to='web:tournaments' key='tournaments' icon='flag-banner' label='Tournaments' %}
-  {% include 'web/partials/nav_link.html' with to='web:trophies' key='trophies' icon='trophy' label='Trophies' %}
   {% include 'web/partials/nav_link.html' with to='web:library' key='library' icon='books' label='Library' %}
-  {% include 'web/partials/nav_link.html' with to='web:community' key='community' icon='chats-circle' label='Community' %}
   <span class="push"></span>
   {% if user.is_staff %}
   {% include 'web/partials/nav_link.html' with to='web:manage_dashboard' key='dashboard' icon='chart-bar' label='Dashboard' %}
-  {% include 'web/partials/nav_link.html' with to='web:manage_exams' key='manage' icon='magic-wand' label='Exam builder' %}
+  {% include 'web/partials/nav_link.html' with to='web:manage_exams' key='manage' icon='magic-wand' label='Builder' %}
   {% include 'web/partials/nav_link.html' with to='web:review' key='review' icon='check-square-offset' label='Review' %}
   {% endif %}
   {% include 'web/partials/nav_link.html' with to='web:account' key='account' icon='sliders-horizontal' label='Settings' %}
@@ -46,10 +44,11 @@
     <div class="menu-panel">
       <div class="who"><strong>{{ me.name }}</strong><div class="small muted">{{ user.email }}</div></div>
       <a class="only-phone" href="{% url 'web:search' %}"><i class="ph ph-magnifying-glass"></i>Search</a>
-      <a class="only-phone" href="{% url 'web:tournaments' %}"><i class="ph ph-flag-banner"></i>Tournaments</a>
-      <a class="only-phone" href="{% url 'web:trophies' %}"><i class="ph ph-trophy"></i>Trophies</a>
-      <a class="only-phone" href="{% url 'web:community' %}"><i class="ph ph-chats-circle"></i>Community</a>
+      <a href="{% url 'web:tournaments' %}"><i class="ph ph-flag-banner"></i>Tournaments</a>
+      <a href="{% url 'web:trophies' %}"><i class="ph ph-trophy"></i>Trophies</a>
+      <a href="{% url 'web:community' %}"><i class="ph ph-chats-circle"></i>Community</a>
       <a href="{% url 'web:account' %}"><i class="ph ph-user-circle"></i>Account</a>
+      <a href="{% url 'web:parents' %}"><i class="ph ph-chart-line-up"></i>For parents</a>
       <a href="{% url 'web:profiles' %}"><i class="ph ph-users-three"></i>Switch profile</a>
       <a href="{% url 'web:plans' %}"><i class="ph ph-crown"></i>Plans</a>
       {% if user.is_staff %}<a href="{% url 'web:manage_dashboard' %}"><i class="ph ph-chart-bar"></i>Dashboard</a>

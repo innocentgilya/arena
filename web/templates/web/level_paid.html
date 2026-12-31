@@ -1,0 +1,21 @@
+{% extends 'web/base.html' %}
+{% block title %}{{ step.title }}{% endblock %}
+{% block wrapclass %} narrow{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'web:topic' topic.id %}"><i class="ph ph-arrow-left"></i>{{ topic.name }}</a>
+<h1>Open <span class="mark">level {{ step.order }}</span></h1>
+{% if access.can_pick %}
+<section class="panel lime-bg paid-only" style="margin-top:28px">
+  <h2>Free: make this your topic</h2>
+  <p>Your Free plan has one topic with every level open. {% if access.free_topic %}It is {{ access.free_topic.name }} now, and you can still swap it.{% else %}Choose {{ topic.name }}?{% endif %} Once you start its second level, you can't change it.</p>
+  <form method="post" action="{% url 'web:free_topic' topic.id %}">{% csrf_token %}<button class="btn navy">Choose {{ topic.name }}</button></form>
+</section>
+{% else %}
+<p class="muted" style="margin-top:16px">Your free topic is <a href="{% url 'web:topic' access.free_topic.id %}">{{ access.free_topic.name }}</a>. Level 1 of every other topic is free too.</p>
+{% endif %}
+<section class="panel wash paid-only" style="margin-top:20px">
+  <h2>Open everything{% if cheapest %} from KSh {{ cheapest.price|floatformat:0 }}{% endif %}</h2>
+  <ul class="ticks">{% for f in features %}<li><i class="ph-bold ph-check" aria-hidden="true"></i>{{ f }}</li>{% endfor %}</ul>
+  <a class="btn{% if access.can_pick %} white{% endif %}" href="{% url 'web:plans' %}">See plans</a>
+</section>
+{% endblock %}

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 
@@ -386,9 +387,23 @@ class _ExamScreenState extends State<ExamScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Text('Review answers', style: text.titleMedium),
-            const SizedBox(height: 8),
-            for (final item in exam.items)
+            if (exam.answersNeedPlan) ...[
+              Text('See where you lost marks', style: text.titleMedium),
+              const SizedBox(height: 8),
+              const Text(
+                'A paid plan shows the working for every question in this exam.',
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => context.push('/plans'),
+                child: const Text('See plans'),
+              ),
+            ] else ...[
+              Text('Review answers', style: text.titleMedium),
+              const SizedBox(height: 8),
+            ],
+            for (final item
+                in exam.answersNeedPlan ? const <ExamItem>[] : exam.items)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Card(

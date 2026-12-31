@@ -11,7 +11,7 @@ Parents and guardians may see, correct or delete their child's information, or w
 We do not show advertising, and we do not use children's information for marketing.
 
 # What we collect
-Account details: your name, email address and password. The password is stored in a scrambled form that we cannot read. We also record when you accepted our terms and which version.
+Account details: your name, email address and password, and whether you signed up as a student or a parent. The password is stored in a scrambled form that we cannot read. We also record when you accepted our terms and which version.
 Learner profiles: name, username, school and class, and a photo if you choose to add one.
 Learning activity: answers, scores, time taken, topics and levels, streaks, XP, trophies, exam reminders, saved books, likes and ratings.
 What you post: community questions and answers, pictures you attach, and problems you report.
@@ -24,7 +24,7 @@ To provide the service you signed up for: running your account, marking answers,
 With consent: a child's information, with the agreement of a parent or guardian, and optional things such as a photo or an exam reminder.
 For our legitimate interests: keeping StudyArena safe, preventing cheating and fraud, fixing problems, and improving questions using combined results.
 To meet the law: for example, keeping payment records for tax.
-We send service emails, such as password resets, plan reminders and the exam reminders you ask for. We do not send marketing emails without permission.
+We send service emails, such as password resets, plan reminders and the exam reminders you ask for. Parents also get a weekly email about how each learner on the account is doing, which they can turn off at any time. We do not send marketing emails without permission.
 StudyArena automatically marks answers, ranks results and unlocks levels. These have no legal effect. If you think a mark is wrong, tell us and a person will check it.
 
 # What other learners can see

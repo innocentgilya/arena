@@ -18,7 +18,7 @@
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduce && 'IntersectionObserver' in window) {
     var targets = document.querySelectorAll(
-      '.reveal, .page .trophy');
+      '.reveal, .page .trophy, .lp-points > div, .lp-three > li, .lp-devices > li, .lp-plan, .lp-faq > div');
     var seen = new Map();
     targets.forEach(function (el) {
       if (el.closest('.celebrate-layer')) return;
@@ -607,11 +607,15 @@
     steps.querySelectorAll('[data-js]').forEach(function (el) { el.hidden = false; });
     steps.querySelector('[data-next]').addEventListener('click', function () { goTo(2, true); });
     back.addEventListener('click', function () { goTo(1, true); });
-    steps.querySelectorAll('input[name=who]').forEach(function (r) {
-      r.addEventListener('change', function () {
-        steps.querySelector('[data-ask]').textContent = r.value === 'parent' ? 'Which class is your child in?' : 'Which class are you in?';
-      });
-    });
+    var tell = function () {
+      var parent = steps.querySelector('input[name=who]:checked').value === 'parent';
+      var grade = steps.querySelector('input[name=grade]:checked');
+      steps.querySelector('[data-ask]').textContent = parent ? 'Which class is your child in?' : 'Which class are you in?';
+      steps.querySelectorAll('[data-child]').forEach(function (el) { el.hidden = !parent; });
+      steps.querySelectorAll('[data-revise]').forEach(function (el) { el.hidden = !grade || grade.value !== el.dataset.revise; });
+    };
+    steps.querySelectorAll('input[name=who], input[name=grade]').forEach(function (r) { r.addEventListener('change', tell); });
+    tell();
     goTo(steps.querySelector('.errorlist') ? 2 : 1, false);
   }
 

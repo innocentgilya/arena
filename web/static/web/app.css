@@ -20,7 +20,7 @@
   --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --radius: 12px;
   --topbar: 56px;
-  --rail: 72px;          /* side bar: icons only, a name shows beside the one you point at */
+  --rail: 100px;         /* side bar: a small name under each icon; it never expands */
   --page: 1560px;        /* widest the content gets; it stays in the middle of bigger screens */
   --gutter: clamp(20px, 3.6vw, 52px);
   --ease-out: cubic-bezier(.2, .8, .2, 1);
@@ -59,15 +59,14 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 800; }
 /* ------------------------------------------------------------ shell: side bar, top bar, phone tabs */
 .shell { display: flex; min-height: var(--screen); }
 .shell-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
-.rail { flex: none; width: var(--rail); height: var(--screen); position: sticky; top: 0; z-index: 40; background: var(--navy); padding: 0 10px 16px; display: flex; flex-direction: column; gap: 4px; }
+.rail { flex: none; width: var(--rail); height: var(--screen); position: sticky; top: 0; z-index: 40; background: var(--navy); padding: 0 6px 12px; display: flex; flex-direction: column; gap: 4px; }
 /* icons sit closer together on short windows, so the bar never needs to scroll (that would cut off the names) */
-.rail > a:not(.brand) { flex: 0 1 48px; min-height: 34px; position: relative; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--on-navy); transition: background .15s; }
-.rail > a:not(.brand) span { position: absolute; left: calc(100% + 16px); top: 50%; transform: translate(-4px, -50%); padding: 7px 14px; border-radius: 8px; background: #fff; color: var(--navy); font-size: 15px; font-weight: 800; line-height: 1.3; white-space: nowrap; box-shadow: 0 4px 18px rgba(7, 15, 43, .28); opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; }
-.rail > a:not(.brand):is(:hover, :focus-visible) span { opacity: 1; transform: translate(0, -50%); }
+.rail > a:not(.brand) { flex: 0 1 58px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 8px; color: var(--on-navy); transition: background .15s; }
+.rail > a:not(.brand) span { font-size: 14px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
 .rail > a:not(.brand):hover { background: var(--navy-700); color: #fff; }
 .rail > a.active:not(.brand) { background: var(--lime); color: var(--navy); font-weight: 800; }
 .rail a .ph { font-size: 24px; }
-.rail .brand { flex: none; height: var(--topbar); display: flex; align-items: center; overflow: hidden; margin-bottom: 10px; }
+.rail .brand { width: 74px; padding-left: 18px; /* just the fan */ flex: none; height: var(--topbar); display: flex; align-items: center; overflow: hidden; margin-bottom: 10px; }
 .rail .brand .logo-img { width: 190px; max-width: none; height: auto; }
 .rail .push { flex: 1 1 20px; }
 .topbar { position: sticky; top: 0; z-index: 30; background: var(--navy); color: #fff; display: flex; align-items: center; gap: 18px; min-height: var(--topbar); padding: 6px var(--gutter); }
@@ -858,14 +857,6 @@ a.qcheck:hover span { color: var(--blue-700); }
 
 .card:has(> .dash-grid) { position: relative; } /* keeps the hidden header labels inside the scroll area */
 @media (min-width: 821px) and (max-width: 1100px) { .hero-copy { max-width: 54%; } }
-/* touch screens have no hover: tablets show a small name under each icon */
-@media (min-width: 821px) and (hover: none) {
-  :root { --rail: 104px; }
-  .rail { padding: 0 6px 12px; } .rail .brand { width: 74px; padding-left: 18px; } /* just the fan */
-  .rail > a:not(.brand) { flex-direction: column; justify-content: center; gap: 4px; flex-basis: 58px; min-height: 44px; }
-  .rail > a:not(.brand) span, .rail > a:not(.brand):is(:hover, :focus-visible) span { position: static; transform: none; padding: 0; background: none; box-shadow: none; color: inherit; font-size: 14px; opacity: 1; }
-}
-
 /* ------------------------------------------------ Admin: upload questions */
 .up-steps { display: grid; gap: 16px; margin-bottom: 20px; }
 .up-steps h2 { font-size: 28px; margin: 0 0 8px; }
@@ -891,3 +882,20 @@ a.qcheck:hover span { color: var(--blue-700); }
   .topbar { gap: 7px; } .brand-sm .fan { width: 44px; } .topbar .icon-btn { width: 38px; }
   .focus-top { gap: 8px; } .focus-top .fan { width: 46px; height: 29px; } .focus-top h1 { white-space: nowrap; }
 }
+/* long working: stacked fractions keep apart, and a line too wide for a phone scrolls inside its box */
+.explain .katex .base { margin-block: 3px; }
+.explain > div { overflow-x: auto; overflow-y: hidden; }
+@media (max-width: 480px) { .explain { padding: 20px 18px; } }
+
+/* ---------- free plan, parents ---------- */
+.home .today .wk { margin-top: 24px; max-width: 520px; } .home .today .bar { margin-top: 14px; } .home .today { margin-bottom: 40px; }
+.free-note { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 24px; padding: 14px 18px; border-radius: var(--radius); background: var(--blue-50); }
+.free-note .grow { flex: 1 1 260px; } .free-note form { margin: 0; } .free-note a { font-weight: 800; text-decoration: underline; }
+.step-box .tag { align-self: flex-start; }
+.paid-only h2 { font-size: 28px; }
+.ticks { list-style: none; margin: 16px 0 24px; padding: 0; display: grid; gap: 10px; } .ticks li { display: flex; gap: 10px; } .ticks i { color: var(--blue-600); margin-top: 5px; }
+.plans-grid { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); } .your-plan { margin: auto 0 0; font-weight: 800; color: var(--lime); } .plan > .btn { margin-top: auto; }
+.child { border-top: 1px solid var(--line); padding: 32px 0 40px; } .child .wk { max-width: 520px; } .child form { margin-top: 28px; }
+.child-line { margin-top: 18px; font-size: 18px; }
+.child-facts { margin: 28px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px 32px; } .child-facts dt { font-weight: 800; } .child-facts dd { margin: 4px 0 0; color: var(--muted); }
+.topic-page .free-note { margin: 0; } .topic-page .notes-callout + .free-note { margin-top: 16px; }

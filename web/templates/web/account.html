@@ -11,7 +11,7 @@
   <a class="btn ghost sm" href="{% url 'web:profile_edit' me.id %}">Edit</a>
 </div></section>
 <section><div class="row">
-  <div class="grow">{% if payment %}<h3>{{ payment.plan.name }} plan</h3><p class="muted">Active until {{ payment.valid_until|date:'j M Y' }}. Up to {{ payment.plan.max_profiles }} profile{{ payment.plan.max_profiles|pluralize }}.</p>{% else %}<h3>No active plan</h3><p class="muted">Subscribe to read books and add profiles.</p>{% endif %}</div>
+  <div class="grow">{% if payment %}<h3>{{ payment.plan.name }} plan</h3><p class="muted">Active until {{ payment.valid_until|date:'j M Y' }}. Up to {{ payment.plan.max_profiles }} profile{{ payment.plan.max_profiles|pluralize }}.</p>{% else %}<h3>{% if access.paid %}Staff account{% else %}Free plan{% endif %}</h3><p class="muted">{% if access.paid %}Everything is open.{% elif access.free_topic %}Level 1 of every topic, and all of {{ access.free_topic.name }}.{% else %}Level 1 of every topic, and every level of one topic {{ me.name }} chooses.{% endif %}</p>{% endif %}</div>
   <a class="btn sm {% if payment %}ghost{% endif %}" href="{% url 'web:plans' %}">{% if payment %}Change plan{% else %}See plans{% endif %}</a>
 </div></section>
 <section>
@@ -27,6 +27,7 @@
   </form>
 </section>
 <section><div class="row"><div class="grow"><h3>Profiles</h3><p class="muted">{{ profiles|length }} learner{{ profiles|length|pluralize }} on this account.</p></div><a class="btn sm ghost" href="{% url 'web:profiles' %}">Switch</a></div></section>
+<section><div class="row"><div class="grow"><h3>For parents</h3><p class="muted">Days practised, levels passed and weak topics, with a weekly email.</p></div><a class="btn sm ghost" href="{% url 'web:parents' %}">Open</a></div></section>
 <section><div class="row"><div class="grow"><h3>My shelf</h3><p class="muted">Books you saved.</p></div><a class="btn sm ghost" href="{% url 'web:shelf' %}">Open</a></div></section>
 <section><div class="row"><div class="grow"><h3>Terms and privacy</h3><p class="muted">Questions, or want your information deleted? Email <a href="mailto:info@studyarena.co.ke">info@studyarena.co.ke</a>.</p></div><a class="btn sm ghost" href="{% url 'web:terms' %}">Terms</a><a class="btn sm ghost" href="{% url 'web:privacy' %}">Privacy</a></div></section>
 <section><div class="row"><h3 class="grow">Sign out of this browser</h3><a class="btn sm ghost" href="{% url 'web:signout' %}">Sign out</a></div></section>

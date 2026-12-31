@@ -8,15 +8,20 @@ from datetime import timedelta
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from . import achievements, engine, grades
+from . import access, achievements, engine, grades
 from .models import Attempt, DailyActivity, Exam, ExamQuestion, Question, StepProgress, Topic
 
 EXAM_MAX_QUESTIONS = 60
 EXAM_GRACE = timedelta(minutes=1)
+LEVEL_NEEDS_PLAN = 'This level is part of a paid plan. On the website you can also pick one topic to keep free.'
 
 
 class LearningError(Exception):
     """A request the rules refuse, with a message for the learner."""
+
+
+class PlanNeeded(LearningError):
+    """Refused because it is not part of the Free plan."""
 
 
 # ---------------------------------------------------------------- stats
@@ -123,8 +128,9 @@ def steps_with_progress(profile, topic):
     # order_by is needed: Django drops Meta.ordering from queries with GROUP BY.
     steps = list(topic.steps.annotate(question_count=Count(
         'questions', filter=Q(questions__status=Question.Status.APPROVED))).order_by('order'))
+    allowed = access.Access(profile)
     for s in steps:
-        s.mastery = engine.step_status(profile, s, mastered)
+        s.mastery = {**engine.step_status(profile, s, mastered), 'needs_plan': not allowed.allows(s, steps[0])}
     return steps
 
 
@@ -148,8 +154,11 @@ def celebrations(before, profile, mastered=None, exam=None):
     after = _snapshot(profile)
     out = trophy_celebrations(achievements.check(profile))
     if mastered is not None:
+        nxt = mastered.topic.steps.filter(order__gt=mastered.order).order_by('order').first()
+        then = 'That was the last level of the topic!' if nxt is None else \
+            'The next level is unlocked.' if access.Access(profile).allows(nxt) else 'You are ready for the next level.'
         out.append({'kind': 'mastery', 'title': 'Level mastered!',
-                    'message': f'{mastered.title}. The next level is unlocked.', 'icon': 'star'})
+                    'message': f'{mastered.title}. {then}', 'icon': 'star'})
     if after['level'] > before['level']:
         out.append({'kind': 'level', 'title': f'Level {after["level"]}!',
                     'message': 'You reached a new XP level. Keep climbing.', 'icon': 'crown'})
@@ -174,6 +183,10 @@ def answer(profile, question, step=None, selected_index=None, answer_text='', ti
     """Mark one practice answer and award XP. Returns a dict of the outcome."""
     if step is not None and engine.step_status(profile, step)['state'] == 'locked':
         raise LearningError('This level is locked.')
+    allowed = access.Access(profile)
+    # the question's own level counts too, so a paid question can't be opened through a free level
+    if not allowed.paid and not all(s and allowed.allows(s) for s in {step or question.step, question.step}):
+        raise PlanNeeded(LEVEL_NEEDS_PLAN)
     before = _snapshot(profile)
     correct = engine.is_correct(question, selected_index, answer_text or '')
     engine.record_attempt(profile, question, correct, step=step, time_ms=time_ms)
@@ -200,6 +213,8 @@ def exam_deadline(exam):
 
 
 def create_exam(profile, topic_ids, count=20, time_limit_minutes=None, difficulty=None, title=None):
+    if not access.is_paid(profile.user):
+        raise PlanNeeded('Building your own test is part of a paid plan.')
     topic_list = list(Topic.objects.filter(id__in=topic_ids or []))
     if not topic_list:
         raise LearningError('Choose at least one topic.')
@@ -242,9 +257,11 @@ def approved_ids(question_ids):
     return [q for q in question_ids if q in ok]
 
 
-def weak_topics(profile, curriculum=None, limit=2, min_answers=5):
+def weak_topics(profile, curriculum=None, limit=2, min_answers=5, practice_only=False):
     """Topics this learner gets wrong most often (with enough answers to judge)."""
     qs = Attempt.objects.filter(profile=profile)
+    if practice_only:
+        qs = qs.filter(exam__isnull=True)
     if curriculum:
         qs = qs.filter(question__topic__curriculum__code=curriculum)
     rows = (qs.values('question__topic_id')
