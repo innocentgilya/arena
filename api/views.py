@@ -8,11 +8,13 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from library.models import GRADE_CHOICES, Book, PastPapaer, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
+from userauths import signin
 from userauths.models import GRADE_CHOICES as PROFILE_GRADE_CHOICES, Profile
 
 from . import serializers as s
@@ -53,6 +55,23 @@ class RegisterView(generics.CreateAPIView):
             {'user': s.UserSerializer(user).data, 'tokens': tokens_for(user)},
             status=status.HTTP_201_CREATED,
         )
+
+
+class LoginView(APIView):
+    """Email and password in, tokens out. A refusal says what was wrong:
+    {"detail": "Wrong password...", "code": "wrong_password"}."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        email, password = (str(request.data.get(k) or '') for k in ('email', 'password'))
+        if not email.strip() or not password:
+            return Response({'detail': 'Type your email and your password.', 'code': 'missing'}, status=400)
+        user, problem = signin.check(email, password, request)
+        if problem:
+            return Response({'detail': problem[1], 'code': problem[0]}, status=401)
+        token = TokenObtainPairSerializer.get_token(user)
+        return Response({'access': str(token.access_token), 'refresh': str(token)})
 
 
 class MeView(APIView):

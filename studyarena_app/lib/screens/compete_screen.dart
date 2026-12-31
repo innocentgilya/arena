@@ -11,6 +11,7 @@ import '../widgets/compete_widgets.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/motion.dart';
 import 'tournaments_screen.dart';
+import '../widgets/brand.dart';
 
 /// Weekly challenge, monthly exam, tournaments and the leaderboards.
 class CompeteScreen extends StatefulWidget {
@@ -76,9 +77,10 @@ class _CompeteScreenState extends State<CompeteScreen> {
     final board = FadeSlideIn(index: 4, child: _boardCard(context));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Compete'),
+        title: const ScreenTitle('Compete'),
         actions: [
           TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: brandLime),
             onPressed: () => context.push('/trophies'),
             icon: const Icon(PhosphorIconsBold.trophy),
             label: const Text('Trophies'),

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/models.dart';
@@ -19,6 +18,7 @@ import 'screens/profiles_screen.dart';
 import 'screens/questions_screen.dart';
 import 'screens/reader_screen.dart';
 import 'screens/shelf_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/tournaments_screen.dart';
 import 'screens/trophies_screen.dart';
 import 'widgets/adaptive_shell.dart';
@@ -35,6 +35,7 @@ GoRouter buildRouter(Session session) {
     refreshListenable: session,
     redirect: (context, state) {
       final path = state.uri.path;
+      if (!session.introDone) return path == '/splash' ? null : '/splash';
       switch (session.status) {
         case AuthStatus.starting:
           return path == '/splash' ? null : '/splash';
@@ -50,18 +51,16 @@ GoRouter buildRouter(Session session) {
       }
     },
     routes: [
-      GoRoute(
-        path: '/splash',
-        builder: (_, __) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
-      ),
+      GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       GoRoute(
         path: '/login',
-        builder: (_, __) => const AuthScreen(register: false),
+        pageBuilder: (_, s) =>
+            fadePage(const AuthScreen(register: false), key: s.pageKey),
       ),
       GoRoute(
         path: '/register',
-        builder: (_, __) => const AuthScreen(register: true),
+        pageBuilder: (_, s) =>
+            fadePage(const AuthScreen(register: true), key: s.pageKey),
       ),
       GoRoute(path: '/plans', builder: (_, __) => const PlansScreen()),
       GoRoute(

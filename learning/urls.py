@@ -10,6 +10,7 @@ urlpatterns = [
     path('questions/<int:question_id>/answer/', api.answer_question, name='learn-answer'),
     path('question-count/', api.question_count, name='learn-question-count'),
     path('stats/', api.stats, name='learn-stats'),
+    path('free-topic/', api.free_topic, name='learn-free-topic'),
     path('exams/', api.exams, name='learn-exams'),
     path('exams/<int:exam_id>/', api.exam_detail, name='learn-exam'),
     path('exams/<int:exam_id>/answer/', api.exam_answer, name='learn-exam-answer'),

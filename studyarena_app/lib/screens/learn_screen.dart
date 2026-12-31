@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../widgets/motion.dart';
 import '../widgets/common.dart';
 import '../widgets/game_widgets.dart';
+import '../widgets/brand.dart';
 
 /// Pick a syllabus (8-4-4 or CBC) and grade, then a topic to climb.
 class LearnScreen extends StatefulWidget {
@@ -48,7 +49,7 @@ class _LearnScreenState extends State<LearnScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Learn'),
+        title: const ScreenTitle('Learn'),
         actions: [
           if (session.stats != null)
             Padding(

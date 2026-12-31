@@ -9,6 +9,7 @@ import '../widgets/motion.dart';
 import '../widgets/celebration.dart';
 import '../widgets/common.dart';
 import '../widgets/compete_widgets.dart';
+import '../widgets/brand.dart';
 
 /// Every trophy: earned ones in colour, the rest with progress.
 class TrophiesScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _TrophiesScreenState extends State<TrophiesScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Trophies')),
+      appBar: AppBar(title: const ScreenTitle('Trophies')),
       body: FutureBuilder<TrophyCase>(
         future: _case,
         builder: (context, snap) {
@@ -144,7 +145,7 @@ class _Header extends StatelessWidget {
                     Text(
                       'YOUR COLLECTION',
                       style: text.labelSmall?.copyWith(
-                        color: periwinkle,
+                        color: brandLime,
                         letterSpacing: 1.4,
                       ),
                     ),

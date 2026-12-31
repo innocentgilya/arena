@@ -10,7 +10,7 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import get_user_model, login, logout
 from django.db.models import Count, Q
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, JsonResponse
@@ -26,10 +26,11 @@ from learning import (access, achievements, challenges, engine, feedback, grades
                       tournaments)
 from learning.models import (Curriculum, Exam, ExamFeedback, Question, QuestionReport, Step, Subject, Topic, Tournament, TournamentRound,
                              WeeklyChallenge)
-from learning.services import LearningError
+from learning.services import CLASS_OF, LearningError
 from library.models import GRADE_CHOICES, Book, PastPapaer, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
+from userauths import signin as signin_check
 from userauths.models import Profile, School
 
 from . import legal
@@ -168,10 +169,9 @@ def signin(request):
         return redirect('web:dashboard')
     form = SignInForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        user = authenticate(request, username=form.cleaned_data['email'].strip().lower(),
-                            password=form.cleaned_data['password'])
-        if user is None:
-            form.add_error(None, 'Wrong email or password.')
+        user, problem = signin_check.check(form.cleaned_data['email'], form.cleaned_data['password'], request)
+        if problem:
+            form.add_error('email' if problem == signin_check.NO_ACCOUNT else 'password', problem[1])
         else:
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             profiles = list(user.user_profiles.all()[:2])
@@ -417,11 +417,6 @@ def set_goal(request):
 
 
 # ---------------------------------------------------------------- learn
-
-# A learner's class, as (curriculum code, grade code), from the class on their profile.
-CLASS_OF = {**{f'Form {n}': ('ke-844', f'form-{n}') for n in range(1, 5)},
-            **{f'Grade {n}': ('ke-cbc', f'grade-{n}') for n in (7, 8, 9)}}
-
 
 def _learn_grade(request, profile, current):
     """The class shown on Learn: the one picked last, else the learner's own class, else all."""

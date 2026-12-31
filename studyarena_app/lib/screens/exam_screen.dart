@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/math_text.dart';
 import '../widgets/question_view.dart';
+import '../widgets/brand.dart';
 
 /// Take an exam (navigator, timer, autosave), then review the results.
 class ExamScreen extends StatefulWidget {
@@ -202,22 +203,16 @@ class _ExamScreenState extends State<ExamScreen> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: (lowTime ? errorRed : brandBlue).withValues(alpha: 0.12),
+                color: lowTime ? errorRed : glass,
                 borderRadius: BorderRadius.circular(40),
               ),
               child: Row(
                 children: [
-                  Icon(
-                    PhosphorIconsBold.timer,
-                    size: 18,
-                    color: lowTime ? errorRed : null,
-                  ),
+                  Icon(PhosphorIconsBold.timer, size: 18, color: Colors.white),
                   const SizedBox(width: 6),
                   Text(
                     _clock(_left),
-                    style: text.titleMedium?.copyWith(
-                      color: lowTime ? errorRed : null,
-                    ),
+                    style: text.titleMedium?.copyWith(color: Colors.white),
                   ),
                 ],
               ),
@@ -325,7 +320,7 @@ class _ExamScreenState extends State<ExamScreen> {
         ? successGreen
         : (pct >= 40 ? brandOrange : errorRed);
     return Scaffold(
-      appBar: AppBar(title: const Text('Results')),
+      appBar: AppBar(title: const ScreenTitle('Results')),
       body: CenteredBody(
         maxWidth: 760,
         child: ListView(

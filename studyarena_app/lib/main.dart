@@ -39,9 +39,7 @@ class _StudyArenaAppState extends State<StudyArenaApp> {
       child: MaterialApp.router(
         title: 'StudyArena',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        themeMode: ThemeMode.light, // white pages, as on the website
-        darkTheme: buildTheme(Brightness.dark),
+        theme: buildTheme(), // white pages, as on the website
         routerConfig: _router,
       ),
     );

@@ -137,7 +137,7 @@ class _ChallengeCardState extends State<ChallengeCard> {
                           '${c.isMonthly ? 'MONTHLY EXAM' : 'WEEKLY CHALLENGE'}'
                           '${widget.compact ? '' : ' · ${c.curriculum}'}',
                           style: text.labelSmall?.copyWith(
-                            color: periwinkle,
+                            color: brandLime,
                             letterSpacing: 1.4,
                           ),
                         ),
@@ -288,7 +288,7 @@ class GlassFact extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: periwinkle),
+        Icon(icon, size: 15, color: brandLime),
         const SizedBox(width: 6),
         Text(
           label,

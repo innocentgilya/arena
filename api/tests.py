@@ -43,6 +43,30 @@ class ApiFlowTests(APITestCase):
         self.assertFalse(User.objects.exists())
         self.assertTrue(self.register().terms_accepted_at)
 
+    def test_a_parent_can_sign_up_in_the_app(self):
+        res = self.client.post('/api/auth/register/', {
+            'email': 'mum@example.com', 'username': 'Mum', 'password': 'S3cure-pass-99', 'account_type': 'parent',
+            'accept_terms': True, 'adult_or_allowed': True}, format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        user = User.objects.get(email='mum@example.com')
+        self.assertEqual((user.account_type, user.weekly_report), ('parent', True))
+        self.assertFalse(self.register().weekly_report)
+
+    def test_login_says_what_was_wrong(self):
+        user = self.register()
+        self.client.credentials()
+
+        def login(email, password):
+            res = self.client.post('/api/auth/login/', {'email': email, 'password': password}, format='json')
+            return res.status_code, res.data.get('code', 'ok')
+        self.assertEqual(login('nobody@example.com', 'S3cure-pass-99'), (401, 'no_account'))
+        self.assertEqual(login('kid@example.com', 'nope'), (401, 'wrong_password'))
+        self.assertEqual(login('kid@example.com', ''), (400, 'missing'))
+        self.assertEqual(login(' KID@example.com ', 'S3cure-pass-99'), (200, 'ok'))
+        user.is_active = False
+        user.save()
+        self.assertEqual(login('kid@example.com', 'S3cure-pass-99'), (401, 'account_off'))
+
     def test_register_login_and_me(self):
         self.register()
         self.client.credentials()

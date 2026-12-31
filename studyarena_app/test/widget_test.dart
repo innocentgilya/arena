@@ -9,6 +9,7 @@ import 'package:studyarena/core/session.dart';
 import 'package:studyarena/core/studyarena_api.dart';
 import 'package:studyarena/screens/auth_screen.dart';
 import 'package:studyarena/screens/home_screen.dart';
+import 'package:studyarena/screens/splash_screen.dart';
 import 'package:studyarena/screens/tournaments_screen.dart';
 import 'package:studyarena/widgets/adaptive_shell.dart';
 import 'package:studyarena/widgets/celebration.dart';
@@ -32,7 +33,11 @@ void main() {
   ) async {
     await tester.pumpWidget(_wrap(const AuthScreen(register: true)));
 
-    expect(find.text('Create your account'), findsOneWidget);
+    await tester.tap(find.text('Form 2'));
+    final next = find.widgetWithText(FilledButton, 'Continue');
+    await tester.ensureVisible(next);
+    await tester.tap(next);
+    await tester.pump();
     final create = find.widgetWithText(FilledButton, 'Create account');
     await tester.ensureVisible(create);
     await tester.tap(create);
@@ -40,7 +45,10 @@ void main() {
 
     expect(find.text('Enter a valid email'), findsOneWidget);
     expect(find.text('Required'), findsNWidgets(2));
-    expect(find.text('Please accept them to create an account'), findsOneWidget);
+    expect(
+      find.text('Please accept them to create an account'),
+      findsOneWidget,
+    );
     expect(find.text('If you are under 18, ask them first'), findsOneWidget);
   });
 
@@ -55,11 +63,8 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    expect(
-      bar.destinations.length,
-      5,
-    ); // Home, Learn, Compete, Library, Community
-    expect(bar.selectedIndex, 2); // trophies live under Compete on phones
+    expect(bar.destinations.length, 5); // Home, Learn, Exams, Compete, Library
+    expect(bar.selectedIndex, 3); // trophies live under Compete
   });
 
   testWidgets('tablets and the web get a navigation rail', (tester) async {
@@ -77,6 +82,33 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
     expect(rail.selectedIndex, 2);
+  });
+
+  testWidgets('the start-up animation plays, then lets the app in', (
+    tester,
+  ) async {
+    final session = Session(StudyArenaApi(ApiClient()));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: session,
+        child: const MaterialApp(home: SplashScreen()),
+      ),
+    );
+    // It begins in the exact middle, where the phone's own start-up picture is.
+    final middle = tester.getCenter(find.byType(Scaffold));
+    final fan = find.byKey(const Key('splash-fan'));
+    expect(tester.getCenter(fan), offsetMoreOrLessEquals(middle, epsilon: 1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(session.introDone, isFalse);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    // At the end the fan and the name are centred together.
+    final line = find.text('Practice makes perfect');
+    final logo = tester.getRect(fan).expandToInclude(tester.getRect(line));
+    expect(logo.center, offsetMoreOrLessEquals(middle, epsilon: 6));
+    expect(tester.getCenter(line).dx, moreOrLessEquals(middle.dx, epsilon: 1));
+    expect(session.introDone, isTrue);
+    expect(find.text('Practice makes perfect'), findsOneWidget);
   });
 
   testWidgets('maths between dollar signs renders as formulas', (tester) async {

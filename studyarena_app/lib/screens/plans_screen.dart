@@ -6,6 +6,7 @@ import '../core/api_client.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../widgets/common.dart';
+import '../widgets/brand.dart';
 
 /// Subscription plans, paid through Paystack's hosted checkout.
 ///
@@ -90,7 +91,7 @@ class _PlansScreenState extends State<PlansScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final current = context.watch<Session>().user?.subscription;
     return Scaffold(
-      appBar: AppBar(title: const Text('Plans')),
+      appBar: AppBar(title: const ScreenTitle('Plans')),
       body: FutureBuilder<List<Plan>>(
         future: _plans,
         builder: (context, snap) {

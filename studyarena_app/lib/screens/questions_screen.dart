@@ -5,6 +5,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/brand.dart';
 
 /// Students ask questions and answer each other's.
 /// On wide screens the list and the open question sit side by side.
@@ -40,7 +41,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= Breakpoints.expanded;
     return Scaffold(
-      appBar: AppBar(title: const Text('Questions & answers')),
+      appBar: AppBar(title: const ScreenTitle('Questions & answers')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _ask,
         icon: const Icon(Icons.edit),

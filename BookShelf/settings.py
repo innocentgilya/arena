@@ -35,6 +35,8 @@ if not SECRET_KEY:
     SECRET_KEY = 'insecure-local-development-key'
 
 ALLOWED_HOSTS = config('DJANGO_ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+if DEBUG:
+    ALLOWED_HOSTS.append('10.0.2.2')  # this computer, as the Android emulator sees it
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
 
 # Application definition
@@ -183,7 +185,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 GS_BUCKET_NAME = config('GS_BUCKET_NAME', default='')
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
-    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    'staticfiles': {'BACKEND': 'web.storage.StaticStorage'},
 }
 if GS_BUCKET_NAME:
     STORAGES['default'] = {'BACKEND': 'storages.backends.gcloud.GoogleCloudStorage'}
@@ -196,8 +198,11 @@ if GS_BUCKET_NAME:
 
 
 JAZZMIN_SETTINGS = {
+    'site_title': 'StudyArena',
     'site_header' : 'StudyArena',
-    'site_brand' : 'Read, Study and expand your brain',
+    'site_brand' : 'StudyArena',
+    'welcome_sign': 'Practice makes perfect',
+    'copyright': 'StudyArena',
     'site_logo' : 'web/admin-logo.svg',  # a file in the static folders
     'site_logo_classes': '',
 }

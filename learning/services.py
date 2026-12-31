@@ -26,6 +26,11 @@ class PlanNeeded(LearningError):
 
 # ---------------------------------------------------------------- stats
 
+# A learner's class, as (curriculum code, grade code), from the class on their profile.
+CLASS_OF = {**{f'Form {n}': ('ke-844', f'form-{n}') for n in range(1, 5)},
+            **{f'Grade {n}': ('ke-cbc', f'grade-{n}') for n in (7, 8, 9)}}
+
+
 def stats_payload(profile):
     stats = engine.stats_for(profile)
     today = DailyActivity.objects.filter(profile=profile, date=timezone.localdate()).first()

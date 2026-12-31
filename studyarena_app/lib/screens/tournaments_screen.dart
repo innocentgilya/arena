@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/compete_widgets.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/motion.dart';
+import '../widgets/brand.dart';
 
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
@@ -211,7 +212,7 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
     final width = MediaQuery.sizeOf(context).width;
     final columns = width >= 1000 ? 3 : (width >= Breakpoints.medium ? 2 : 1);
     return Scaffold(
-      appBar: AppBar(title: const Text('Tournaments')),
+      appBar: AppBar(title: const ScreenTitle('Tournaments')),
       body: FutureBuilder<List<TournamentSummary>>(
         future: _items,
         builder: (context, snap) {
@@ -412,7 +413,7 @@ class _TournamentScreenState extends State<TournamentScreen> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= Breakpoints.expanded;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tournament')),
+      appBar: AppBar(title: const ScreenTitle('Tournament')),
       body: FutureBuilder<TournamentDetail>(
         future: _detail,
         builder: (context, snap) {
@@ -518,7 +519,7 @@ class _TournamentScreenState extends State<TournamentScreen> {
                   if (t.forGrade.isNotEmpty) t.forGrade.toUpperCase(),
                 ].join(' · '),
                 style: text.labelSmall?.copyWith(
-                  color: periwinkle,
+                  color: brandLime,
                   letterSpacing: 1.4,
                 ),
               ),

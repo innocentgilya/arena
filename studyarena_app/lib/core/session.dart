@@ -20,6 +20,15 @@ class Session extends ChangeNotifier {
   final StudyArenaApi api;
 
   AuthStatus status = AuthStatus.starting;
+
+  /// Whether the start-up animation has played; the first screen waits for it.
+  bool introDone = false;
+
+  void finishIntro() {
+    introDone = true;
+    notifyListeners();
+  }
+
   AppUser? user;
   List<Profile> profiles = const [];
   Profile? activeProfile;
@@ -58,9 +67,37 @@ class Session extends ChangeNotifier {
     _set(AuthStatus.signedIn);
   }
 
-  Future<void> register(String email, String username, String password) async {
-    await api.register(email.trim().toLowerCase(), username.trim(), password);
+  /// Creates the account and, when a class was picked, the learner's profile too.
+  Future<void> register({
+    required String email,
+    required String username,
+    required String password,
+    required bool parent,
+    String? learner,
+    String? grade,
+  }) async {
+    await api.register(
+      email.trim().toLowerCase(),
+      username.trim(),
+      password,
+      accountType: parent ? 'parent' : 'student',
+    );
     await _loadAccount();
+    if (grade != null) {
+      try {
+        final name = (learner ?? username).trim();
+        final profile = await api.saveProfile(
+          fields: {
+            'name': name.length > 50 ? name.substring(0, 50) : name,
+            'grade': grade,
+          },
+        );
+        profiles = [profile];
+        await selectProfile(profile);
+      } on ApiException {
+        // The account is made; the profiles screen asks for the rest.
+      }
+    }
     _set(AuthStatus.signedIn);
   }
 
@@ -107,13 +144,13 @@ class Session extends ChangeNotifier {
   Future<LearnStats?> refreshStats() async {
     final profile = activeProfile;
     if (profile == null) return null;
-    stats = await api.learnStats(profile.id);
+    stats = await api.learnStats(profile.id, curriculum);
     notifyListeners();
     return stats;
   }
 
   void updateStats(LearnStats s) {
-    stats = s;
+    stats = s..keepHomeFrom(stats);
     notifyListeners();
   }
 

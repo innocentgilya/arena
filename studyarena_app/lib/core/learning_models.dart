@@ -184,9 +184,15 @@ class LearnStats {
         for (final d in (j['week'] as List? ?? const []))
           (DateTime.parse(d['date'] as String), d['answered'] as int),
       ],
-      continueWith = j['continue'] == null
+      hasHome = j.containsKey('next'),
+      next = j['next'] == null
           ? null
-          : ContinueRef.fromJson(j['continue'] as Map<String, dynamic>),
+          : NextLevel.fromJson(j['next'] as Map<String, dynamic>),
+      nextExam = j['next_exam'] == null
+          ? null
+          : NextExam.fromJson(j['next_exam'] as Map<String, dynamic>),
+      revising = (j['revising'] ?? '') as String,
+      paid = (j['paid'] ?? false) as bool,
       recentTrophies = Trophy.listFrom(j['recent_trophies']),
       celebrations = Celebration.listFrom(j['celebrations']);
 
@@ -201,8 +207,25 @@ class LearnStats {
   final int dailyGoal;
   final int answeredToday;
   final int correctToday;
-  final List<(DateTime, int)> week;
-  final ContinueRef? continueWith;
+  List<(DateTime, int)> week;
+
+  /// What Home shows. Only sent with the full stats, not after each answer.
+  bool hasHome;
+  NextLevel? next;
+  NextExam? nextExam;
+  String revising;
+  bool paid;
+
+  void keepHomeFrom(LearnStats? old) {
+    if (hasHome || old == null) return;
+    hasHome = old.hasHome;
+    week = old.week;
+    next = old.next;
+    nextExam = old.nextExam;
+    revising = old.revising;
+    paid = old.paid;
+  }
+
   final List<Trophy> recentTrophies;
 
   /// Special moments to celebrate once (e.g. a trophy won while away).
@@ -215,19 +238,66 @@ class LearnStats {
       dailyGoal == 0 ? 0 : (answeredToday / dailyGoal).clamp(0, 1).toDouble();
 }
 
-class ContinueRef {
-  ContinueRef.fromJson(Map<String, dynamic> j)
+/// The one level to do next.
+class NextLevel {
+  NextLevel.fromJson(Map<String, dynamic> j)
     : topicId = j['topic_id'] as int,
       topic = j['topic'] as String,
       stepId = j['step_id'] as int,
       step = j['step'] as String,
-      stepOrder = j['step_order'] as int;
+      number = j['number'] as int,
+      choose = j['choose'] as bool,
+      answered = j['answered'] as int,
+      required = j['required'] as int,
+      accuracy = (j['accuracy'] as num).round(),
+      target = j['target'] as int,
+      count = j['count'] as String,
+      left = j['left'] as int,
+      goal = j['goal'] as String,
+      last = j['last'] as bool;
 
   final int topicId;
   final String topic;
   final int stepId;
   final String step;
-  final int stepOrder;
+  final int number;
+
+  /// Opens once its topic is picked as the free one.
+  final bool choose;
+  final int answered;
+  final int required;
+  final int accuracy;
+  final int target;
+
+  /// "Two" questions left; empty when they alone would not be enough.
+  final String count;
+  final int left;
+
+  /// "level 4" or "mastery".
+  final String goal;
+  final bool last;
+}
+
+/// The monthly exam: the open one, or the one coming.
+class NextExam {
+  NextExam.fromJson(Map<String, dynamic> j)
+    : title = j['title'] as String,
+      date = DateTime.parse(j['date'] as String),
+      when = j['when'] as String,
+      questions = j['questions'] as int,
+      minutes = j['minutes'] as int,
+      open = j['open'] as bool,
+      examId = j['exam_id'] as int?;
+
+  final String title;
+  final DateTime date;
+  final String when;
+  final int questions;
+  final int minutes;
+  final bool open;
+
+  /// Set once the learner has started it.
+  final int? examId;
 }
 
 class AnswerResult {

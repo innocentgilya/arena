@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
@@ -7,11 +8,11 @@ import '../core/learning_models.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
-import '../widgets/motion.dart';
+import '../widgets/brand.dart';
 import '../widgets/celebration.dart';
 import '../widgets/common.dart';
-import '../widgets/compete_widgets.dart';
 import '../widgets/game_widgets.dart';
+import '../widgets/motion.dart';
 import '../widgets/profile_avatar.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,7 +24,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Object? _error;
-  Future<ChallengeInfo?>? _challenge;
 
   @override
   void initState() {
@@ -33,12 +33,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     final session = context.read<Session>();
-    setState(
-      () => _challenge = session.api.currentChallenge(
-        session.activeProfile!.id,
-        session.curriculum,
-      ),
-    );
     try {
       final stats = await session.refreshStats();
       if (mounted) setState(() => _error = null);
@@ -86,417 +80,407 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _start(NextLevel n) async {
+    final session = context.read<Session>();
+    if (n.choose) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Make ${n.topic} your free topic?'),
+          content: const Text(
+            'The Free plan opens every level of one topic. Once you start its '
+            'second level, you can no longer change it.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Not yet'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Yes, open it'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      try {
+        await session.api.chooseFreeTopic(session.activeProfile!.id, n.topicId);
+      } catch (e) {
+        if (mounted) showError(context, e);
+        return;
+      }
+      if (!mounted) return;
+    }
+    await context.push('/learn/topic/${n.topicId}/practice/${n.stepId}');
+    if (mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = context.watch<Session>();
     final profile = session.activeProfile!;
-    final stats = session.stats;
-    final text = Theme.of(context).textTheme;
-    final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 1100 ? 3 : (width >= Breakpoints.medium ? 2 : 1);
+    final stats = (session.stats?.hasHome ?? false) ? session.stats : null;
+    final wide = MediaQuery.sizeOf(context).width >= Breakpoints.expanded;
+    final exam = stats?.nextExam;
 
-    return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            padding: EdgeInsets.zero,
+            physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Habari, ${profile.name.split(' ').first} 👋',
-                          style: text.headlineSmall,
-                        ),
-                        Text(_greeting(stats), style: text.bodyLarge),
-                      ],
-                    ),
-                  ),
-                  if (stats != null)
-                    StreakChip(
-                      days: stats.streak,
-                      activeToday: stats.activeToday,
-                    ),
-                  const SizedBox(width: 8),
-                  InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => context.push('/account'),
-                    child: ProfileAvatar(profile: profile, radius: 22),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              if (stats == null && _error != null)
-                ErrorView(message: '$_error', onRetry: _load)
-              else if (stats == null)
-                const Padding(
-                  padding: EdgeInsets.all(48),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else ...[
-                if (session.user?.renewal.needsAttention ?? false)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: FadeSlideIn(
-                      child: RenewalBanner(renewal: session.user!.renewal),
-                    ),
-                  ),
-                FadeSlideIn(
-                  child: PressScale(child: _ContinueCard(stats: stats)),
-                ),
-                const SizedBox(height: 16),
-                FadeSlideIn(
-                  index: 1,
-                  child: GridView.count(
-                    crossAxisCount: columns,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 16,
-                    childAspectRatio: columns == 1 ? 2.4 : 1.6,
+              _Hero(profile: profile, stats: stats, onStart: _start),
+              CenteredBody(
+                maxWidth: 1100,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _GoalCard(stats: stats, onEdit: () => _editGoal(stats)),
-                      _StreakCard(stats: stats),
-                      _LevelCard(stats: stats),
+                      if (stats == null && _error != null)
+                        ErrorView(message: '$_error', onRetry: _load)
+                      else if (stats == null)
+                        const Padding(
+                          padding: EdgeInsets.all(48),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else ...[
+                        if (session.user?.renewal.needsAttention ?? false)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: RenewalBanner(
+                              renewal: session.user!.renewal,
+                            ),
+                          ),
+                        if (wide && exam != null)
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _GoalCard(
+                                    stats: stats,
+                                    onEdit: () => _editGoal(stats),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(child: _ExamCard(exam: exam)),
+                              ],
+                            ),
+                          )
+                        else ...[
+                          FadeSlideIn(
+                            child: _GoalCard(
+                              stats: stats,
+                              onEdit: () => _editGoal(stats),
+                            ),
+                          ),
+                          if (exam != null) ...[
+                            const SizedBox(height: 16),
+                            FadeSlideIn(index: 1, child: _ExamCard(exam: exam)),
+                          ],
+                        ],
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                if (width >= Breakpoints.expanded)
-                  FadeSlideIn(
-                    index: 2,
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(flex: 3, child: _WeekCard(stats: stats)),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            flex: 2,
-                            child: _HomeChallenge(
-                              future: _challenge,
-                              onChanged: _load,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else ...[
-                  FadeSlideIn(index: 2, child: _WeekCard(stats: stats)),
-                  const SizedBox(height: 16),
-                  FadeSlideIn(
-                    index: 3,
-                    child: _HomeChallenge(future: _challenge, onChanged: _load),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                FadeSlideIn(
-                  index: 4,
-                  child: _TrophyStrip(trophies: stats.recentTrophies),
-                ),
-              ],
+              ),
             ],
           ),
         ),
       ),
     );
   }
-
-  static String _greeting(LearnStats? s) {
-    if (s == null) return 'Ready to learn?';
-    if (s.answeredToday >= s.dailyGoal) {
-      return 'Daily goal smashed. Keep the fire going!';
-    }
-    if (!s.activeToday && s.streak > 0) {
-      return "Keep your ${s.streak}-day streak alive today.";
-    }
-    if (s.answeredToday > 0) {
-      return '${s.dailyGoal - s.answeredToday} more to reach today\'s goal.';
-    }
-    return 'Ready for today\'s practice?';
-  }
 }
 
-class _ContinueCard extends StatelessWidget {
-  const _ContinueCard({required this.stats});
+/// Navy, across the whole top: who you are, how far the next level is, one big button.
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.profile,
+    required this.stats,
+    required this.onStart,
+  });
 
-  final LearnStats stats;
+  final Profile profile;
+  final LearnStats? stats;
+  final ValueChanged<NextLevel> onStart;
+
+  static String get _greeting {
+    final h = DateTime.now().hour;
+    return h < 12
+        ? 'Good morning'
+        : h < 17
+        ? 'Good afternoon'
+        : 'Good evening';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final c = stats.continueWith;
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    return Card(
-      color: deepBlue,
-      child: Ink(
-        decoration: const BoxDecoration(gradient: deepGradient),
-        child: InkWell(
-          onTap: () => c == null
-              ? context.go('/learn')
-              : context.push('/learn/topic/${c.topicId}/practice/${c.stepId}'),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c == null ? 'START LEARNING' : 'CONTINUE',
-                        style: text.labelMedium?.copyWith(
-                          color: Colors.white70,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        c?.topic ?? 'Pick a topic and climb its levels',
-                        style: text.titleLarge?.copyWith(color: Colors.white),
-                      ),
-                      if (c != null)
-                        Text(
-                          'Level ${c.stepOrder}: ${c.step}',
-                          style: text.bodyLarge?.copyWith(
-                            color: Colors.white70,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: brandOrange,
-                  child: Icon(
-                    PhosphorIconsFill.play,
-                    color: scheme.onSecondary,
-                    size: 26,
-                  ),
-                ),
-              ],
+    final width = MediaQuery.sizeOf(context).width;
+    final phone = width < Breakpoints.medium;
+    final s = stats;
+    final n = s?.next;
+    final day = s == null ? '' : 'Day ${s.streak < 1 ? 1 : s.streak}. ';
+    return Container(
+      color: brandNavy,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            left: phone ? 0 : width * .45,
+            child: ShaderMask(
+              // the photo fades into the navy
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => LinearGradient(
+                begin: phone ? Alignment.topRight : Alignment.centerRight,
+                end: phone ? Alignment.bottomLeft : Alignment.centerLeft,
+                colors: [
+                  Colors.white.withValues(alpha: phone ? .3 : .75),
+                  Colors.transparent,
+                ],
+                stops: [phone ? 0 : .3, phone ? .6 : 1],
+              ).createShader(r),
+              child: Image.asset(
+                'assets/images/desk.jpg',
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+              ),
             ),
           ),
-        ),
+          SafeArea(
+            bottom: false,
+            child: CenteredBody(
+              maxWidth: 1100,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 12, 20, phone ? 28 : 40),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        // tablets have the fan in the side bar
+                        if (phone) const Logo(size: 24),
+                        const Spacer(),
+                        if (s != null)
+                          StreakChip(
+                            days: s.streak,
+                            activeToday: s.activeToday,
+                          ),
+                        const SizedBox(width: 10),
+                        Semantics(
+                          button: true,
+                          label: 'Your account',
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => context.push('/account'),
+                            child: ProfileAvatar(profile: profile, radius: 22),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: phone ? 28 : 36),
+                    Text(
+                      '$_greeting, ${profile.name.trim().split(' ').first}'
+                          .toUpperCase(),
+                      style: displayStyle(
+                        phone ? 18 : 20,
+                        color: brandLime,
+                      ).copyWith(letterSpacing: 1.6),
+                    ),
+                    const SizedBox(height: 8),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: phone ? 420 : 560,
+                        minHeight: 120,
+                      ),
+                      child: s == null
+                          ? null
+                          : FadeSlideIn(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: _next(context, s, n, day, phone),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  List<Widget> _next(
+    BuildContext context,
+    LearnStats s,
+    NextLevel? n,
+    String day,
+    bool phone,
+  ) {
+    final size = phone ? 44.0 : 60.0;
+    if (n == null) {
+      return [
+        Headline('$day{Well} [done]', size: size, color: Colors.white),
+        _lead(
+          s.paid
+              ? 'You have finished every level that is ready. Practise any of them again while we write more.'
+              : 'You have finished everything ready on the Free plan. A paid plan opens every level.',
+        ),
+        _button(
+          phone,
+          s.paid ? 'See the topics' : 'See plans',
+          () => s.paid ? context.go('/learn') : context.push('/plans'),
+        ),
+      ];
+    }
+    final target =
+        'Get ${n.target}% right to '
+        '${n.last ? 'master the topic' : 'unlock the next level'}.';
+    return [
+      Headline(
+        n.count.isEmpty
+            ? '$day{Keep going} to [${n.goal}]'
+            : '$day{${n.count} question${n.left == 1 ? '' : 's'}} from [${n.goal}]',
+        size: size,
+        color: Colors.white,
+      ),
+      if (s.revising.isNotEmpty)
+        _lead(
+          'Topics for ${profile.grade} are being written, so here is ${s.revising} to revise.',
+        ),
+      _lead(
+        n.choose
+            ? 'You passed level ${n.number - 1} of ${n.topic}. The Free plan has one topic with every level, and it can be this one.'
+            : n.answered > 0
+            ? '${n.topic}: ${n.step}. ${n.answered} of ${n.required} answered, ${n.accuracy}% right. $target'
+            : 'Next up in ${n.topic}: ${n.step}. $target',
+      ),
+      if (!n.choose) ...[
+        const SizedBox(height: 16),
+        ExcludeSemantics(
+          child: Row(
+            children: [
+              for (var i = 0; i < n.required; i++)
+                Expanded(
+                  child: Container(
+                    height: 8,
+                    margin: EdgeInsets.only(right: i == n.required - 1 ? 0 : 4),
+                    decoration: BoxDecoration(
+                      color: i < n.answered
+                          ? brandLime
+                          : const Color(0xFF3A4B8C),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+      _button(
+        phone,
+        '${n.choose
+            ? 'Open'
+            : n.answered > 0
+            ? 'Continue'
+            : 'Start'} level ${n.number}',
+        () => onStart(n),
+      ),
+    ];
+  }
+
+  Widget _lead(String text) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Text(
+      text,
+      style: const TextStyle(color: onNavy, fontSize: 16, height: 1.4),
+    ),
+  );
+
+  Widget _button(bool phone, String label, VoidCallback onPressed) => Padding(
+    padding: const EdgeInsets.only(top: 22),
+    child: SizedBox(
+      width: phone ? double.infinity : null,
+      height: 56,
+      child: FilledButton.icon(
+        style: const ButtonStyle(
+          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 32)),
+        ),
+        onPressed: onPressed,
+        icon: const Icon(PhosphorIconsFill.play, size: 18),
+        label: Text(label),
+      ),
+    ),
+  );
 }
 
+/// Today's questions, the last seven days, and the goal itself.
 class _GoalCard extends StatelessWidget {
   const _GoalCard({required this.stats, required this.onEdit});
 
   final LearnStats stats;
   final VoidCallback onEdit;
 
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final done = stats.answeredToday >= stats.dailyGoal;
-    return Card(
-      child: InkWell(
-        onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              ProgressRing(
-                value: stats.goalFill,
-                size: 84,
-                color: done ? successGreen : null,
-                child: done
-                    ? const Icon(
-                        PhosphorIconsFill.checkCircle,
-                        color: successGreen,
-                        size: 34,
-                      )
-                    : Text(
-                        '${stats.answeredToday}/${stats.dailyGoal}',
-                        style: text.titleMedium,
-                      ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Daily goal', style: text.titleMedium),
-                    Text(
-                      done
-                          ? 'Done for today!'
-                          : '${stats.dailyGoal} questions a day',
-                      style: text.bodyMedium,
-                    ),
-                    Text('Tap to change', style: text.bodySmall),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StreakCard extends StatelessWidget {
-  const _StreakCard({required this.stats});
-
-  final LearnStats stats;
+  static const _days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            IconTile(
-              icon: PhosphorIconsFill.flame,
-              color: stats.activeToday
-                  ? brandOrange
-                  : Theme.of(context).colorScheme.outline,
-              size: 72,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${stats.streak}-day streak', style: text.titleMedium),
-                  Text(
-                    'Best: ${stats.longestStreak} days',
-                    style: text.bodyMedium,
-                  ),
-                  Row(
-                    children: [
-                      const Icon(
-                        PhosphorIconsFill.snowflake,
-                        size: 16,
-                        color: Color(0xFF4AA8FF),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${stats.streakFreezes} streak freeze${stats.streakFreezes == 1 ? '' : 's'}',
-                        style: text.bodySmall,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LevelCard extends StatelessWidget {
-  const _LevelCard({required this.stats});
-
-  final LearnStats stats;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const IconTile(
-                  icon: PhosphorIconsFill.crown,
-                  color: Color(0xFFD99A00),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text('Level ${stats.level}', style: text.titleLarge),
-                ),
-                XpChip(xp: stats.xp),
-              ],
-            ),
-            const SizedBox(height: 14),
-            FatProgressBar(value: stats.levelFill, color: xpGold),
-            const SizedBox(height: 6),
-            Text(
-              '${stats.nextLevelXp - stats.xp} XP to level ${stats.level + 1}',
-              style: text.bodySmall,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WeekCard extends StatelessWidget {
-  const _WeekCard({required this.stats});
-
-  final LearnStats stats;
-
-  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final top = stats.week.fold<int>(
-      stats.dailyGoal,
-      (m, d) => d.$2 > m ? d.$2 : m,
-    );
+    final left = (stats.dailyGoal - stats.answeredToday).clamp(0, 999);
+    final done = left == 0;
+    final s = stats.streak == 1 ? '' : 's';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('This week', style: text.titleMedium),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 120,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (final (day, n) in stats.week)
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text(n == 0 ? '' : '$n', style: text.labelSmall),
-                          const SizedBox(height: 4),
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 500),
-                            height: 4 + 76 * (n / top),
-                            margin: const EdgeInsets.symmetric(horizontal: 6),
-                            decoration: BoxDecoration(
-                              color: n >= stats.dailyGoal
-                                  ? successGreen
-                                  : (n > 0
-                                        ? scheme.primary
-                                        : scheme.surfaceContainerHighest),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(_days[day.weekday - 1], style: text.labelSmall),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+            Text(
+              done
+                  ? "TODAY'S GOAL IS DONE"
+                  : "TODAY'S GOAL: $left MORE QUESTION${left == 1 ? '' : 'S'}",
+              semanticsLabel: done
+                  ? "Today's goal is done"
+                  : "Today's goal: $left more question${left == 1 ? '' : 's'}",
+              style: displayStyle(26, color: brandNavy),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              stats.streak == 0
+                  ? 'Start your streak today'
+                  : stats.activeToday
+                  ? '${stats.streak} day$s in a row'
+                  : 'Answer 1 to keep your ${stats.streak}-day streak',
+              style: const TextStyle(color: muted, fontSize: 15),
+            ),
+            const SizedBox(height: 14),
+            Semantics(
+              label:
+                  '${stats.answeredToday} of ${stats.dailyGoal} questions answered today',
+              child: FatProgressBar(value: stats.goalFill),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final (i, (date, n)) in stats.week.indexed)
+                  _Day(
+                    label: _days[date.weekday - 1],
+                    answered: n,
+                    met: n >= stats.dailyGoal,
+                    today: i == stats.week.length - 1,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: onEdit,
+              child: const Text('Change daily goal'),
             ),
           ],
         ),
@@ -505,104 +489,151 @@ class _WeekCard extends StatelessWidget {
   }
 }
 
-class _HomeChallenge extends StatelessWidget {
-  const _HomeChallenge({required this.future, required this.onChanged});
+class _Day extends StatelessWidget {
+  const _Day({
+    required this.label,
+    required this.answered,
+    required this.met,
+    required this.today,
+  });
 
-  final Future<ChallengeInfo?>? future;
-  final Future<void> Function() onChanged;
+  final String label;
+  final int answered;
+  final bool met;
+  final bool today;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<ChallengeInfo?>(
-    future: future,
-    builder: (context, snap) {
-      final c = snap.data;
-      if (c == null) {
-        return Card(
-          child: ListTile(
-            leading: const IconTile(
-              icon: PhosphorIconsFill.ranking,
-              color: brandBlue,
-            ),
-            title: const Text('Compete'),
-            subtitle: const Text('Weekly challenges and leaderboards'),
-            trailing: const Icon(PhosphorIconsBold.caretRight),
-            onTap: () => context.go('/compete'),
+  Widget build(BuildContext context) => Semantics(
+    label: '$answered answered${met ? ', goal met' : ''}',
+    excludeSemantics: true,
+    child: Column(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: met ? brandLime : blueWash,
+            borderRadius: BorderRadius.circular(8),
+            border: today ? Border.all(color: brandBlue, width: 2) : null,
           ),
-        );
-      }
-      return ChallengeCard(challenge: c, compact: true, onChanged: onChanged);
-    },
+          child: met
+              ? const Icon(PhosphorIconsBold.check, size: 16, color: brandNavy)
+              : answered > 0
+              ? Text(
+                  '$answered',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                )
+              : null,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: TextStyle(
+            color: today ? brandBlue : muted,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+          ),
+        ),
+      ],
+    ),
   );
 }
 
-class _TrophyStrip extends StatelessWidget {
-  const _TrophyStrip({required this.trophies});
+/// The next monthly exam, on navy with its date.
+class _ExamCard extends StatelessWidget {
+  const _ExamCard({required this.exam});
 
-  final List<Trophy> trophies;
+  final NextExam exam;
+
+  static const _months = [
+    'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', //
+    'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+    final started = exam.examId != null;
+    return Card(
+      color: brandNavy,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: Text('Trophies', style: text.titleMedium)),
-            TextButton(
-              onPressed: () => context.push('/trophies'),
-              child: const Text('See all'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        if (trophies.isEmpty)
-          Card(
-            child: ListTile(
-              leading: const IconTile(
-                icon: PhosphorIconsFill.trophy,
-                color: xpGold,
-              ),
-              title: const Text('Win your first trophy'),
-              subtitle: const Text(
-                'Answer a question, keep a streak or finish an exam to start your collection.',
-              ),
-              trailing: const Icon(PhosphorIconsBold.caretRight),
-              onTap: () => context.push('/trophies'),
-            ),
-          )
-        else
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final t in trophies)
-                SizedBox(
-                  width: 240,
-                  child: Card(
-                    margin: EdgeInsets.zero,
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 64,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: brandLime,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${exam.date.day}',
+                        style: displayStyle(34, color: brandNavy, height: 1),
                       ),
-                      leading: TrophyBadge(trophy: t, size: 44),
-                      title: Text(
-                        t.name,
-                        style: text.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Text(
+                        _months[exam.date.month - 1],
+                        style: displayStyle(17, color: brandNavy),
                       ),
-                      subtitle: Text(
-                        '${t.tier[0].toUpperCase()}${t.tier.substring(1)}',
-                      ),
-                      onTap: () => context.push('/trophies'),
-                    ),
+                    ],
                   ),
                 ),
-            ],
-          ),
-      ],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${exam.open ? 'Monthly exam' : 'Exam coming'}, ${exam.when}',
+                        style: const TextStyle(
+                          color: onNavy,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        exam.title.toUpperCase(),
+                        semanticsLabel: exam.title,
+                        style: displayStyle(26, color: Colors.white),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${exam.questions} questions, ${exam.minutes} minutes, one attempt.'
+                        '${started ? ' You have started, and the timer is running.' : ''}',
+                        style: const TextStyle(color: onNavy),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (exam.open)
+              FilledButton(
+                onPressed: () => started
+                    ? context.push('/exams/${exam.examId}')
+                    : context.go('/compete'),
+                child: Text(started ? 'Carry on' : 'See the paper'),
+              )
+            else
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF8B9AC2)),
+                ),
+                onPressed: () => context.go('/learn'),
+                child: const Text('Practise for it'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -623,7 +654,7 @@ class RenewalBanner extends StatelessWidget {
     final (title, detail) = renewal.expired
         ? (
             '$plan has ended',
-            'Your streaks, levels and trophies are saved. Renew to keep going.',
+            'You are on the Free plan now, and your progress is saved. Renew to open every level.',
           )
         : days == 0
         ? ('$plan ends today', 'Renew now so tomorrow\'s practice carries on.')
@@ -634,13 +665,9 @@ class RenewalBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
       decoration: BoxDecoration(
-        color: renewal.expired ? blueWash : const Color(0xFFF4F8FF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: renewal.expired
-              ? const Color(0xFF93C5FD)
-              : const Color(0xFFC7DCFF),
-        ),
+        color: renewal.expired ? blueWash : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: renewal.expired ? brandBlue : lineBlue),
       ),
       child: Row(
         children: [

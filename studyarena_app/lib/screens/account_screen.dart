@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../core/session.dart';
 import '../widgets/common.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/brand.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -18,7 +20,7 @@ class AccountScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
+      appBar: AppBar(title: const ScreenTitle('Account')),
       body: CenteredBody(
         maxWidth: 640,
         child: ListView(
@@ -37,7 +39,12 @@ class AccountScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(profile.name, style: text.titleLarge),
-                            Text('${profile.grade} · ${profile.school}'),
+                            Text(
+                              [
+                                profile.grade,
+                                if (profile.school.isNotEmpty) profile.school,
+                              ].join(' · '),
+                            ),
                           ],
                         ),
                       ),
@@ -61,6 +68,26 @@ class AccountScreen extends StatelessWidget {
                     subtitle: const Text('Saved books'),
                     onTap: () => context.push('/shelf'),
                   ),
+                  for (final (icon, name, path) in const [
+                    (PhosphorIconsRegular.trophy, 'Trophies', '/trophies'),
+                    (
+                      PhosphorIconsRegular.flagBanner,
+                      'Tournaments',
+                      '/tournaments',
+                    ),
+                    (
+                      PhosphorIconsRegular.chatsCircle,
+                      'Community',
+                      '/community',
+                    ),
+                  ])
+                    ListTile(
+                      leading: Icon(icon),
+                      title: Text(name),
+                      onTap: () => path == '/tournaments'
+                          ? context.push(path)
+                          : context.go(path),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.switch_account_outlined),
                     title: const Text('Switch profile'),
@@ -69,11 +96,11 @@ class AccountScreen extends StatelessWidget {
                   ListTile(
                     leading: const Icon(Icons.workspace_premium_outlined),
                     title: Text(
-                      sub == null ? 'No active plan' : '${sub.plan.name} plan',
+                      sub == null ? 'Free plan' : '${sub.plan.name} plan',
                     ),
                     subtitle: Text(
                       sub == null
-                          ? 'Subscribe to read books and past papers'
+                          ? 'See what a paid plan opens'
                           : 'Active until ${sub.validUntil.day}/${sub.validUntil.month}/${sub.validUntil.year}',
                     ),
                     trailing: const Icon(Icons.chevron_right),

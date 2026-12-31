@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../core/models.dart';
 import '../core/session.dart';
+import '../core/theme.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/brand.dart';
 
 /// "Who's studying?" One account can hold several learner profiles.
 class ProfilesScreen extends StatefulWidget {
@@ -47,10 +49,11 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('StudyArena'),
+        title: const Logo(size: 22),
         actions: [
           if (session.profiles.isNotEmpty)
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: brandLime),
               onPressed: () => setState(() => _editing = !_editing),
               child: Text(_editing ? 'Done' : 'Manage'),
             ),

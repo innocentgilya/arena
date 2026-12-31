@@ -38,7 +38,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'email', 'username', 'password', 'accept_terms', 'adult_or_allowed']
+        fields = ['id', 'email', 'username', 'password', 'account_type', 'accept_terms', 'adult_or_allowed']
 
     def validate_accept_terms(self, value):
         if not value:
@@ -62,7 +62,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        return User.objects.create_user(terms_version=legal.VERSION, terms_accepted_at=timezone.now(), **validated_data)
+        parent = validated_data.get('account_type') == User.AccountType.PARENT  # they get the Sunday email
+        return User.objects.create_user(weekly_report=parent, terms_version=legal.VERSION, terms_accepted_at=timezone.now(), **validated_data)
 
 
 class SubscriptionPlanSerializer(serializers.ModelSerializer):

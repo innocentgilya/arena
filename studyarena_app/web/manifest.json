@@ -3,10 +3,10 @@
     "short_name": "StudyArena",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FFFFFF",
-    "theme_color": "#005246",
-    "description": "StudyArena: books and past papers for students",
-    "orientation": "portrait-primary",
+    "background_color": "#101D4D",
+    "theme_color": "#101D4D",
+    "description": "Practice makes perfect",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

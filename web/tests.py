@@ -96,7 +96,7 @@ class WebAppTests(TestCase):
         self.assertContains(self.client.post(url, {'new_password1': '12345678', 'new_password2': '12345678'}), 'too common')
         res = self.client.post(url, {'new_password1': 'mango-tree-42', 'new_password2': 'mango-tree-42'}, follow=True)
         self.assertContains(res, 'Your password is changed')
-        self.assertContains(self.sign_in(), 'Wrong email or password')
+        self.assertContains(self.sign_in(), 'Wrong password')
         self.assertEqual(self.client.get('/api/auth/me/', headers=bearer).status_code, 401)
         self.assertEqual(renew(), 401)  # the app then shows its sign-in screen
         self.assertContains(self.client.get(link, follow=True), 'Send a new link')  # works once
@@ -276,7 +276,10 @@ class WebAppTests(TestCase):
 
     def test_wrong_password_is_refused(self):
         res = self.client.post('/signin/', {'email': 'amani@example.com', 'password': 'nope'})
-        self.assertContains(res, 'Wrong email or password')
+        self.assertContains(res, 'Wrong password')
+        self.assertNotIn('_auth_user_id', self.client.session)
+        res = self.client.post('/signin/', {'email': 'nobody@example.com', 'password': 'nope'})
+        self.assertContains(res, 'No account uses this email')
 
     def test_sign_up_without_a_class(self):
         res = self.client.post('/signup/', {'username': 'Baraka', 'email': 'B@Example.com',

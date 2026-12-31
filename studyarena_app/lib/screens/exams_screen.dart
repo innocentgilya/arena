@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../widgets/motion.dart';
 import '../widgets/common.dart';
 import '../widgets/game_widgets.dart';
+import '../widgets/brand.dart';
 
 /// Custom exams, plus links to the weekly challenge and monthly exam.
 class ExamsScreen extends StatefulWidget {
@@ -88,7 +89,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
       ),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Exams')),
+      appBar: AppBar(title: const ScreenTitle('Exams')),
       body: RefreshIndicator(
         onRefresh: () async => _load(),
         child: CenteredBody(
@@ -282,7 +283,7 @@ class _ExamBuilderScreenState extends State<ExamBuilderScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('New custom exam')),
+      appBar: AppBar(title: const ScreenTitle('New custom exam')),
       body: FutureBuilder<List<TopicSummary>>(
         future: _topics,
         builder: (context, snap) {

@@ -186,12 +186,17 @@ class ApiClient {
               final value = e.value is List
                   ? (e.value as List).join(' ')
                   : e.value.toString();
-              return e.key == 'non_field_errors' ? value : '${e.key}: $value';
+              // "This password is too common." says enough; "This field is required." doesn't.
+              return e.key != 'non_field_errors' && value.contains('This field')
+                  ? '${e.key}: $value'
+                  : value;
             })
             .join('\n');
       }
       if (data is List) return data.join('\n');
     } catch (_) {}
-    return 'Something went wrong (${res.statusCode}).';
+    return res.statusCode >= 500
+        ? 'The StudyArena server had a problem. Try again in a minute.'
+        : 'The StudyArena server refused this (error ${res.statusCode}). Tell us if it keeps happening.';
   }
 }

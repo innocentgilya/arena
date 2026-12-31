@@ -23,11 +23,17 @@ class StudyArenaApi {
     );
   }
 
-  Future<void> register(String email, String username, String password) async {
+  Future<void> register(
+    String email,
+    String username,
+    String password, {
+    required String accountType,
+  }) async {
     final data = await client.post('auth/register/', {
       'email': email,
       'username': username,
       'password': password,
+      'account_type': accountType,
       // the sign-up form can't be sent until both boxes are ticked
       'accept_terms': true,
       'adult_or_allowed': true,
@@ -240,9 +246,19 @@ class StudyArenaApi {
         as Map<String, dynamic>,
   );
 
-  Future<LearnStats> learnStats(int profileId) async => LearnStats.fromJson(
-    await client.get('learn/stats/', query: {'profile': '$profileId'})
-        as Map<String, dynamic>,
+  Future<LearnStats> learnStats(int profileId, String curriculum) async =>
+      LearnStats.fromJson(
+        await client.get(
+              'learn/stats/',
+              query: {'profile': '$profileId', 'curriculum': curriculum},
+            )
+            as Map<String, dynamic>,
+      );
+
+  /// On the Free plan: opens every level of one topic.
+  Future<void> chooseFreeTopic(int profileId, int topicId) => client.post(
+    'learn/free-topic/',
+    {'profile': profileId, 'topic': topicId},
   );
 
   Future<LearnStats> setDailyGoal(int profileId, int goal) async =>

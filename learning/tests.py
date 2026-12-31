@@ -111,6 +111,23 @@ class LearningTests(APITestCase):
         self.assertGreater(stats['xp'], self.step1.xp_reward)
         self.assertEqual(stats['continue']['step_id'], self.step1.id)
 
+    def test_stats_carry_what_home_shows(self):
+        url = f'/api/learn/stats/?profile={self.profile.id}&curriculum={self.step1.topic.curriculum.code}'
+        first = self.client.get(url).data
+        self.assertEqual((first['next']['number'], first['next']['answered'], first['next']['choose']), (1, 0, False))
+        self.assertIn('next_exam', first)
+        self.answer(self.step1.questions.first())  # from now on, Home carries on with this level
+        point = self.client.get(url).data['next']
+        self.assertEqual((point['step_id'], point['answered']), (self.step1.id, 1))
+
+    def test_free_topic_can_be_chosen_from_the_app(self):
+        other = User.objects.create_user(email='o@example.com', username='o', password='S3cure-pass-99')
+        theirs = Profile.objects.create(user=other, name='O', grade='Form 1')
+        data = {'profile': self.profile.id, 'topic': self.step1.topic_id}
+        self.assertEqual(self.client.post('/api/learn/free-topic/', {**data, 'profile': theirs.id}, format='json').status_code, 404)
+        self.assertEqual(self.client.post('/api/learn/free-topic/', data, format='json').status_code, 200)
+        self.assertEqual(LearnerStats.objects.get(profile=self.profile).free_topic_id, self.step1.topic_id)
+
     def test_low_accuracy_does_not_master(self):
         questions = list(self.step1.questions.all())
         for i in range(self.step1.mastery_questions):

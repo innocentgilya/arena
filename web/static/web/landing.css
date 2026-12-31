@@ -17,7 +17,6 @@ html { scroll-behavior: smooth; }
 .lp-hero-copy { padding: 24px var(--pad) 0; margin: auto 0; }
 .lp-hero .kicker, .navy .kicker, .blue .kicker, .midnight .kicker { color: var(--lime); }
 .lp-hero h1 { color: #fff; font-size: clamp(64px, 11vw, 158px); line-height: .84; }
-.lp-hero h1 .sub { display: block; margin-top: 30px; font-size: clamp(38px, 5.6vw, 80px); line-height: 1; }
 .lp-hero .lead { margin: 28px 0; max-width: 560px; }
 .lp-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 

@@ -1,123 +1,154 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
-/// Brand colours: the StudyArena website's blues on white.
-const brandBlue = Color(0xFF1769E8);
-const brandBlueDark = Color(0xFF0056B3);
-const brandNavy = Color(0xFF04091E);
-const blueWash = Color(0xFFE5F0FF);
-const deepBlue = Color(0xFF101D4D); // sidebar, highlight cards
-const deepBlueDark = Color(0xFF0B1640);
-const periwinkle = Color(0xFF93A5FF); // accents on deep blue
-const glass = Color(0x1AFFFFFF); // frosted panels on deep blue
+/// The website's colours (see :root in web/static/web/app.css).
+const brandNavy = Color(0xFF101D4D); // bars, headings, dark sections
+const midnight = Color(0xFF070F2B);
+const brandBlue = Color(0xFF1769E8); // links, progress
+const brandBlueDark = Color(0xFF1258C8);
+const brandLime = Color(0xFFD2DD47); // buttons, highlights; never text on white
+const blueWash = Color(0xFFEEF4FF);
+const lineBlue = Color(0xFFD5E0F5);
+const onNavy = Color(0xFFDBE5FF); // quiet text on navy
+const muted = Color(0xFF46527A);
+const deepBlue = brandNavy;
+const glass = Color(0x1AFFFFFF); // frosted panels on navy
 const glassLine = Color(0x21FFFFFF);
 
-/// The StudyArena wordmark in its logo font.
-TextStyle logoStyle({double size = 20, Color color = Colors.white}) =>
-    GoogleFonts.russoOne(fontSize: size, color: color);
+/// Slanted capitals for headings, as on the website.
+TextStyle displayStyle(double size, {Color? color, double height = 1.1}) =>
+    TextStyle(
+      fontFamily: 'Barlow Condensed',
+      fontWeight: FontWeight.w800,
+      fontStyle: FontStyle.italic,
+      fontSize: size,
+      height: height,
+      letterSpacing: 0,
+      color: color,
+    );
 
-/// Deep-blue gradient used for the sidebar and highlight cards.
+/// Navy for highlight cards.
 const deepGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [deepBlueDark, Color(0xFF1A2B63), Color(0xFF2446A8)],
+  colors: [brandNavy, Color(0xFF22316A)],
 );
 const brandOrange = Color(0xFFF97316); // streaks
 const xpGold = Color(0xFFF5B700);
-const successGreen = Color(0xFF16A34A);
-const errorRed = Color(0xFFDC2626);
+const successGreen = Color(0xFF12833F);
+const errorRed = Color(0xFFC22F2F);
 
-ThemeData buildTheme(Brightness brightness, {bool googleFonts = true}) {
-  final dark = brightness == Brightness.dark;
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: brandBlue,
-        brightness: brightness,
-        secondary: brandBlueDark,
-        tertiary: xpGold,
-      ).copyWith(
-        primary: dark ? const Color(0xFF93C5FD) : brandBlue,
-        primaryContainer: dark ? null : blueWash,
-        onPrimaryContainer: dark ? null : brandBlueDark,
-        secondaryContainer: dark ? null : const Color(0xFFF4F8FF),
-        surface: dark ? const Color(0xFF0B1220) : Colors.white,
-        onSurface: dark ? null : const Color(0xFF0B1B3F),
-        onSurfaceVariant: dark ? null : const Color(0xFF5B6B8C),
-        outlineVariant: dark ? null : const Color(0xFFE3EBF8),
-      );
+ThemeData buildTheme() {
+  final scheme = ColorScheme.fromSeed(seedColor: brandBlue).copyWith(
+    primary: brandBlue,
+    primaryContainer: blueWash,
+    onPrimaryContainer: brandNavy,
+    secondary: brandBlueDark,
+    secondaryContainer: blueWash,
+    onSecondaryContainer: brandNavy,
+    tertiary: xpGold,
+    surface: Colors.white,
+    onSurface: brandNavy,
+    onSurfaceVariant: muted,
+    outlineVariant: lineBlue,
+    error: errorRed,
+  );
   final base = ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
-    brightness: brightness,
+    fontFamily: 'Nunito',
   );
   // ThemeData only adds font sizes when the theme is applied, so styles copied
   // into component themes (app bar titles) would otherwise have none.
-  final sized = Typography.englishLike2021.merge(base.textTheme);
-  final text = googleFonts ? GoogleFonts.nunitoTextTheme(sized) : sized;
+  final text = Typography.englishLike2021.merge(base.textTheme);
   final rounded = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
+    borderRadius: BorderRadius.circular(8),
+  );
+  TextStyle? weigh(TextStyle? s, FontWeight w) => s?.copyWith(fontWeight: w);
+  OutlineInputBorder field(Color c, [double w = 1]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(8),
+    borderSide: BorderSide(color: c, width: w),
   );
 
   return base.copyWith(
     textTheme: text.copyWith(
-      headlineLarge: text.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
-      headlineMedium: text.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w800,
-      ),
-      headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-      titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-      labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      headlineLarge: displayStyle(38, color: brandNavy),
+      headlineMedium: displayStyle(33, color: brandNavy),
+      headlineSmall: displayStyle(29, color: brandNavy),
+      titleLarge: weigh(text.titleLarge, FontWeight.w800),
+      titleMedium: weigh(text.titleMedium, FontWeight.w800),
+      titleSmall: weigh(text.titleSmall, FontWeight.w700),
+      labelLarge: weigh(text.labelLarge, FontWeight.w800),
     ),
-    scaffoldBackgroundColor: scheme.surface,
+    scaffoldBackgroundColor: Colors.white,
     appBarTheme: AppBarTheme(
       centerTitle: false,
-      backgroundColor: scheme.surface,
+      backgroundColor: brandNavy,
+      foregroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      titleTextStyle: text.titleLarge?.copyWith(
-        fontWeight: FontWeight.w800,
-        color: scheme.onSurface,
-      ),
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      titleTextStyle: displayStyle(26, color: Colors.white),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: dark ? const Color(0xFF111A2B) : Colors.white,
+      color: Colors.white,
       clipBehavior: Clip.antiAlias,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: scheme.outlineVariant.withValues(alpha: dark ? 0.3 : 1),
-        ),
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: lineBlue),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: brandLime,
+        foregroundColor: brandNavy,
         shape: rounded,
         minimumSize: const Size(64, 52),
-        textStyle: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        textStyle: weigh(text.titleMedium, FontWeight.w800),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        foregroundColor: brandNavy,
+        side: const BorderSide(color: Color(0xFF8B9AC2)),
         shape: rounded,
         minimumSize: const Size(64, 52),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      border: field(const Color(0xFF8B9AC2)),
+      enabledBorder: field(const Color(0xFF8B9AC2)),
+      focusedBorder: field(brandBlue, 2),
       filled: true,
-      fillColor: dark ? const Color(0xFF17201D) : Colors.white,
+      fillColor: Colors.white,
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll(rounded),
+        side: const WidgetStatePropertyAll(BorderSide(color: lineBlue)),
+        foregroundColor: const WidgetStatePropertyAll(brandNavy),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? brandLime : Colors.white,
+        ),
+      ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      backgroundColor: Colors.white,
+      selectedColor: brandLime,
+      checkmarkColor: brandNavy,
+      side: const BorderSide(color: lineBlue),
+      labelStyle: text.labelLarge?.copyWith(
+        color: brandNavy,
+        fontWeight: FontWeight.w700,
+      ),
+      shape: rounded,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: brandNavy,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: glassLine),
       ),
       textStyle: text.labelMedium?.copyWith(
         color: Colors.white,
@@ -125,25 +156,29 @@ ThemeData buildTheme(Brightness brightness, {bool googleFonts = true}) {
       ),
       waitDuration: const Duration(milliseconds: 150),
     ),
-    dividerTheme: DividerThemeData(
-      color: scheme.outlineVariant,
+    dividerTheme: const DividerThemeData(
+      color: lineBlue,
       space: 1,
       thickness: 1,
     ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 64,
+      height: 66,
+      backgroundColor: brandNavy,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: brandLime,
+      indicatorShape: rounded,
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(
           size: 22,
-          color: s.contains(WidgetState.selected)
-              ? scheme.secondary
-              : scheme.onSurfaceVariant,
+          color: s.contains(WidgetState.selected) ? brandNavy : onNavy,
         ),
       ),
-      backgroundColor: dark ? const Color(0xFF0B1220) : Colors.white,
-      indicatorColor: scheme.primaryContainer,
-      labelTextStyle: WidgetStatePropertyAll(
-        text.labelSmall?.copyWith(fontWeight: FontWeight.w800),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => text.labelMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0,
+          color: s.contains(WidgetState.selected) ? brandLime : onNavy,
+        ),
       ),
     ),
     // A soft fade-and-slide between screens on every platform.
@@ -158,28 +193,25 @@ ThemeData buildTheme(Brightness brightness, {bool googleFonts = true}) {
       },
     ),
     navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: deepBlue,
-      indicatorColor: const Color(0x2993A5FF),
-      indicatorShape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: glassLine),
-      ),
-      minWidth: 68,
-      selectedIconTheme: const IconThemeData(color: Colors.white, size: 22),
-      unselectedIconTheme: const IconThemeData(
-        color: Color(0x9EFFFFFF),
-        size: 22,
-      ),
+      backgroundColor: brandNavy,
+      indicatorColor: brandLime,
+      indicatorShape: rounded,
+      minWidth: 92,
+      selectedIconTheme: const IconThemeData(color: brandNavy, size: 24),
+      unselectedIconTheme: const IconThemeData(color: onNavy, size: 24),
       selectedLabelTextStyle: text.labelLarge?.copyWith(
-        color: scheme.onSurface,
+        color: brandLime,
+        letterSpacing: 0,
+        fontWeight: FontWeight.w800,
       ),
       unselectedLabelTextStyle: text.labelLarge?.copyWith(
-        color: scheme.onSurfaceVariant,
-        fontWeight: FontWeight.w600,
+        color: onNavy,
+        letterSpacing: 0,
+        fontWeight: FontWeight.w700,
       ),
     ),
     dialogTheme: DialogThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
   );
 }

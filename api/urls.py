@@ -1,6 +1,6 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from . import views, webhooks
 
@@ -15,7 +15,7 @@ router.register('questions', views.QuestionViewSet, basename='question')
 urlpatterns = [
     # auth: login takes {"email", "password"} and returns {"access", "refresh"}
     path('auth/register/', views.RegisterView.as_view(), name='register'),
-    path('auth/login/', TokenObtainPairView.as_view(), name='login'),
+    path('auth/login/', views.LoginView.as_view(), name='login'),
     path('auth/refresh/', TokenRefreshView.as_view(), name='refresh'),
     path('auth/me/', views.MeView.as_view(), name='me'),
 

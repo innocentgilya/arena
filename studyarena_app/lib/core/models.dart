@@ -192,6 +192,21 @@ const profileGrades = [
   'Grade 10',
   'Grade 11',
   'Grade 12',
+  'Form 1',
+  'Form 2',
+  'Form 3',
+  'Form 4',
+];
+
+/// The classes with maths levels, offered at sign-up.
+const signUpClasses = [
+  'Form 1',
+  'Form 2',
+  'Form 3',
+  'Form 4',
+  'Grade 7',
+  'Grade 8',
+  'Grade 9',
 ];
 
 /// Book grades are stored as "1".."12" on the server.

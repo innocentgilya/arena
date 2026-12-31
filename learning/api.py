@@ -145,11 +145,48 @@ def stats(request):
                                    else 'Choose between 1 and 200 questions a day.'})
     return Response({
         **stats_payload(profile),
+        **_home(request, profile),
         'week': engine.week_activity(profile),
         'continue': services.continue_ref(profile),
         'recent_trophies': achievements.recent(profile),
         'celebrations': achievement_celebrations(profile),
     })
+
+
+def _home(request, profile):
+    """What the app's Home shows, the same as the website's: the one level to do next and the next exam."""
+    from web import home  # here because web imports learning
+    code, grade = services.CLASS_OF.get(profile.grade, (None, None))
+    active = Curriculum.objects.filter(is_active=True)
+    cur = active.filter(code=request.query_params.get('curriculum') or code).first() or active.first()
+    own = grade if cur and cur.code == code else None
+    hero = home.hero(profile, home.next_up(profile, cur, own))
+    here = home.study_class(cur, own)
+    monthly = challenges.current(cur, challenges.MONTHLY, own) if cur else None
+    exam = home.exam_board(profile, cur, challenges.payload(monthly, profile) if monthly else None,
+                           home.scheduled_monthly(cur, own))
+    return {
+        'next': hero and {
+            'topic_id': hero['topic'].id, 'topic': hero['topic'].name, 'step_id': hero['step'].id,
+            'step': hero['step'].title, 'number': hero['number'], 'total': hero['total'], 'choose': hero['choose'],
+            'answered': hero['answered'], 'required': hero['required'], 'accuracy': hero['accuracy'],
+            'target': hero['target'], 'count': hero['count'], 'left': hero['left'], 'goal': hero['goal'],
+            'last': hero['last']},
+        'revising': here.name if here and own and here.code != own else '',
+        'paid': access.Access(profile).paid,
+        'next_exam': exam and {k: exam[k] for k in ('title', 'date', 'when', 'questions', 'minutes', 'open',
+                                                    'started', 'exam_id', 'challenge_id')},
+    }
+
+
+@api_view(['POST'])
+def free_topic(request):
+    """On the Free plan: choose the one topic with every level open."""
+    profile = _profile(request)
+    topic = get_object_or_404(Topic, id=request.data.get('topic') or 0)
+    if not access.pick_free_topic(profile, topic):
+        raise ValidationError({'detail': 'You have already started your free topic, so it can no longer be changed.'})
+    return Response({'topic': topic.id, 'name': topic.name})
 
 
 def achievement_celebrations(profile):
