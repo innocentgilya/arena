@@ -422,9 +422,12 @@ class Attempt(models.Model):
     is_correct = models.BooleanField()
     time_ms = models.PositiveIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    client_id = models.CharField(max_length=40, null=True, blank=True, editable=False,
+                                 help_text="The phone's own id for the answer, so one sent twice counts once")
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [models.UniqueConstraint(fields=['profile', 'client_id'], name='one_attempt_per_client_id')]
 
 
 class EarnedAchievement(models.Model):

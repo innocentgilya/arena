@@ -312,7 +312,8 @@ void main() {
       banner({...ending, 'state': 'expired', 'days_left': -3}),
     );
     expect(find.text('Your Oak plan has ended'), findsOneWidget);
-    expect(find.text('Renew'), findsOneWidget);
+    expect(find.text('Details'), findsOneWidget);
+    expect(find.textContaining('enew'), findsNothing);
 
     expect(
       Renewal.fromJson({'state': 'active', 'days_left': 20}).needsAttention,

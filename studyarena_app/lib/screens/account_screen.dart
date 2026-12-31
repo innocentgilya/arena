@@ -100,7 +100,7 @@ class AccountScreen extends StatelessWidget {
                     ),
                     subtitle: Text(
                       sub == null
-                          ? 'See what a paid plan opens'
+                          ? 'See what it includes'
                           : 'Active until ${sub.validUntil.day}/${sub.validUntil.month}/${sub.validUntil.year}',
                     ),
                     trailing: const Icon(Icons.chevron_right),

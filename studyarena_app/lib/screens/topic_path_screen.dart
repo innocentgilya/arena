@@ -30,10 +30,9 @@ class _TopicPathScreenState extends State<TopicPathScreen> {
 
   void _load() {
     final session = context.read<Session>();
-    setState(
-      () =>
-          _topic = session.api.topic(session.activeProfile!.id, widget.topicId),
-    );
+    setState(() {
+      _topic = session.api.topic(session.activeProfile!.id, widget.topicId);
+    });
   }
 
   Future<void> _open(StepInfo step) async {

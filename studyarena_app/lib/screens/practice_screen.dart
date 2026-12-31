@@ -61,6 +61,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
         _profileId,
         widget.stepId,
       );
+      if (!mounted) return;
       setState(() {
         _question = q;
         _progress = progress;
@@ -71,7 +72,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
         _shownAt = DateTime.now();
       });
     } catch (e) {
-      setState(() => _error = e);
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -93,11 +94,13 @@ class _PracticeScreenState extends State<PracticeScreen> {
         _profileId,
         q.id,
         stepId: widget.stepId,
+        curriculum: session.curriculum,
         selectedIndex: q.isNumeric ? null : _selected,
         answer: q.isNumeric ? _numeric.text.trim() : null,
         timeMs: DateTime.now().difference(_shownAt).inMilliseconds,
       );
-      session.updateStats(r.stats);
+      if (r.stats != null) session.updateStats(r.stats!);
+      if (!mounted) return;
       setState(() {
         _result = r;
         _progress = r.progress ?? _progress;
@@ -295,7 +298,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
                           ).textTheme.titleLarge?.copyWith(color: colour),
                         ),
                         Text(
-                          '+${r.xpGained} XP · $_sessionCorrect/$_sessionAnswered right this session',
+                          r.offline
+                              ? '+${r.xpGained} XP, saved on this phone'
+                              : '+${r.xpGained} XP · $_sessionCorrect/$_sessionAnswered right this session',
                         ),
                       ],
                     ),

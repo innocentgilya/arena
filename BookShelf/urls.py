@@ -51,6 +51,8 @@ urlpatterns = [
     # Social sign-in (Google, Microsoft, Apple).
     path('accounts/password/reset/', RedirectView.as_view(pattern_name='web:password_forgot')),
     # every new account goes through our sign-up page, where the terms are accepted
+    # the only password sign-in page is ours, which limits wrong tries
+    path('accounts/login/', RedirectView.as_view(pattern_name='web:signin', query_string=True)),
     path('accounts/signup/', RedirectView.as_view(pattern_name='web:signup')),
     path('accounts/social/signup/', RedirectView.as_view(pattern_name='web:signup')),
     path('accounts/', include('allauth.urls')),

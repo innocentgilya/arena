@@ -516,7 +516,14 @@ details.review .body { padding: 6px 0 30px; } .is-right { color: var(--good); fo
 .icon-btn.saved { background: var(--navy); color: var(--lime); }
 .papers .year { flex: 1 1 90px; font-size: 38px; } .papers .chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .page-search { display: none; margin-bottom: 24px; }
-.reader-frame { width: 100%; height: calc(var(--screen) - var(--topbar) - 120px); min-height: 480px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--blue-50); }
+.book-bar { position: sticky; top: var(--topbar); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 0; background: #fff; }
+.book-bar label { display: flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
+.book-bar input { width: 72px; height: 40px; padding: 0 8px; font: inherit; font-size: 16px; color: inherit; border: 1px solid #8b9ac2; border-radius: 8px; }
+.book-bar .btn { padding: 0 16px; }
+.book { overflow-x: auto; padding: 12px; background: var(--blue-50); border: 1px solid var(--line); border-radius: var(--radius); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.book img { display: block; width: calc(min(100%, 860px) * var(--zoom, 1)); height: auto; max-width: none; margin: 0 auto 12px; background: #fff; box-shadow: 0 1px 4px rgba(16, 29, 77, .18); }
+.book-noprint { display: none; }
+@media print { .book, .book-bar { display: none; } .book-noprint { display: block; } }
 
 /* lists, tags, community */
 .list { list-style: none; margin: 0; padding: 0; } .list li { display: flex; align-items: center; gap: 16px; padding: 16px 22px; border-top: 1px solid var(--line); } .list li:first-child { border-top: 0; }

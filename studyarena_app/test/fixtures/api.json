@@ -1,0 +1,2302 @@
+{
+"auth/me/": {
+"id": 1,
+"email": "demo@example.com",
+"username": "Amani",
+"subscription": {
+"reference": "D1",
+"amount": "550.00",
+"plan": {
+"id": 2,
+"name": "Oak",
+"price": "550.00",
+"description": null,
+"max_profiles": 2,
+"max_devices": 1,
+"duration_days": 30
+},
+"valid_until": "2027-01-20",
+"created_at": "2026-12-31T13:15:50.580921+03:00"
+},
+"renewal": {
+"state": "active",
+"days_left": 20,
+"valid_until": "2027-01-20",
+"plan": "Oak"
+},
+"profile_count": 1
+},
+"profiles/": [
+{
+"id": 1,
+"name": "Amani Wanjiku",
+"bio": "",
+"birth_date": "2026-12-31",
+"profile_picture": null,
+"school": "Maseno School",
+"grade": "Form 2"
+}
+],
+"learn/curricula/": [
+{
+"id": 1,
+"code": "ke-844",
+"name": "Kenya 8-4-4 (KCSE)",
+"short_name": "8-4-4",
+"country": "KE",
+"description": "Secondary school, Form 1 to Form 4, examined by KCSE.",
+"grades": [
+{
+"id": 1,
+"code": "form-1",
+"name": "Form 1"
+},
+{
+"id": 2,
+"code": "form-2",
+"name": "Form 2"
+},
+{
+"id": 3,
+"code": "form-3",
+"name": "Form 3"
+},
+{
+"id": 4,
+"code": "form-4",
+"name": "Form 4"
+}
+],
+"subjects": [
+{
+"id": 1,
+"name": "Mathematics",
+"slug": "mathematics",
+"color": "#1769e8"
+},
+{
+"id": 6,
+"name": "History",
+"slug": "history",
+"color": "#0a3d8f"
+}
+]
+},
+{
+"id": 2,
+"code": "ke-cbc",
+"name": "Kenya CBC",
+"short_name": "CBC",
+"country": "KE",
+"description": "Competency Based Curriculum. Junior School, Grade 7 to Grade 9.",
+"grades": [
+{
+"id": 5,
+"code": "grade-7",
+"name": "Grade 7"
+},
+{
+"id": 6,
+"code": "grade-8",
+"name": "Grade 8"
+},
+{
+"id": 7,
+"code": "grade-9",
+"name": "Grade 9"
+}
+],
+"subjects": [
+{
+"id": 1,
+"name": "Mathematics",
+"slug": "mathematics",
+"color": "#1769e8"
+}
+]
+}
+],
+"learn/topics/": [
+{
+"id": 25,
+"name": "Indices and Logarithms",
+"strand": "",
+"description": "From the laws of indices to what a logarithm really is.",
+"grade": {
+"id": 2,
+"code": "form-2",
+"name": "Form 2"
+},
+"step_count": 4,
+"mastered_steps": 2,
+"question_count": 38
+},
+{
+"id": 1,
+"name": "Natural Numbers",
+"strand": "",
+"description": "",
+"grade": {
+"id": 1,
+"code": "form-1",
+"name": "Form 1"
+},
+"step_count": 0,
+"mastered_steps": 0,
+"question_count": 0
+},
+{
+"id": 2,
+"name": "Factors",
+"strand": "",
+"description": "",
+"grade": {
+"id": 1,
+"code": "form-1",
+"name": "Form 1"
+},
+"step_count": 0,
+"mastered_steps": 0,
+"question_count": 0
+},
+{
+"id": 3,
+"name": "Divisibility Tests",
+"strand": "",
+"description": "",
+"grade": {
+"id": 1,
+"code": "form-1",
+"name": "Form 1"
+},
+"step_count": 0,
+"mastered_steps": 0,
+"question_count": 0
+},
+{
+"id": 4,
+"name": "Greatest Common Divisor and Least Common Multiple",
+"strand": "",
+"description": "",
+"grade": {
+"id": 1,
+"code": "form-1",
+"name": "Form 1"
+},
+"step_count": 0,
+"mastered_steps": 0,
+"question_count": 0
+},
+{
+"id": 5,
+"name": "Integers",
+"strand": "",
+"description": "",
+"grade": {
+"id": 1,
+"code": "form-1",
+"name": "Form 1"
+},
+"step_count": 0,
+"mastered_steps": 0,
+"question_count": 0
+},
+{
+"id": 6,
+"name": "Fractions",
+"strand": "",
+"description": "",
+"grade": {
+"id": 1,
+"code": "form-1",
+"name": "Form 1"
+},
+"step_count": 0,
+"mastered_steps": 0,
+"question_count": 0
+}
+],
+"learn/stats/": {
+"xp": 2447,
+"level": 10,
+"level_start_xp": 2250,
+"next_level_xp": 2750,
+"streak": 14,
+"longest_streak": 1,
+"streak_freezes": 1,
+"active_today": true,
+"daily_goal": 10,
+"answered_today": 130,
+"correct_today": 88,
+"next": {
+"topic_id": 25,
+"topic": "Indices and Logarithms",
+"step_id": 3,
+"step": "Equations in indices",
+"number": 3,
+"total": 4,
+"choose": false,
+"answered": 7,
+"required": 8,
+"accuracy": 86,
+"target": 80,
+"count": "One",
+"left": 1,
+"goal": "level 4",
+"last": false
+},
+"revising": "",
+"paid": true,
+"next_exam": {
+"title": "December 2026 exam",
+"date": "2026-12-31",
+"when": "closes tonight",
+"questions": 40,
+"minutes": 60,
+"open": true,
+"started": false,
+"exam_id": null,
+"challenge_id": 2
+},
+"week": [
+{
+"date": "2026-12-25",
+"answered": 21,
+"xp": 90
+},
+{
+"date": "2026-12-26",
+"answered": 0,
+"xp": 90
+},
+{
+"date": "2026-12-27",
+"answered": 25,
+"xp": 90
+},
+{
+"date": "2026-12-28",
+"answered": 11,
+"xp": 90
+},
+{
+"date": "2026-12-29",
+"answered": 20,
+"xp": 90
+},
+{
+"date": "2026-12-30",
+"answered": 22,
+"xp": 90
+},
+{
+"date": "2026-12-31",
+"answered": 130,
+"xp": 1440
+}
+],
+"continue": {
+"topic_id": 25,
+"topic": "Indices and Logarithms",
+"step_id": 3,
+"step": "Equations in indices",
+"step_order": 3
+},
+"recent_trophies": [
+{
+"code": "tournament-join",
+"name": "Contender",
+"description": "Join a tournament.",
+"icon": "flag-banner",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Tournaments",
+"earned": true,
+"earned_at": "2026-12-31T10:15:55.640076Z",
+"progress": null,
+"target": 1
+},
+{
+"code": "answers-100",
+"name": "Century",
+"description": "Answer 100 questions.",
+"icon": "target",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Practice",
+"earned": true,
+"earned_at": "2026-12-31T10:15:55.526528Z",
+"progress": null,
+"target": 100
+},
+{
+"code": "exam-1",
+"name": "Exam ready",
+"description": "Finish your first exam.",
+"icon": "exam",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Exams",
+"earned": true,
+"earned_at": "2026-12-31T10:15:55.271155Z",
+"progress": null,
+"target": 1
+},
+{
+"code": "xp-1000",
+"name": "XP 1,000 club",
+"description": "Earn 1,000 XP.",
+"icon": "lightning",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "XP",
+"earned": true,
+"earned_at": "2026-12-31T10:15:54.367204Z",
+"progress": null,
+"target": 1000
+}
+],
+"celebrations": [
+{
+"kind": "trophy",
+"title": "Trophy unlocked: Contender",
+"message": "Join a tournament.",
+"icon": "flag-banner",
+"tier": "bronze",
+"color": "#c2773a"
+}
+]
+},
+"learn/exams/": [
+{
+"id": 1,
+"title": "Week 53 challenge (8-4-4)",
+"started_at": "2026-12-31T10:03:54.368043Z",
+"submitted_at": "2026-12-31T10:15:54.340706Z",
+"score": 13,
+"total": 15,
+"question_count": 15,
+"kind": "challenge"
+},
+{
+"id": 13,
+"title": "Custom exam: Indices and Logarithms, Gradient and Equations of Straight Lines",
+"started_at": "2026-12-03T10:15:55.623575Z",
+"submitted_at": "2026-12-03T10:15:55.623575Z",
+"score": 14,
+"total": 20,
+"question_count": 20,
+"kind": "custom"
+},
+{
+"id": 12,
+"title": "Custom exam: Indices and Logarithms, Gradient and Equations of Straight Lines",
+"started_at": "2026-11-01T10:15:55.527637Z",
+"submitted_at": "2026-11-01T10:15:55.527637Z",
+"score": 12,
+"total": 20,
+"question_count": 20,
+"kind": "custom"
+},
+{
+"id": 11,
+"title": "Custom exam: Indices and Logarithms, Gradient and Equations of Straight Lines",
+"started_at": "2026-10-04T10:15:55.375849Z",
+"submitted_at": "2026-10-04T10:15:55.375849Z",
+"score": 11,
+"total": 20,
+"question_count": 20,
+"kind": "custom"
+},
+{
+"id": 10,
+"title": "Custom exam: Indices and Logarithms, Gradient and Equations of Straight Lines",
+"started_at": "2026-09-02T10:15:55.272083Z",
+"submitted_at": "2026-09-02T10:15:55.272083Z",
+"score": 9,
+"total": 20,
+"question_count": 20,
+"kind": "custom"
+}
+],
+"learn/challenges/current/": {
+"id": 1,
+"title": "Week 53 challenge",
+"curriculum": "8-4-4",
+"kind": "weekly",
+"kind_label": "Weekly challenge",
+"week_start": "2026-12-28",
+"closes_at": "2027-01-04T00:00:00+03:00",
+"open": true,
+"question_count": 15,
+"time_limit_minutes": 20,
+"bonus_xp": 25,
+"players": 9,
+"grade": "",
+"cover_image": null,
+"attempt": {
+"exam_id": 1,
+"submitted": true,
+"score": 13,
+"total": 15,
+"seconds": 719
+},
+"my_rank": 5,
+"top": [
+{
+"rank": 1,
+"profile_id": 2,
+"name": "@brian.o",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"score": 15,
+"total": 15,
+"seconds": 539,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 2,
+"profile_id": 3,
+"name": "@achieng_a",
+"school": "Maseno School",
+"grade": "Form 2",
+"score": 14,
+"total": 15,
+"seconds": 599,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 3,
+"profile_id": 4,
+"name": "@faith.solves",
+"school": "Maseno School",
+"grade": "Form 2",
+"score": 14,
+"total": 15,
+"seconds": 719,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 4,
+"profile_id": 5,
+"name": "@kev.maths",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"score": 13,
+"total": 15,
+"seconds": 659,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 5,
+"profile_id": 1,
+"name": "@amani.w",
+"school": "Maseno School",
+"grade": "Form 2",
+"score": 13,
+"total": 15,
+"seconds": 719,
+"picture": null,
+"is_me": true
+},
+{
+"rank": 6,
+"profile_id": 6,
+"name": "@wanjiru",
+"school": "Maseno School",
+"grade": "Form 2",
+"score": 12,
+"total": 15,
+"seconds": 809,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 7,
+"profile_id": 7,
+"name": "@hassan.y",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"score": 12,
+"total": 15,
+"seconds": 849,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 8,
+"profile_id": 8,
+"name": "@mercy_k",
+"school": "Maseno School",
+"grade": "Form 2",
+"score": 11,
+"total": 15,
+"seconds": 764,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 9,
+"profile_id": 9,
+"name": "@otieno7",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"score": 10,
+"total": 15,
+"seconds": 899,
+"picture": null,
+"is_me": false
+}
+]
+},
+"learn/leaderboard/": {
+"period": "week",
+"scope": "all",
+"rows": [
+{
+"rank": 1,
+"profile_id": 1,
+"name": "@amani.w",
+"school": "Maseno School",
+"grade": "Form 2",
+"xp": 1710,
+"streak": 14,
+"picture": null,
+"is_me": true
+},
+{
+"rank": 2,
+"profile_id": 3,
+"name": "@achieng_a",
+"school": "Maseno School",
+"grade": "Form 2",
+"xp": 685,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 3,
+"profile_id": 5,
+"name": "@kev.maths",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"xp": 634,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 4,
+"profile_id": 7,
+"name": "@hassan.y",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"xp": 583,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 5,
+"profile_id": 2,
+"name": "@brian.o",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"xp": 514,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 6,
+"profile_id": 9,
+"name": "@otieno7",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"xp": 488,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 7,
+"profile_id": 4,
+"name": "@faith.solves",
+"school": "Maseno School",
+"grade": "Form 2",
+"xp": 463,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 8,
+"profile_id": 6,
+"name": "@wanjiru",
+"school": "Maseno School",
+"grade": "Form 2",
+"xp": 398,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 9,
+"profile_id": 8,
+"name": "@mercy_k",
+"school": "Maseno School",
+"grade": "Form 2",
+"xp": 327,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 10,
+"profile_id": 11,
+"name": "@juma.x",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"xp": 262,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 11,
+"profile_id": 10,
+"name": "@zawadi",
+"school": "Maseno School",
+"grade": "Form 2",
+"xp": 77,
+"streak": 1,
+"picture": null,
+"is_me": false
+},
+{
+"rank": 12,
+"profile_id": 12,
+"name": "@njeri",
+"school": "Agoro Sare High School",
+"grade": "Form 2",
+"xp": 40,
+"streak": 1,
+"picture": null,
+"is_me": false
+}
+],
+"me": {
+"rank": 1,
+"profile_id": 1,
+"name": "@amani.w",
+"school": "Maseno School",
+"grade": "Form 2",
+"xp": 1710,
+"streak": 14,
+"picture": null,
+"is_me": true
+},
+"players": 12
+},
+"learn/trophies/": {
+"earned": 13,
+"total": 43,
+"trophies": [
+{
+"code": "first-answer",
+"name": "First step",
+"description": "Answer your first question.",
+"icon": "footprints",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Practice",
+"earned": true,
+"earned_at": "2026-12-31T10:15:53.376515Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "answers-100",
+"name": "Century",
+"description": "Answer 100 questions.",
+"icon": "target",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Practice",
+"earned": true,
+"earned_at": "2026-12-31T10:15:55.526528Z",
+"progress": 100,
+"target": 100
+},
+{
+"code": "answers-500",
+"name": "Question machine",
+"description": "Answer 500 questions.",
+"icon": "gear-six",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Practice",
+"earned": false,
+"earned_at": null,
+"progress": 124,
+"target": 500
+},
+{
+"code": "answers-1000",
+"name": "Unstoppable",
+"description": "Answer 1,000 questions.",
+"icon": "rocket-launch",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Practice",
+"earned": false,
+"earned_at": null,
+"progress": 124,
+"target": 1000
+},
+{
+"code": "row-10",
+"name": "Sharpshooter",
+"description": "Get 10 questions right in a row.",
+"icon": "crosshair",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Practice",
+"earned": true,
+"earned_at": "2026-12-31T10:15:53.611013Z",
+"progress": 10,
+"target": 10
+},
+{
+"code": "row-25",
+"name": "Untouchable",
+"description": "Get 25 questions right in a row.",
+"icon": "lightning",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Practice",
+"earned": false,
+"earned_at": null,
+"progress": 19,
+"target": 25
+},
+{
+"code": "goal-7",
+"name": "Goal getter",
+"description": "Reach your daily goal on 7 days.",
+"icon": "check-circle",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Practice",
+"earned": false,
+"earned_at": null,
+"progress": 6,
+"target": 7
+},
+{
+"code": "goal-30",
+"name": "Dedicated",
+"description": "Reach your daily goal on 30 days.",
+"icon": "calendar-check",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Practice",
+"earned": false,
+"earned_at": null,
+"progress": 6,
+"target": 30
+},
+{
+"code": "streak-3",
+"name": "On a roll",
+"description": "Keep a 3-day streak.",
+"icon": "flame",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Streaks",
+"earned": false,
+"earned_at": null,
+"progress": 1,
+"target": 3
+},
+{
+"code": "streak-7",
+"name": "Week warrior",
+"description": "Keep a 7-day streak.",
+"icon": "flame",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Streaks",
+"earned": false,
+"earned_at": null,
+"progress": 1,
+"target": 7
+},
+{
+"code": "streak-30",
+"name": "Unbreakable",
+"description": "Keep a 30-day streak.",
+"icon": "fire",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Streaks",
+"earned": false,
+"earned_at": null,
+"progress": 1,
+"target": 30
+},
+{
+"code": "streak-100",
+"name": "Legend",
+"description": "Keep a 100-day streak.",
+"icon": "crown",
+"tier": "diamond",
+"color": "#3b82f6",
+"group": "Streaks",
+"earned": false,
+"earned_at": null,
+"progress": 1,
+"target": 100
+},
+{
+"code": "level-1",
+"name": "Level up",
+"description": "Master your first level.",
+"icon": "star",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Mastery",
+"earned": true,
+"earned_at": "2026-12-31T10:15:53.553636Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "levels-10",
+"name": "Pathfinder",
+"description": "Master 10 levels.",
+"icon": "path",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Mastery",
+"earned": false,
+"earned_at": null,
+"progress": 2,
+"target": 10
+},
+{
+"code": "levels-30",
+"name": "Trailblazer",
+"description": "Master 30 levels.",
+"icon": "mountains",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Mastery",
+"earned": false,
+"earned_at": null,
+"progress": 2,
+"target": 30
+},
+{
+"code": "topic-1",
+"name": "Topic master",
+"description": "Master every level of a topic.",
+"icon": "graduation-cap",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Mastery",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "exam-1",
+"name": "Exam ready",
+"description": "Finish your first exam.",
+"icon": "exam",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Exams",
+"earned": true,
+"earned_at": "2026-12-31T10:15:55.271155Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "exams-10",
+"name": "Exam veteran",
+"description": "Finish 10 exams.",
+"icon": "files",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Exams",
+"earned": false,
+"earned_at": null,
+"progress": 4,
+"target": 10
+},
+{
+"code": "exam-fast",
+"name": "Speed runner",
+"description": "Finish an exam of 10+ questions within 30 minutes, scoring 70% or more.",
+"icon": "timer",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Exams",
+"earned": true,
+"earned_at": "2026-12-31T10:15:54.357853Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "exam-perfect",
+"name": "Flawless",
+"description": "Score 100% in an exam of 10+ questions.",
+"icon": "seal-check",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Exams",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "grade-c",
+"name": "Pass mark",
+"description": "Get a C or better in an exam.",
+"icon": "check-fat",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Grades",
+"earned": true,
+"earned_at": "2026-12-31T10:15:54.359536Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "grade-b",
+"name": "Solid B",
+"description": "Get a B or better in an exam.",
+"icon": "star-half",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Grades",
+"earned": true,
+"earned_at": "2026-12-31T10:15:54.361096Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "grade-b-5",
+"name": "Consistent",
+"description": "Get a B or better in 5 exams.",
+"icon": "stack",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Grades",
+"earned": false,
+"earned_at": null,
+"progress": 2,
+"target": 5
+},
+{
+"code": "grade-a-minus",
+"name": "A- achiever",
+"description": "Get an A- or better in an exam.",
+"icon": "star",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Grades",
+"earned": true,
+"earned_at": "2026-12-31T10:15:54.362638Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "grade-a",
+"name": "Top grade",
+"description": "Get an A in an exam.",
+"icon": "crown",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Grades",
+"earned": true,
+"earned_at": "2026-12-31T10:15:54.364165Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "grade-a-3",
+"name": "Triple A",
+"description": "Get an A in 3 exams.",
+"icon": "diamond",
+"tier": "diamond",
+"color": "#3b82f6",
+"group": "Grades",
+"earned": false,
+"earned_at": null,
+"progress": 1,
+"target": 3
+},
+{
+"code": "challenge-1",
+"name": "Challenger",
+"description": "Take part in a weekly challenge.",
+"icon": "sword",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Challenges",
+"earned": true,
+"earned_at": "2026-12-31T10:15:54.365738Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "challenges-5",
+"name": "Regular contender",
+"description": "Take part in 5 weekly challenges.",
+"icon": "shield-star",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Challenges",
+"earned": false,
+"earned_at": null,
+"progress": 1,
+"target": 5
+},
+{
+"code": "challenge-top10",
+"name": "Top ten",
+"description": "Finish in the top 10 of a weekly challenge.",
+"icon": "ranking",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Challenges",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "challenge-podium",
+"name": "Podium",
+"description": "Finish in the top 3 of a weekly challenge.",
+"icon": "medal",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Challenges",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "challenge-win",
+"name": "Champion",
+"description": "Win a weekly challenge.",
+"icon": "trophy",
+"tier": "diamond",
+"color": "#3b82f6",
+"group": "Challenges",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "monthly-1",
+"name": "Exam season",
+"description": "Sit a monthly exam.",
+"icon": "calendar-star",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Monthly exams",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "monthly-3",
+"name": "Month after month",
+"description": "Sit 3 monthly exams.",
+"icon": "calendar-dots",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Monthly exams",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 3
+},
+{
+"code": "monthly-top10",
+"name": "Top of the month",
+"description": "Finish in the top 10 of a monthly exam.",
+"icon": "ranking",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Monthly exams",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "monthly-podium",
+"name": "Monthly podium",
+"description": "Finish in the top 3 of a monthly exam.",
+"icon": "medal",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Monthly exams",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "monthly-win",
+"name": "Monthly champion",
+"description": "Come first in a monthly exam.",
+"icon": "crown-simple",
+"tier": "diamond",
+"color": "#3b82f6",
+"group": "Monthly exams",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "tournament-join",
+"name": "Contender",
+"description": "Join a tournament.",
+"icon": "flag-banner",
+"tier": "bronze",
+"color": "#c2773a",
+"group": "Tournaments",
+"earned": true,
+"earned_at": "2026-12-31T10:15:55.640076Z",
+"progress": 1,
+"target": 1
+},
+{
+"code": "tournament-advance",
+"name": "Through!",
+"description": "Go through to the next round of a tournament.",
+"icon": "arrow-fat-lines-up",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "Tournaments",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "tournament-final",
+"name": "Finalist",
+"description": "Reach a tournament final.",
+"icon": "sword",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Tournaments",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "tournament-podium",
+"name": "Tournament podium",
+"description": "Finish in the top 3 of a tournament.",
+"icon": "medal-military",
+"tier": "gold",
+"color": "#e0a100",
+"group": "Tournaments",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "tournament-win",
+"name": "Tournament champion",
+"description": "Win a tournament.",
+"icon": "trophy",
+"tier": "diamond",
+"color": "#3b82f6",
+"group": "Tournaments",
+"earned": false,
+"earned_at": null,
+"progress": 0,
+"target": 1
+},
+{
+"code": "xp-1000",
+"name": "XP 1,000 club",
+"description": "Earn 1,000 XP.",
+"icon": "lightning",
+"tier": "silver",
+"color": "#7b8aa8",
+"group": "XP",
+"earned": true,
+"earned_at": "2026-12-31T10:15:54.367204Z",
+"progress": 1000,
+"target": 1000
+},
+{
+"code": "xp-5000",
+"name": "XP 5,000 club",
+"description": "Earn 5,000 XP.",
+"icon": "diamond",
+"tier": "gold",
+"color": "#e0a100",
+"group": "XP",
+"earned": false,
+"earned_at": null,
+"progress": 2447,
+"target": 5000
+}
+],
+"celebrations": []
+},
+"learn/tournaments/": [
+{
+"id": 1,
+"title": "Maths Cup",
+"curriculum": "8-4-4",
+"for_grade": "",
+"prize": "a certificate",
+"status": "live",
+"starts_at": "2026-12-29T10:15:55.624407Z",
+"ends_at": "2027-01-05T10:15:55.624407Z",
+"rounds": 3,
+"entrants": 1,
+"joined": true,
+"can_join": false,
+"join_reason": "You have already joined.",
+"my_status": "Still in",
+"current_round": {
+"number": 1,
+"name": "Qualifier",
+"state": "open",
+"opens_at": "2026-12-29T10:15:55.624407Z",
+"closes_at": "2027-01-01T10:15:55.624407Z"
+}
+}
+],
+"books/": [
+{
+"id": 11,
+"title": "Physics Practicals",
+"author": "Demo Press",
+"grade": "12",
+"grade_label": "Grade 12",
+"subject": "Physics",
+"book_cover": null,
+"published_date": "2026-12-31"
+},
+{
+"id": 10,
+"title": "Everyday English",
+"author": "Demo Press",
+"grade": "8",
+"grade_label": "Grade 8",
+"subject": "English",
+"book_cover": null,
+"published_date": "2026-12-31"
+},
+{
+"id": 9,
+"title": "Swahili Fasihi",
+"author": "Demo Press",
+"grade": "8",
+"grade_label": "Grade 8",
+"subject": "Kiswahili",
+"book_cover": null,
+"published_date": "2026-12-31"
+},
+{
+"id": 8,
+"title": "Chemistry Notes",
+"author": "Demo Press",
+"grade": "11",
+"grade_label": "Grade 11",
+"subject": "Chemistry",
+"book_cover": null,
+"published_date": "2026-12-31"
+},
+{
+"id": 7,
+"title": "Primary Maths 5",
+"author": "Demo Press",
+"grade": "5",
+"grade_label": "Grade 5",
+"subject": "Mathematics",
+"book_cover": null,
+"published_date": "2026-12-31"
+},
+{
+"id": 6,
+"title": "Secondary Maths Book 2",
+"author": "Demo Press",
+"grade": "10",
+"grade_label": "Grade 10",
+"subject": "Mathematics",
+"book_cover": null,
+"published_date": "2026-12-31"
+},
+{
+"id": 5,
+"title": "Physics Form 1",
+"author": "KLB",
+"grade": "9",
+"grade_label": "Grade 9",
+"subject": "Physics",
+"book_cover": null,
+"published_date": "2024-01-01"
+},
+{
+"id": 4,
+"title": "Mathematics Grade 7",
+"author": "KLB",
+"grade": "7",
+"grade_label": "Grade 7",
+"subject": "Maths",
+"book_cover": null,
+"published_date": "2024-01-01"
+},
+{
+"id": 3,
+"title": "Biology Form 2",
+"author": "KLB",
+"grade": "10",
+"grade_label": "Grade 10",
+"subject": "Biology",
+"book_cover": null,
+"published_date": "2024-01-01"
+},
+{
+"id": 2,
+"title": "Mathematics Form 2",
+"author": "KLB",
+"grade": "10",
+"grade_label": "Grade 10",
+"subject": "Maths",
+"book_cover": null,
+"published_date": "2024-01-01"
+},
+{
+"id": 1,
+"title": "Mathematics Form 1",
+"author": "KLB",
+"grade": "9",
+"grade_label": "Grade 9",
+"subject": "Maths",
+"book_cover": null,
+"published_date": "2024-01-01"
+}
+],
+"past-papers/": [
+{
+"id": 5,
+"title": "Maths Paper 1, 2024",
+"grade": "12",
+"grade_label": "Grade 12",
+"subject": "Mathematics",
+"book_cover": null,
+"published_date": "2026-12-31"
+},
+{
+"id": 4,
+"title": "KCSE Maths Paper 2",
+"grade": "12",
+"grade_label": "Grade 12",
+"subject": "Maths",
+"book_cover": null,
+"published_date": "2025-11-01"
+},
+{
+"id": 3,
+"title": "KCSE Maths Paper 1",
+"grade": "12",
+"grade_label": "Grade 12",
+"subject": "Maths",
+"book_cover": null,
+"published_date": "2025-11-01"
+},
+{
+"id": 2,
+"title": "KCSE Maths Paper 2",
+"grade": "12",
+"grade_label": "Grade 12",
+"subject": "Maths",
+"book_cover": null,
+"published_date": "2024-11-01"
+},
+{
+"id": 1,
+"title": "KCSE Maths Paper 1",
+"grade": "12",
+"grade_label": "Grade 12",
+"subject": "Maths",
+"book_cover": null,
+"published_date": "2024-11-01"
+}
+],
+"profiles/1/shelf/": [],
+"questions/": [],
+"learn/offline/": {
+"topics": [
+{
+"id": 25,
+"name": "Indices and Logarithms",
+"strand": "",
+"description": "From the laws of indices to what a logarithm really is.",
+"grade": {
+"id": 2,
+"code": "form-2",
+"name": "Form 2"
+},
+"step_count": 4,
+"mastered_steps": 2,
+"question_count": 38,
+"detail": {
+"id": 25,
+"name": "Indices and Logarithms",
+"description": "From the laws of indices to what a logarithm really is.",
+"strand": "",
+"grade": "Form 2",
+"curriculum": "8-4-4",
+"subject": "Mathematics",
+"steps": [
+{
+"id": 1,
+"order": 1,
+"title": "Laws of indices",
+"objective": "Multiply, divide and raise powers with the same base.",
+"xp_reward": 50,
+"question_count": 9,
+"state": "mastered",
+"answered": 8,
+"required": 8,
+"accuracy": 100,
+"target_accuracy": 80,
+"needs_plan": false,
+"recent": [
+true,
+true,
+true,
+true,
+true,
+true,
+true,
+true
+]
+},
+{
+"id": 2,
+"order": 2,
+"title": "Zero, negative and fractional indices",
+"objective": "Evaluate powers with zero, negative and fractional indices.",
+"xp_reward": 50,
+"question_count": 9,
+"state": "mastered",
+"answered": 8,
+"required": 8,
+"accuracy": 100,
+"target_accuracy": 80,
+"needs_plan": false,
+"recent": [
+true,
+true,
+true,
+true,
+true,
+true,
+true,
+true
+]
+},
+{
+"id": 3,
+"order": 3,
+"title": "Equations in indices",
+"objective": "Solve equations by writing both sides with the same base.",
+"xp_reward": 50,
+"question_count": 10,
+"state": "open",
+"answered": 7,
+"required": 8,
+"accuracy": 86,
+"target_accuracy": 80,
+"needs_plan": false,
+"recent": [
+true,
+true,
+true,
+true,
+true,
+true,
+false
+]
+},
+{
+"id": 4,
+"order": 4,
+"title": "What is a logarithm?",
+"objective": "Switch between index form and logarithm form, and use base 10.",
+"xp_reward": 50,
+"question_count": 10,
+"state": "locked",
+"answered": 0,
+"required": 8,
+"accuracy": 0,
+"target_accuracy": 80,
+"needs_plan": false,
+"recent": []
+}
+]
+},
+"questions": {
+"1": [
+{
+"id": 4,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Evaluate $2^{3} \\times 2^{2}$.",
+"choices": [
+"10",
+"12",
+"64",
+"32"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 3,
+"answer": "",
+"explanation": "$2^{3} \\times 2^{2} = 2^{5} = 32$.",
+"tolerance": 0.0
+},
+{
+"id": 1,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Simplify $a^{3} \\times a^{4}$.",
+"choices": [
+"$a^{12}$",
+"$a^{7}$",
+"$a$",
+"$2a^{7}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 1,
+"answer": "",
+"explanation": "Same base: add the indices. $a^{3} \\times a^{4} = a^{3+4} = a^{7}$.",
+"tolerance": 0.0
+},
+{
+"id": 7,
+"kind": "mcq",
+"difficulty": 3,
+"stem": "Simplify $\\dfrac{6x^{5} \\times 2x^{2}}{4x^{3}}$.",
+"choices": [
+"$3x^{10}$",
+"$8x^{4}$",
+"$3x^{4}$",
+"$3x^{3}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "Numerator: $6 \\times 2 = 12$ and $x^{5} \\times x^{2} = x^{7}$. Then $\\dfrac{12x^{7}}{4x^{3}} = 3x^{7-3} = 3x^{4}$.",
+"tolerance": 0.0
+},
+{
+"id": 3,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Simplify $(y^{2})^{5}$.",
+"choices": [
+"$y^{10}$",
+"$y^{7}$",
+"$y^{25}$",
+"$2y^{5}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 0,
+"answer": "",
+"explanation": "A power of a power: multiply the indices. $(y^{2})^{5} = y^{2 \\times 5} = y^{10}$.",
+"tolerance": 0.0
+},
+{
+"id": 9,
+"kind": "numeric",
+"difficulty": 2,
+"stem": "Evaluate $10^{2} \\times 10^{3} \\div 10^{4}$.",
+"choices": [],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": null,
+"answer": "10",
+"explanation": "$10^{2+3-4} = 10^{1} = 10$.",
+"tolerance": 0.0
+},
+{
+"id": 2,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Simplify $x^{8} \\div x^{3}$.",
+"choices": [
+"$x^{11}$",
+"$x^{24}$",
+"$x^{5}$",
+"$x^{\\frac{8}{3}}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "Same base: subtract the indices. $x^{8} \\div x^{3} = x^{8-3} = x^{5}$.",
+"tolerance": 0.0
+},
+{
+"id": 5,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Evaluate $\\dfrac{3^{7}}{3^{5}}$.",
+"choices": [
+"9",
+"6",
+"27",
+"$3^{12}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 0,
+"answer": "",
+"explanation": "$\\dfrac{3^{7}}{3^{5}} = 3^{7-5} = 3^{2} = 9$.",
+"tolerance": 0.0
+},
+{
+"id": 6,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Simplify $(2a^{3})^{2}$.",
+"choices": [
+"$2a^{6}$",
+"$4a^{6}$",
+"$4a^{5}$",
+"$2a^{9}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 1,
+"answer": "",
+"explanation": "Square both the number and the power: $(2a^{3})^{2} = 2^{2} \\times a^{3 \\times 2} = 4a^{6}$.",
+"tolerance": 0.0
+},
+{
+"id": 8,
+"kind": "mcq",
+"difficulty": 3,
+"stem": "Evaluate $5^{2} \\times 5^{4} \\div 5^{5}$.",
+"choices": [
+"25",
+"1",
+"125",
+"5"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 3,
+"answer": "",
+"explanation": "$5^{2+4-5} = 5^{1} = 5$.",
+"tolerance": 0.0
+}
+],
+"2": [
+{
+"id": 15,
+"kind": "mcq",
+"difficulty": 3,
+"stem": "Evaluate $8^{-\\frac{1}{3}}$.",
+"choices": [
+"-2",
+"$-\\frac{1}{2}$",
+"$\\frac{1}{2}$",
+"2"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "$8^{-\\frac{1}{3}} = \\dfrac{1}{8^{\\frac{1}{3}}} = \\dfrac{1}{\\sqrt[3]{8}} = \\dfrac{1}{2}$.",
+"tolerance": 0.0
+},
+{
+"id": 13,
+"kind": "mcq",
+"difficulty": 3,
+"stem": "Evaluate $27^{\\frac{2}{3}}$.",
+"choices": [
+"18",
+"6",
+"81",
+"9"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 3,
+"answer": "",
+"explanation": "Take the cube root, then square: $\\sqrt[3]{27} = 3$ and $3^{2} = 9$.",
+"tolerance": 0.0
+},
+{
+"id": 14,
+"kind": "mcq",
+"difficulty": 3,
+"stem": "Evaluate $\\left(\\frac{1}{4}\\right)^{-2}$.",
+"choices": [
+"$\\frac{1}{16}$",
+"16",
+"-16",
+"8"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 1,
+"answer": "",
+"explanation": "Flip the fraction to make the index positive: $\\left(\\frac{1}{4}\\right)^{-2} = 4^{2} = 16$.",
+"tolerance": 0.0
+},
+{
+"id": 10,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Evaluate $7^{0}$.",
+"choices": [
+"0",
+"1",
+"7",
+"Undefined"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 1,
+"answer": "",
+"explanation": "Any non-zero number to the power 0 is 1, because $\\dfrac{7^{n}}{7^{n}} = 7^{0} = 1$.",
+"tolerance": 0.0
+},
+{
+"id": 11,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Evaluate $2^{-3}$.",
+"choices": [
+"-8",
+"-6",
+"$\\frac{1}{8}$",
+"8"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "A negative index means a reciprocal: $2^{-3} = \\dfrac{1}{2^{3}} = \\dfrac{1}{8}$.",
+"tolerance": 0.0
+},
+{
+"id": 18,
+"kind": "numeric",
+"difficulty": 2,
+"stem": "Evaluate $125^{\\frac{1}{3}}$.",
+"choices": [],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": null,
+"answer": "5",
+"explanation": "$125^{\\frac{1}{3}} = \\sqrt[3]{125} = 5$, because $5^{3} = 125$.",
+"tolerance": 0.0
+},
+{
+"id": 12,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Evaluate $16^{\\frac{1}{2}}$.",
+"choices": [
+"4",
+"8",
+"32",
+"$\\frac{1}{4}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 0,
+"answer": "",
+"explanation": "Power $\\frac{1}{2}$ is the square root: $16^{\\frac{1}{2}} = \\sqrt{16} = 4$.",
+"tolerance": 0.0
+}
+],
+"3": [
+{
+"id": 25,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Solve $10^{x} = 0.001$.",
+"choices": [
+"-3",
+"3",
+"-2",
+"0.3"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 0,
+"answer": "",
+"explanation": "$0.001 = \\dfrac{1}{1000} = 10^{-3}$, so $x = -3$.",
+"tolerance": 0.0
+},
+{
+"id": 28,
+"kind": "numeric",
+"difficulty": 1,
+"stem": "Solve $2^{x} = 64$.",
+"choices": [],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": null,
+"answer": "6",
+"explanation": "$64 = 2^{6}$, so $x = 6$.",
+"tolerance": 0.0
+},
+{
+"id": 22,
+"kind": "mcq",
+"difficulty": 3,
+"stem": "Solve $4^{x} = 8$.",
+"choices": [
+"2",
+"$\\frac{2}{3}$",
+"$\\frac{3}{2}$",
+"$\\frac{1}{2}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "Use base 2: $(2^{2})^{x} = 2^{3}$, so $2x = 3$ and $x = \\frac{3}{2}$.",
+"tolerance": 0.0
+},
+{
+"id": 21,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Solve $5^{x+1} = 125$.",
+"choices": [
+"2",
+"3",
+"4",
+"1"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 0,
+"answer": "",
+"explanation": "$125 = 5^{3}$, so $x + 1 = 3$ and $x = 2$.",
+"tolerance": 0.0
+},
+{
+"id": 19,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Solve $2^{x} = 32$.",
+"choices": [
+"4",
+"5",
+"6",
+"16"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 1,
+"answer": "",
+"explanation": "$32 = 2^{5}$, so $2^{x} = 2^{5}$ and $x = 5$.",
+"tolerance": 0.0
+},
+{
+"id": 24,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Solve $2^{2x-1} = 8$.",
+"choices": [
+"1",
+"$\\frac{5}{2}$",
+"3",
+"2"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 3,
+"answer": "",
+"explanation": "$8 = 2^{3}$, so $2x - 1 = 3$, $2x = 4$ and $x = 2$.",
+"tolerance": 0.0
+},
+{
+"id": 20,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Solve $3^{x} = 81$.",
+"choices": [
+"27",
+"3",
+"4",
+"9"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "$81 = 3^{4}$, so $x = 4$.",
+"tolerance": 0.0
+}
+],
+"4": [
+{
+"id": 36,
+"kind": "mcq",
+"difficulty": 3,
+"stem": "Given $\\log 2 = 0.3010$, find $\\log 2000$.",
+"choices": [
+"0.3010",
+"2.3010",
+"3.3010",
+"30.10"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "$2000 = 2 \\times 10^{3}$, so $\\log 2000 = \\log 2 + 3 = 3.3010$. The whole-number part (characteristic) counts the powers of 10.",
+"tolerance": 0.0
+},
+{
+"id": 29,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Write $10^{3} = 1000$ in logarithm form.",
+"choices": [
+"$\\log_{10} 3 = 1000$",
+"$\\log_{10} 1000 = 3$",
+"$\\log_{3} 1000 = 10$",
+"$\\log_{1000} 10 = 3$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 1,
+"answer": "",
+"explanation": "$a^{n} = b$ means $\\log_{a} b = n$. The base is 10 and the answer (index) is 3: $\\log_{10} 1000 = 3$.",
+"tolerance": 0.0
+},
+{
+"id": 30,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Evaluate $\\log_{10} 100$.",
+"choices": [
+"10",
+"1",
+"100",
+"2"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 3,
+"answer": "",
+"explanation": "$10^{2} = 100$, so $\\log_{10} 100 = 2$.",
+"tolerance": 0.0
+},
+{
+"id": 31,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Evaluate $\\log_{10} 0.01$.",
+"choices": [
+"-2",
+"2",
+"-1",
+"0.2"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 0,
+"answer": "",
+"explanation": "$0.01 = 10^{-2}$, so $\\log_{10} 0.01 = -2$.",
+"tolerance": 0.0
+},
+{
+"id": 38,
+"kind": "numeric",
+"difficulty": 1,
+"stem": "Evaluate $\\log_{10} 10000$.",
+"choices": [],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": null,
+"answer": "4",
+"explanation": "$10^{4} = 10000$, so the answer is 4.",
+"tolerance": 0.0
+},
+{
+"id": 35,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Evaluate $\\log_{10} 1$.",
+"choices": [
+"1",
+"10",
+"Undefined",
+"0"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 3,
+"answer": "",
+"explanation": "$10^{0} = 1$, so $\\log_{10} 1 = 0$. The log of 1 is 0 in every base.",
+"tolerance": 0.0
+},
+{
+"id": 33,
+"kind": "mcq",
+"difficulty": 2,
+"stem": "Evaluate $\\log_{3} 81$.",
+"choices": [
+"27",
+"4",
+"3",
+"9"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 1,
+"answer": "",
+"explanation": "$3^{4} = 81$, so $\\log_{3} 81 = 4$.",
+"tolerance": 0.0
+},
+{
+"id": 34,
+"kind": "mcq",
+"difficulty": 3,
+"stem": "Evaluate $\\log_{5} \\frac{1}{25}$.",
+"choices": [
+"2",
+"$\\frac{1}{2}$",
+"-2",
+"$-\\frac{1}{2}$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "$\\frac{1}{25} = 5^{-2}$, so $\\log_{5} \\frac{1}{25} = -2$.",
+"tolerance": 0.0
+},
+{
+"id": 32,
+"kind": "mcq",
+"difficulty": 1,
+"stem": "Write $\\log_{2} 32 = 5$ in index form.",
+"choices": [
+"$5^{2} = 32$",
+"$32^{5} = 2$",
+"$2^{5} = 32$",
+"$2^{32} = 5$"
+],
+"hint": "",
+"diagram": null,
+"topic": "Indices and Logarithms",
+"source": null,
+"exam_year": null,
+"correct_index": 2,
+"answer": "",
+"explanation": "$\\log_{a} b = n$ means $a^{n} = b$. So $2^{5} = 32$.",
+"tolerance": 0.0
+}
+]
+}
+}
+]
+},
+"learn/topics/25/": {
+"id": 25,
+"name": "Indices and Logarithms",
+"description": "From the laws of indices to what a logarithm really is.",
+"strand": "",
+"grade": "Form 2",
+"curriculum": "8-4-4",
+"subject": "Mathematics",
+"steps": [
+{
+"id": 1,
+"order": 1,
+"title": "Laws of indices",
+"objective": "Multiply, divide and raise powers with the same base.",
+"xp_reward": 50,
+"question_count": 9,
+"state": "mastered",
+"answered": 8,
+"required": 8,
+"accuracy": 100,
+"target_accuracy": 80,
+"needs_plan": false
+},
+{
+"id": 2,
+"order": 2,
+"title": "Zero, negative and fractional indices",
+"objective": "Evaluate powers with zero, negative and fractional indices.",
+"xp_reward": 50,
+"question_count": 9,
+"state": "mastered",
+"answered": 8,
+"required": 8,
+"accuracy": 100,
+"target_accuracy": 80,
+"needs_plan": false
+},
+{
+"id": 3,
+"order": 3,
+"title": "Equations in indices",
+"objective": "Solve equations by writing both sides with the same base.",
+"xp_reward": 50,
+"question_count": 10,
+"state": "open",
+"answered": 7,
+"required": 8,
+"accuracy": 86,
+"target_accuracy": 80,
+"needs_plan": false
+},
+{
+"id": 4,
+"order": 4,
+"title": "What is a logarithm?",
+"objective": "Switch between index form and logarithm form, and use base 10.",
+"xp_reward": 50,
+"question_count": 10,
+"state": "locked",
+"answered": 0,
+"required": 8,
+"accuracy": 0,
+"target_accuracy": 80,
+"needs_plan": false
+}
+]
+}
+}

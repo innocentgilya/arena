@@ -26,8 +26,9 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
     _load();
   }
 
-  void _load() =>
-      setState(() => _questions = context.read<Session>().api.questions());
+  void _load() => setState(() {
+    _questions = context.read<Session>().api.questions();
+  });
 
   Future<void> _ask() async {
     final posted = await showDialog<bool>(
@@ -157,9 +158,9 @@ class _QuestionDetailState extends State<QuestionDetail> {
     super.dispose();
   }
 
-  void _load() => setState(
-    () => _question = context.read<Session>().api.question(widget.questionId),
-  );
+  void _load() => setState(() {
+    _question = context.read<Session>().api.question(widget.questionId);
+  });
 
   Future<void> _send() async {
     final text = _answer.text.trim();

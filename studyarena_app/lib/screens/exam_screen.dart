@@ -391,7 +391,7 @@ class _ExamScreenState extends State<ExamScreen> {
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () => context.push('/plans'),
-                child: const Text('See plans'),
+                child: const Text('Your plan'),
               ),
             ] else ...[
               Text('Review answers', style: text.titleMedium),

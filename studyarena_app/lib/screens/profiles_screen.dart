@@ -114,7 +114,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                   TextButton(
                     onPressed: () => context.push('/plans'),
                     child: Text(
-                      'Your plan allows $limit profile(s). Upgrade for more.',
+                      'Your plan has room for $limit profile${limit == 1 ? '' : 's'}',
                     ),
                   ),
                 ],
@@ -207,11 +207,11 @@ class _SubscribeBanner extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'You are on the Free plan: level 1 of every topic, challenges and tournaments. A paid plan opens every level.',
+                'You are on the Free plan: level 1 of every topic, challenges and tournaments.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
-              FilledButton(onPressed: onTap, child: const Text('See plans')),
+              FilledButton(onPressed: onTap, child: const Text('Your plan')),
             ],
           ),
         ),

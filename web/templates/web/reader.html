@@ -1,14 +1,27 @@
 {% extends 'web/base.html' %}
+{% load static %}
 {% block title %}{{ item.title }}{% endblock %}
 {% block content %}
 <a class="back" href="{% if kind == 'papers' %}{% url 'web:papers' %}{% else %}{% url 'web:library' %}{% endif %}"><i class="ph ph-arrow-left"></i>Library</a>
 <div class="page-head">
   <div class="grow"><h1>{{ item.title }}</h1><p class="muted">{{ item.get_grade_display }} · {{ item.subject }}{% if item.author %} · {{ item.author }}{% endif %}</p></div>
-  {% if can_read %}<a class="btn ghost" href="{% url 'web:pdf' kind item.id %}" target="_blank" rel="noopener"><i class="ph ph-arrow-square-out"></i>Open full screen</a>{% endif %}
 </div>
-{% if can_read %}
-<iframe class="reader-frame" src="{% url 'web:pdf' kind item.id %}" title="{{ item.title }}"></iframe>
-{% else %}
+{% if not can_read %}
 <div class="panel wash"><h2>Subscribe to read</h2><p>Reading books and past papers needs an active plan.</p><a class="btn" href="{% url 'web:plans' %}">See plans</a></div>
+{% elif broken %}
+<div class="panel wash"><h2>This one can't be opened yet</h2><p>Its file is missing or isn't a PDF. Tell us at info@studyarena.co.ke and we'll fix it.</p></div>
+{% else %}
+<div class="book-bar">
+  <label>Page <input id="book-page" type="number" min="1" max="{{ pages|length }}" value="1" inputmode="numeric"> of {{ pages|length }}</label>
+  <span class="grow"></span>
+  <button class="btn ghost" type="button" data-zoom="-1" aria-label="Smaller"><i class="ph ph-minus"></i></button>
+  <button class="btn ghost" type="button" data-zoom="1" aria-label="Bigger"><i class="ph ph-plus"></i></button>
+</div>
+<div class="book" id="book">
+  {% for height in pages %}<img src="{% url 'web:book_page' kind item.id forloop.counter %}" width="1000" height="{{ height }}" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" draggable="false" alt="Page {{ forloop.counter }}">
+  {% endfor %}
+</div>
+<p class="book-noprint">Books and past papers can't be printed.</p>
+<script src="{% static 'web/reader.js' %}"></script>
 {% endif %}
 {% endblock %}

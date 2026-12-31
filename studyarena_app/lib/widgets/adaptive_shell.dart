@@ -72,7 +72,12 @@ class AdaptiveShell extends StatelessWidget {
 
     if (MediaQuery.sizeOf(context).width < Breakpoints.medium) {
       return Scaffold(
-        body: child,
+        body: Column(
+          children: [
+            Expanded(child: child),
+            const OfflineNote(),
+          ],
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: open,
@@ -128,8 +133,54 @@ class AdaptiveShell extends StatelessWidget {
                 ),
             ],
           ),
-          Expanded(child: child),
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(child: child),
+                const OfflineNote(),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// One quiet line while there is no internet, or while saved answers wait to be sent.
+class OfflineNote extends StatelessWidget {
+  const OfflineNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = context.watch<Session>();
+    final n = session.unsent;
+    if (!session.offline) return const SizedBox.shrink();
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        color: brandNavy,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              PhosphorIconsRegular.wifiSlash,
+              color: brandLime,
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                n == 0
+                    ? 'No internet. You can still practise.'
+                    : 'No internet. $n answer${n == 1 ? '' : 's'} saved on this phone.',
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

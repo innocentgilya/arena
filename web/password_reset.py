@@ -14,6 +14,8 @@ from django.core.mail import send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse, reverse_lazy
 
+from userauths import signin
+
 logger = logging.getLogger(__name__)
 WAIT = 60  # seconds before the same account can be emailed another link
 
@@ -61,5 +63,6 @@ class New(auth_views.PasswordResetConfirmView):
     success_url = reverse_lazy('web:signin')
 
     def form_valid(self, form):
+        signin.clear(self.user)
         messages.success(self.request, 'Your password is changed. Sign in with the new one.')
         return super().form_valid(form)

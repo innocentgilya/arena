@@ -67,8 +67,9 @@ class _LearnScreenState extends State<LearnScreen> {
           if (snap.hasError) {
             return ErrorView(
               message: '${snap.error}',
-              onRetry: () =>
-                  setState(() => _curricula = session.api.curricula()),
+              onRetry: () => setState(() {
+                _curricula = session.api.curricula();
+              }),
             );
           }
           if (!snap.hasData) {

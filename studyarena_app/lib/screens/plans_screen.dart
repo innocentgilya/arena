@@ -1,200 +1,93 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../core/api_client.dart';
-import '../core/models.dart';
 import '../core/session.dart';
-import '../widgets/common.dart';
+import '../core/theme.dart';
 import '../widgets/brand.dart';
+import '../widgets/common.dart';
 
-/// Subscription plans, paid through Paystack's hosted checkout.
+/// The learner's plan and what it opens.
 ///
-/// Flow: the server creates the transaction and returns a checkout URL,
-/// the app opens it in the browser, then asks the server to verify the
-/// reference with Paystack. Only the server talks to Paystack's secret API.
-class PlansScreen extends StatefulWidget {
+/// Plans are sold only on the website. Apple and Google do not let an app sell them
+/// another way, name a price, or point to where they are sold, so this screen must
+/// not do any of those. Renewal emails carry the link instead.
+class PlansScreen extends StatelessWidget {
   const PlansScreen({super.key});
 
-  @override
-  State<PlansScreen> createState() => _PlansScreenState();
-}
-
-class _PlansScreenState extends State<PlansScreen> with WidgetsBindingObserver {
-  late Future<List<Plan>> _plans;
-  String? _pendingReference;
-  int? _busyPlan;
-  bool _verifying = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _plans = context.read<Session>().api.plans();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  /// Coming back from the checkout page: check quietly once.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        _pendingReference != null &&
-        !_verifying) {
-      _verify(quiet: true);
-    }
-  }
-
-  Future<void> _subscribe(Plan plan) async {
-    setState(() => _busyPlan = plan.id);
-    try {
-      final (reference, url) = await context.read<Session>().api.startPayment(
-        plan.id,
-      );
-      setState(() => _pendingReference = reference);
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      if (mounted) setState(() => _busyPlan = null);
-    }
-  }
-
-  Future<void> _verify({bool quiet = false}) async {
-    final session = context.read<Session>();
-    setState(() => _verifying = true);
-    try {
-      final user = await session.api.verifyPayment(_pendingReference!);
-      session.updateUser(user);
-      if (!mounted) return;
-      setState(() => _pendingReference = null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'You are subscribed to ${user.subscription?.plan.name ?? 'your plan'}!',
-          ),
-        ),
-      );
-      Navigator.of(context).maybePop();
-    } on ApiException catch (e) {
-      if (mounted && !quiet) showError(context, e);
-    } finally {
-      if (mounted) setState(() => _verifying = false);
-    }
-  }
+  static const _free = [
+    'Level 1 of every topic',
+    'Every level of one topic you choose',
+    'Weekly challenges and tournaments',
+    'The monthly exam, with your score',
+  ];
+  static const _paid = [
+    'Every level of every topic',
+    'Monthly exam answers and topics to fix',
+    'Tests you build yourself',
+    'Books and past papers',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final current = context.watch<Session>().user?.subscription;
+    final user = context.watch<Session>().user;
+    final sub = user?.subscription;
+    final ended = user?.renewal.expired ?? false;
+    final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const ScreenTitle('Plans')),
-      body: FutureBuilder<List<Plan>>(
-        future: _plans,
-        builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snap.hasError) {
-            return ErrorView(
-              message: '${snap.error}',
-              onRetry: () =>
-                  setState(() => _plans = context.read<Session>().api.plans()),
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.all(16),
+      appBar: AppBar(title: const ScreenTitle('Your plan')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: CenteredBody(
+          maxWidth: 560,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (current != null)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.verified),
-                    title: Text('Current plan: ${current.plan.name}'),
-                    subtitle: Text('Active until ${_date(current.validUntil)}'),
+              Card(
+                color: brandNavy,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        (sub == null ? 'Free plan' : '${sub.plan.name} plan')
+                            .toUpperCase(),
+                        style: displayStyle(34, color: Colors.white),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        sub != null
+                            ? 'Active until ${longDate(sub.validUntil)}'
+                            : ended
+                            ? 'Your ${user!.renewal.plan} plan has ended. Your progress is saved.'
+                            : 'Yours for as long as you like.',
+                        style: const TextStyle(color: onNavy, fontSize: 16),
+                      ),
+                    ],
                   ),
                 ),
-              if (_pendingReference != null) _pendingCard(),
+              ),
+              const SizedBox(height: 20),
+              Text('What you have', style: text.titleMedium),
               const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 16,
-                runSpacing: 16,
-                children: [for (final p in snap.data!) _planCard(p, current)],
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _pendingCard() => Card(
-    color: Theme.of(context).colorScheme.secondaryContainer,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Finish paying in the browser window, then come back and confirm.',
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            icon: _verifying
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.check),
-            label: const Text("I've paid"),
-            onPressed: _verifying ? null : _verify,
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _planCard(Plan p, Subscription? current) {
-    final text = Theme.of(context).textTheme;
-    final isCurrent = current?.plan.id == p.id;
-    return SizedBox(
-      width: 300,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(p.name, style: text.titleLarge),
-              const SizedBox(height: 4),
-              Text(
-                'KSh ${p.price.toStringAsFixed(0)} / ${p.durationDays} days',
-                style: text.headlineSmall,
-              ),
-              const SizedBox(height: 12),
-              if (p.description.isNotEmpty) ...[
-                Text(p.description),
-                const SizedBox(height: 12),
+              for (final f in sub == null ? _free : _paid) _row(f, true),
+              if (sub == null) ...[
+                const SizedBox(height: 20),
+                Text('Only on a paid plan', style: text.titleMedium),
+                const SizedBox(height: 8),
+                for (final f in _paid) _row(f, false),
               ],
-              _feature(
-                '${p.maxProfiles} learner profile${p.maxProfiles == 1 ? '' : 's'}',
-              ),
-              _feature('${p.maxDevices} device${p.maxDevices == 1 ? '' : 's'}'),
-              _feature('All books and past papers'),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _busyPlan != null ? null : () => _subscribe(p),
-                  child: _busyPlan == p.id
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(isCurrent ? 'Renew' : 'Choose ${p.name}'),
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: blueWash,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'You can\'t buy or renew a plan in the app. '
+                  'Questions about your plan? Write to info@studyarena.co.ke.',
                 ),
               ),
             ],
@@ -204,17 +97,28 @@ class _PlansScreenState extends State<PlansScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _feature(String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
+  static Widget _row(String label, bool have) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.check_circle_outline, size: 18),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text)),
+        Icon(
+          have
+              ? PhosphorIconsFill.checkCircle
+              : PhosphorIconsRegular.lockSimple,
+          color: have ? successGreen : muted,
+          size: 22,
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Text(label)),
       ],
     ),
   );
-
-  static String _date(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 }
+
+const _months = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', //
+  'August', 'September', 'October', 'November', 'December',
+];
+
+String longDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';

@@ -3,12 +3,14 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
+from django.utils import timezone
 from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from library.models import Book, UserBook
+from library.test_files import pdf_bytes
 from payments.models import Payment, SubscriptionPlan
-from userauths.models import Profile
+from userauths.models import Profile, SignInGuard
 
 User = get_user_model()
 
@@ -19,7 +21,7 @@ class ApiFlowTests(APITestCase):
         self.plan = SubscriptionPlan.objects.create(name='Oak', price=550, max_profiles=1, duration_days=30)
         self.book = Book.objects.create(title='Algebra Basics', author='A. Writer', grade='3',
                                         subject='Mathematics', published_date=date(2024, 1, 1))
-        self.book.pdf_file.save('algebra.pdf', ContentFile(b'%PDF-1.4 test'), save=True)
+        self.book.pdf_file.save('algebra.pdf', ContentFile(pdf_bytes()), save=True)
 
     def register(self, email='kid@example.com'):
         res = self.client.post('/api/auth/register/', {
@@ -87,16 +89,41 @@ class ApiFlowTests(APITestCase):
 
     def test_pdf_needs_active_subscription(self):
         user = self.register()
-        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pdf/').status_code, 403)
+        for path in ('pages/', 'pages/1/'):
+            self.assertEqual(self.client.get(f'/api/books/{self.book.id}/{path}').status_code, 403)
         self.subscribe(user)
-        res = self.client.get(f'/api/books/{self.book.id}/pdf/')
-        self.assertEqual(res.status_code, 200)
-        self.assertEqual(res['Content-Type'], 'application/pdf')
+        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pages/').data, {'pages': [1.3333, 1.3333]})
+        res = self.client.get(f'/api/books/{self.book.id}/pages/2/')
+        self.assertEqual((res.status_code, res['Content-Type']), (200, 'image/webp'))
+        self.assertIn('no-store', res['Cache-Control'])
+        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pages/3/').status_code, 404)
+        # the PDF itself can't be fetched at all
+        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pdf/').status_code, 404)
+        self.assertNotIn('pdf', str(self.client.get(f'/api/books/{self.book.id}/').data))
+
+    def test_five_wrong_passwords_mean_a_wait(self):
+        self.register()
+        self.client.credentials()
+
+        def login(password):
+            res = self.client.post('/api/auth/login/', {'email': 'kid@example.com', 'password': password}, format='json')
+            return res.status_code, res.data.get('code'), res.data.get('detail', '')
+        for _ in range(3):
+            code = login('wrong')
+        self.assertIn('2 tries left', code[2])
+        self.assertIn('1 try left', login('wrong')[2])
+        self.assertEqual(login('wrong')[1], 'too_many_tries')
+        status, code, detail = login('S3cure-pass-99')  # even the right one waits
+        self.assertEqual((status, code), (429, 'too_many_tries'))
+        self.assertIn('15 minutes', detail)
+        SignInGuard.objects.update(locked_until=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(login('S3cure-pass-99')[0], 200)
+        self.assertIn('Try again', login('wrong')[2])  # a fresh start
 
     def test_non_pdf_upload_is_refused(self):
         self.subscribe(self.register())
         self.book.pdf_file.save('cover.png', ContentFile(b'\x89PNG fake'), save=True)
-        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pdf/').status_code, 404)
+        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pages/').status_code, 404)
 
     def test_unverified_or_expired_payment_does_not_count(self):
         user = self.register()
@@ -104,7 +131,7 @@ class ApiFlowTests(APITestCase):
                                valid_until=date.today() + timedelta(days=5))
         Payment.objects.create(user=user, plan=self.plan, amount=550, reference='E', verified=True,
                                valid_until=date.today() - timedelta(days=1))
-        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pdf/').status_code, 403)
+        self.assertEqual(self.client.get(f'/api/books/{self.book.id}/pages/').status_code, 403)
 
     def test_profile_limit_follows_plan(self):
         user = self.register()

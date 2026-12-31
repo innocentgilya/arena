@@ -204,7 +204,9 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
 
   void _load() {
     final session = context.read<Session>();
-    setState(() => _items = session.api.tournaments(session.activeProfile!.id));
+    setState(() {
+      _items = session.api.tournaments(session.activeProfile!.id);
+    });
   }
 
   @override

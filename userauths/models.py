@@ -138,3 +138,10 @@ class UserSession(models.Model):
     def __str__(self):
         return f"Session for {self.user.email} from {self.ip_address}"
 
+
+class SignInGuard(models.Model):
+    """Wrong passwords in a row for one account. In the database, so every copy of the server sees it."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='signin_guard')
+    failures = models.PositiveSmallIntegerField(default=0)
+    last_failure = models.DateTimeField(null=True, blank=True)
+    locked_until = models.DateTimeField(null=True, blank=True)

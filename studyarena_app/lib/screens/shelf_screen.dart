@@ -25,7 +25,9 @@ class _ShelfScreenState extends State<ShelfScreen> {
 
   void _load() {
     final session = context.read<Session>();
-    setState(() => _items = session.api.shelf(session.activeProfile!.id));
+    setState(() {
+      _items = session.api.shelf(session.activeProfile!.id);
+    });
   }
 
   Future<void> _remove(ShelfItem item) async {

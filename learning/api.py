@@ -5,6 +5,7 @@ Every call acts as one of the signed-in user's profiles, passed as `profile`
 """
 
 from django.shortcuts import get_object_or_404
+from django.views.decorators.gzip import gzip_page
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -12,7 +13,7 @@ from rest_framework.response import Response
 
 from userauths.models import Profile
 
-from . import access, achievements, challenges, engine, services, tournaments
+from . import access, achievements, challenges, engine, offline, services, tournaments
 from .models import Curriculum, Exam, Question, Step, Topic, Tournament, TournamentRound, WeeklyChallenge
 from .services import LearningError, stats_payload
 
@@ -64,26 +65,26 @@ def curricula(request):
     return Response(out)
 
 
+def _topic(t):
+    return {
+        'id': t.id, 'name': t.name, 'strand': t.strand, 'description': t.description,
+        'grade': {'id': t.grade.id, 'code': t.grade.code, 'name': t.grade.name},
+        'step_count': t.step_count, 'mastered_steps': t.mastered_steps,
+        'question_count': t.question_count,
+    }
+
+
 @api_view(['GET'])
 def topics(request):
     profile = _profile(request)
     params = request.query_params
     qs = services.topics_with_progress(profile, params.get('curriculum'), params.get('subject'),
                                        params.get('grade'))
-    return Response([{
-        'id': t.id, 'name': t.name, 'strand': t.strand, 'description': t.description,
-        'grade': {'id': t.grade.id, 'code': t.grade.code, 'name': t.grade.name},
-        'step_count': t.step_count, 'mastered_steps': t.mastered_steps,
-        'question_count': t.question_count,
-    } for t in qs])
+    return Response([_topic(t) for t in qs])
 
 
-@api_view(['GET'])
-def topic_detail(request, topic_id):
-    profile = _profile(request)
-    topic = get_object_or_404(Topic.objects.select_related('grade', 'curriculum', 'subject'), id=topic_id)
-    steps = services.steps_with_progress(profile, topic)
-    return Response({
+def _topic_detail(topic, steps):
+    return {
         'id': topic.id, 'name': topic.name, 'description': topic.description, 'strand': topic.strand,
         'grade': topic.grade.name, 'curriculum': topic.curriculum.short_name,
         'subject': topic.subject.name,
@@ -92,7 +93,15 @@ def topic_detail(request, topic_id):
             'xp_reward': s.xp_reward, 'question_count': s.question_count,
             **s.mastery,
         } for s in steps],
-    })
+    }
+
+
+@api_view(['GET'])
+def topic_detail(request, topic_id):
+    profile = _profile(request)
+    topic = get_object_or_404(Topic.objects.select_related('grade', 'curriculum', 'subject'), id=topic_id)
+    steps = services.steps_with_progress(profile, topic)
+    return Response(_topic_detail(topic, steps))
 
 
 # ---------------------------------------------------------------- practice
@@ -121,7 +130,8 @@ def answer_question(request, question_id):
         step = get_object_or_404(Step, id=request.data['step'], topic=q.topic)
     try:
         result = services.answer(profile, q, step, request.data.get('selected_index'),
-                                 request.data.get('answer', ''), request.data.get('time_ms'))
+                                 request.data.get('answer', ''), request.data.get('time_ms'),
+                                 client_id=str(request.data.get('id') or '')[:40] or None)
     except LearningError as exc:
         raise PermissionDenied(str(exc))
     return Response({
@@ -130,6 +140,40 @@ def answer_question(request, question_id):
         'question': question_payload(request, q, reveal=True),
         'stats': stats_payload(profile),
     })
+
+
+@gzip_page  # much smaller to download on mobile data
+@api_view(['GET'])
+def offline_pack(request):
+    """Everything the app needs to practise without internet: topics, levels, and questions with answers."""
+    profile = _profile(request)
+    topics = offline.pack(profile, request.query_params.get('curriculum') or '')
+    return Response({
+        'topics': [{
+            **_topic(topic),
+            'detail': _with_recent(topic, steps),
+            'questions': {str(step_id): [{**question_payload(request, q, reveal=True), 'tolerance': q.tolerance}
+                                         for q in qs] for step_id, qs in questions.items()},
+        } for topic, steps, questions in topics],
+    })
+
+
+def _with_recent(topic, steps):
+    data = _topic_detail(topic, steps)
+    for row, step in zip(data['steps'], steps):
+        row['recent'] = step.recent
+    return data
+
+
+@api_view(['POST'])
+def offline_sync(request):
+    """Answers given without internet. `done` lists the ids the app can now forget."""
+    profile = _profile(request)
+    answers = request.data.get('answers')
+    if not isinstance(answers, list):
+        raise ValidationError({'answers': 'Send a list of answers.'})
+    done, saved, refused = offline.sync(profile, answers)
+    return Response({'done': done, 'saved': saved, 'refused': refused})
 
 
 # ---------------------------------------------------------------- stats

@@ -6,7 +6,7 @@ This guide puts the StudyArena **server** (the Django website and the API the ph
 |---|---|---|
 | Website + API | **Cloud Run** (service `studyarena`) | Runs the `Dockerfile`. Adds copies as traffic grows and scales down to zero when idle. |
 | Database | **Cloud SQL for PostgreSQL** (`studyarena-db`) | Daily automatic backups. |
-| Uploads (PDFs, covers, profile pictures) | **Cloud Storage** bucket, **private** | PDFs are streamed through Django, which checks the subscription. Images get links that expire after 2 hours. |
+| Uploads (PDFs, covers, profile pictures) | **Cloud Storage** bucket, **private** | PDFs never leave the server: Django sends pages as pictures and checks the subscription. Images get links that expire after 2 hours. |
 | Passwords and keys | **Secret Manager** | Nothing secret is stored in the code or in git. |
 | Database updates | **Cloud Run job** (`studyarena-migrate`) | Runs `manage.py migrate` before each release. |
 | Renewal reminders | **Cloud Run job** (`studyarena-reminders`) + **Cloud Scheduler** | Emails plans ending soon, every morning at 9:00 Nairobi time. |

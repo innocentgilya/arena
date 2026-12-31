@@ -124,9 +124,33 @@ class _HomeScreenState extends State<HomeScreen> {
     final wide = MediaQuery.sizeOf(context).width >= Breakpoints.expanded;
     final exam = stats?.nextExam;
 
+    final phone = MediaQuery.sizeOf(context).width < Breakpoints.medium;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
+        // stays put while the page scrolls under it
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          titleSpacing: 20,
+          // tablets have the fan in the side bar
+          title: phone ? const Logo(size: 24) : null,
+          actions: [
+            if (stats != null)
+              StreakChip(days: stats.streak, activeToday: stats.activeToday),
+            const SizedBox(width: 10),
+            Semantics(
+              button: true,
+              label: 'Your account',
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => context.push('/account'),
+                child: ProfileAvatar(profile: profile, radius: 20),
+              ),
+            ),
+            const SizedBox(width: 20),
+          ],
+        ),
         body: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
@@ -251,37 +275,20 @@ class _Hero extends StatelessWidget {
             ),
           ),
           SafeArea(
+            top: false, // the bar above already leaves room
             bottom: false,
             child: CenteredBody(
               maxWidth: 1100,
               child: Padding(
-                padding: EdgeInsets.fromLTRB(20, 12, 20, phone ? 28 : 40),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  phone ? 16 : 28,
+                  20,
+                  phone ? 28 : 40,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        // tablets have the fan in the side bar
-                        if (phone) const Logo(size: 24),
-                        const Spacer(),
-                        if (s != null)
-                          StreakChip(
-                            days: s.streak,
-                            activeToday: s.activeToday,
-                          ),
-                        const SizedBox(width: 10),
-                        Semantics(
-                          button: true,
-                          label: 'Your account',
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () => context.push('/account'),
-                            child: ProfileAvatar(profile: profile, radius: 22),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: phone ? 28 : 36),
                     Text(
                       '$_greeting, ${profile.name.trim().split(' ').first}'
                           .toUpperCase(),
@@ -333,7 +340,7 @@ class _Hero extends StatelessWidget {
         ),
         _button(
           phone,
-          s.paid ? 'See the topics' : 'See plans',
+          s.paid ? 'See the topics' : 'Your plan',
           () => s.paid ? context.go('/learn') : context.push('/plans'),
         ),
       ];
@@ -638,7 +645,7 @@ class _ExamCard extends StatelessWidget {
   }
 }
 
-/// "Your plan ends in 2 days" / "Your plan has ended", with a Renew button.
+/// "Your plan ends in 2 days" / "Your plan has ended", with a button to the plan.
 class RenewalBanner extends StatelessWidget {
   const RenewalBanner({super.key, required this.renewal});
 
@@ -654,13 +661,13 @@ class RenewalBanner extends StatelessWidget {
     final (title, detail) = renewal.expired
         ? (
             '$plan has ended',
-            'You are on the Free plan now, and your progress is saved. Renew to open every level.',
+            'You are on the Free plan now, and your progress is saved.',
           )
         : days == 0
-        ? ('$plan ends today', 'Renew now so tomorrow\'s practice carries on.')
+        ? ('$plan ends today', 'Your progress stays saved.')
         : (
             '$plan ends in $days day${days == 1 ? '' : 's'}',
-            'Renewing early adds the new days after the ones you have.',
+            'Your progress stays saved after that.',
           );
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
@@ -696,11 +703,11 @@ class RenewalBanner extends StatelessWidget {
           renewal.expired
               ? FilledButton(
                   onPressed: () => context.push('/plans'),
-                  child: const Text('Renew'),
+                  child: const Text('Details'),
                 )
               : OutlinedButton(
                   onPressed: () => context.push('/plans'),
-                  child: const Text('Renew'),
+                  child: const Text('Details'),
                 ),
         ],
       ),

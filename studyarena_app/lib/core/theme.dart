@@ -90,6 +90,10 @@ ThemeData buildTheme() {
       systemOverlayStyle: SystemUiOverlayStyle.light,
       titleTextStyle: displayStyle(26, color: Colors.white),
     ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+    ),
     cardTheme: CardThemeData(
       elevation: 0,
       color: Colors.white,

@@ -5,6 +5,7 @@ the signed-in user.
 """
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
@@ -184,8 +185,11 @@ def celebrations(before, profile, mastered=None, exam=None):
     return out
 
 
-def answer(profile, question, step=None, selected_index=None, answer_text='', time_ms=None):
-    """Mark one practice answer and award XP. Returns a dict of the outcome."""
+def answer(profile, question, step=None, selected_index=None, answer_text='', time_ms=None,
+           client_id=None, at=None):
+    """Mark one practice answer and award XP. Returns a dict of the outcome.
+
+    `client_id` and `at` come with answers from the app: its own id for the answer, and when it was given."""
     if step is not None and engine.step_status(profile, step)['state'] == 'locked':
         raise LearningError('This level is locked.')
     allowed = access.Access(profile)
@@ -194,12 +198,15 @@ def answer(profile, question, step=None, selected_index=None, answer_text='', ti
         raise PlanNeeded(LEVEL_NEEDS_PLAN)
     before = _snapshot(profile)
     correct = engine.is_correct(question, selected_index, answer_text or '')
-    engine.record_attempt(profile, question, correct, step=step, time_ms=time_ms)
-    xp = engine.xp_for(question, correct)
-    mastered_now = bool(step) and engine.check_mastery(profile, step)
-    if mastered_now:
-        xp += step.xp_reward
-    engine.award(profile, answered=1, correct=int(correct), xp=xp)
+    with transaction.atomic():
+        engine.record_attempt(profile, question, correct, step=step, time_ms=time_ms,
+                              client_id=client_id, at=at)
+        xp = engine.xp_for(question, correct)
+        mastered_now = bool(step) and engine.check_mastery(profile, step)
+        if mastered_now:
+            xp += step.xp_reward
+        engine.award(profile, answered=1, correct=int(correct), xp=xp,
+                     day=timezone.localdate(at) if at else None)
     return {
         'correct': correct,
         'xp_gained': xp,

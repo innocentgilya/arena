@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:http/http.dart' as http;
 
 import 'config.dart';
 import 'key_store.dart';
+import 'offline.dart';
 
 class ApiException implements Exception {
   ApiException(this.statusCode, this.message);
@@ -15,19 +18,28 @@ class ApiException implements Exception {
   bool get isUnauthorized => statusCode == 401;
   bool get isForbidden => statusCode == 403;
 
+  /// The server could not be reached.
+  bool get isOffline => statusCode == 0;
+
   @override
   String toString() => message;
 }
 
 /// Talks JSON to the Django REST API and keeps the JWT tokens fresh.
 class ApiClient {
-  ApiClient({KeyStore storage = const KeyStore()}) : _storage = storage;
+  ApiClient({KeyStore storage = const KeyStore(), http.Client? httpClient})
+    : _storage = storage,
+      _http = httpClient ?? http.Client();
 
   static const _accessKey = 'access_token';
   static const _refreshKey = 'refresh_token';
 
   final KeyStore _storage;
-  final http.Client _http = http.Client();
+  final http.Client _http;
+  final Offline store = Offline();
+
+  /// True from the first request that can't reach the server until one that does.
+  final ValueNotifier<bool> offline = ValueNotifier(false);
   String? _access;
   String? _refresh;
 
@@ -70,8 +82,25 @@ class ApiClient {
 
   // ------------------------------------------------------------ public verbs
 
-  Future<dynamic> get(String path, {Map<String, String>? query}) =>
-      _json(() => _http.get(_uri(path, query), headers: _headers()));
+  /// Without internet this returns the last copy, if there is one.
+  Future<dynamic> get(String path, {Map<String, String>? query}) async {
+    final key = Uri(queryParameters: query).query;
+    try {
+      final res = await _withRefresh(
+        () => _http.get(_uri(path, query), headers: _headers()),
+      );
+      _throwIfError(res);
+      final body = utf8.decode(res.bodyBytes);
+      if (body.isEmpty) return null;
+      await store.remember(path, key, body);
+      return jsonDecode(body);
+    } on ApiException catch (e) {
+      if (!e.isOffline) rethrow;
+      final copy = await store.recall(path, key);
+      if (copy == null) rethrow;
+      return copy;
+    }
+  }
 
   Future<dynamic> post(String path, [Object? body]) => _json(
     () => _http.post(
@@ -134,27 +163,30 @@ class ApiClient {
   Future<http.Response> _withRefresh(
     Future<http.Response> Function() send,
   ) async {
-    http.Response res;
+    const wait = Duration(seconds: 20);
     try {
-      res = await send();
+      var res = await send().timeout(wait);
+      if (res.statusCode == 401 && _refresh != null && await _refreshAccess()) {
+        res = await send().timeout(wait);
+      }
+      offline.value = false;
+      return res;
     } catch (_) {
-      throw ApiException(
-        0,
-        'Cannot reach the StudyArena server. Check your connection.',
-      );
+      offline.value = true;
+      throw ApiException(0, 'No internet. Connect and try again.');
     }
-    if (res.statusCode == 401 && _refresh != null && await _refreshAccess()) {
-      res = await send();
-    }
-    return res;
   }
 
   Future<bool> _refreshAccess() async {
-    final res = await _http.post(
-      _uri('auth/refresh/'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'refresh': _refresh}),
-    );
+    final res = await _http
+        .post(
+          _uri('auth/refresh/'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh': _refresh}),
+        )
+        .timeout(const Duration(seconds: 20));
+    // a server problem is no reason to sign anyone out
+    if (res.statusCode >= 500) return false;
     if (res.statusCode != 200) {
       await clearTokens();
       onSessionExpired?.call();

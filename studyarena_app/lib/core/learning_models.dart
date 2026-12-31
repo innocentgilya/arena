@@ -311,15 +311,20 @@ class AnswerResult {
       progress = j['progress'] == null
           ? null
           : StepProgress.fromJson(j['progress'] as Map<String, dynamic>),
-      stats = LearnStats.fromJson(j['stats'] as Map<String, dynamic>),
+      stats = j['stats'] == null
+          ? null
+          : LearnStats.fromJson(j['stats'] as Map<String, dynamic>),
+      offline = j['offline'] == true,
       celebrations = Celebration.listFrom(j['celebrations']);
 
+  /// Marked on the phone; the server gets it later.
+  final bool offline;
   final bool correct;
   final int xpGained;
   final bool masteredNow;
   final PracticeQuestion question;
   final StepProgress? progress;
-  final LearnStats stats;
+  final LearnStats? stats;
   final List<Celebration> celebrations;
 }
 

@@ -75,7 +75,8 @@ All endpoints need `Authorization: Bearer <access token>` except register, login
 | `GET  /api/auth/me/` | user, active subscription, profile count |
 | `GET/POST /api/profiles/`, `GET/PATCH/DELETE /api/profiles/{id}/` | learner profiles (POST enforces the plan's profile limit) |
 | `GET /api/books/?grade=3&subject=Maths&search=alg` | catalog |
-| `GET /api/books/{id}/pdf/` | the PDF; needs an active plan |
+| `GET /api/books/{id}/pages/`, `.../pages/{n}/` | page shapes, then one page as a picture marked with the reader's email; needs an active plan. The PDF itself is never sent |
+| `GET /api/learn/offline/`, `POST /api/learn/offline/sync/` | questions for practising offline, and the answers saved meanwhile |
 | `GET /api/past-papers/…` | same as books |
 | `GET/POST /api/profiles/{id}/shelf/` | saved books (`{book: id}`) |
 | `PATCH/DELETE /api/profiles/{id}/shelf/{book_id}/` | mark reading / remove |
@@ -101,8 +102,8 @@ All endpoints need `Authorization: Bearer <access token>` except register, login
   HTTPS-only cookies and security headers, and keeps uploads in a private Cloud Storage bucket
   (`GS_BUCKET_NAME`).
 - Only set `CORS_ALLOWED_ORIGINS` if a Flutter web build is served from another address.
-- The PDF viewer uses Syncfusion, which needs a Syncfusion licence (the free Community licence
-  covers small companies and individuals).
+- Books open as page pictures, and `screen_protector` blocks screenshots while one is open.
+- The app never sells plans, names a price or links to the plans page: Apple and Google forbid it.
 
 ## Learning paths, practice and exams
 

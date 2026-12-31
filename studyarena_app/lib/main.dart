@@ -26,8 +26,20 @@ class StudyArenaApp extends StatefulWidget {
 class _StudyArenaAppState extends State<StudyArenaApp> {
   late final GoRouter _router = buildRouter(widget.session);
 
+  /// Back in the app: send any answers saved offline.
+  late final _watch = AppLifecycleListener(
+    onResume: () => widget.session.catchUp().ignore(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _watch;
+  }
+
   @override
   void dispose() {
+    _watch.dispose();
     _router.dispose();
     super.dispose();
   }

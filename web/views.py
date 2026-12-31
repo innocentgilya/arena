@@ -13,7 +13,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
 from django.db.models import Count, Q
 from django.core.paginator import Paginator
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -27,6 +27,7 @@ from learning import (access, achievements, challenges, engine, feedback, grades
 from learning.models import (Curriculum, Exam, ExamFeedback, Question, QuestionReport, Step, Subject, Topic, Tournament, TournamentRound,
                              WeeklyChallenge)
 from learning.services import CLASS_OF, LearningError
+from library import pages
 from library.models import GRADE_CHOICES, Book, PastPapaer, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
@@ -1072,32 +1073,24 @@ def reader(request, kind, item_id):
     if model is None:
         raise Http404
     item = get_object_or_404(model, id=item_id)
+    can_read, shapes, broken = _can_read(request.user), [], False
+    if can_read:
+        try:
+            shapes = [round(1000 * ratio) for ratio in pages.shapes(item)]
+        except Http404:
+            broken = True
     return render(request, 'web/reader.html', {
-        'nav': 'library', 'kind': kind, 'item': item, 'can_read': _can_read(request.user),
+        'nav': 'library', 'kind': kind, 'item': item, 'can_read': can_read, 'pages': shapes, 'broken': broken,
     })
 
 
 @profile_required
-def pdf(request, kind, item_id):
+def book_page(request, kind, item_id, number):
+    """One page as a picture. The PDF itself is never sent, so there is nothing to download."""
     model = CATALOG.get(kind)
     if model is None or not _can_read(request.user):
         raise Http404
-    item = get_object_or_404(model, id=item_id)
-    if not item.pdf_file:
-        raise Http404('This item has no PDF.')
-    try:
-        handle = item.pdf_file.open('rb')
-    except (FileNotFoundError, ValueError):
-        raise Http404('The PDF file is missing on the server.')
-    if handle.read(5) != b'%PDF-':
-        handle.close()
-        raise Http404('This file is not a PDF.')
-    handle.seek(0)
-    response = FileResponse(handle, content_type='application/pdf')
-    response['Content-Disposition'] = f'inline; filename="{kind}-{item.pk}.pdf"'
-    response['Cache-Control'] = 'private, no-store'
-    response['X-Frame-Options'] = 'SAMEORIGIN'
-    return response
+    return pages.response(get_object_or_404(model, id=item_id), number, request.user)
 
 
 # ---------------------------------------------------------------- community (Q&A)

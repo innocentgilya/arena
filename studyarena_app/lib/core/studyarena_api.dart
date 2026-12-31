@@ -3,12 +3,15 @@ import 'dart:typed_data';
 import 'api_client.dart';
 import 'learning_models.dart';
 import 'models.dart';
+import 'offline.dart';
 
 /// Typed wrappers around the Django endpoints under /api/.
 class StudyArenaApi {
   StudyArenaApi(this.client);
 
   final ApiClient client;
+
+  Offline get offline => client.store;
 
   // ------------------------------------------------------------ accounts
 
@@ -105,8 +108,17 @@ class StudyArenaApi {
     );
   }
 
-  Future<Uint8List> pdf(LibraryItem item) =>
-      client.getBytes('${item.apiPath}/${item.id}/pdf/');
+  /// The height of every page for a width of 1. The PDF itself is never sent.
+  Future<List<double>> pages(LibraryItem item) async => [
+    for (final h
+        in (await client.get('${item.apiPath}/${item.id}/pages/'))['pages']
+            as List)
+      (h as num).toDouble(),
+  ];
+
+  /// One page as a picture, marked with the reader's email.
+  Future<Uint8List> page(LibraryItem item, int number) =>
+      client.getBytes('${item.apiPath}/${item.id}/pages/$number/');
 
   // ------------------------------------------------------------ shelf
 
@@ -123,24 +135,6 @@ class StudyArenaApi {
 
   Future<void> removeFromShelf(int profileId, int bookId) =>
       client.delete('profiles/$profileId/shelf/$bookId/');
-
-  // ------------------------------------------------------------ payments
-
-  Future<List<Plan>> plans() async => [
-    for (final j in await client.get('plans/') as List)
-      Plan.fromJson(j as Map<String, dynamic>),
-  ];
-
-  /// Returns (reference, checkout url).
-  Future<(String, String)> startPayment(int planId) async {
-    final data = await client.post('payments/initialize/', {'plan': planId});
-    return (data['reference'] as String, data['authorization_url'] as String);
-  }
-
-  Future<AppUser> verifyPayment(String reference) async => AppUser.fromJson(
-    await client.post('payments/verify/', {'reference': reference})
-        as Map<String, dynamic>,
-  );
 
   // ------------------------------------------------------------ Q&A
 
@@ -183,77 +177,187 @@ class StudyArenaApi {
       Curriculum.fromJson(j as Map<String, dynamic>),
   ];
 
+  /// Runs [online]; without internet, answers from what is kept on the phone.
+  Future<T> _orOffline<T>(
+    Future<T> Function() online,
+    Future<T?> Function() kept,
+  ) async {
+    try {
+      return await online();
+    } on ApiException catch (e) {
+      if (!e.isOffline) rethrow;
+      return await kept() ?? (throw e);
+    }
+  }
+
   Future<List<TopicSummary>> topics(
     int profileId, {
     required String curriculum,
-    String subject = 'mathematics',
-    String? grade,
-  }) async => [
-    for (final j
-        in await client.get(
-              'learn/topics/',
-              query: {
-                'profile': '$profileId',
-                'curriculum': curriculum,
-                'subject': subject,
-                if (grade != null) 'grade': grade,
-              },
-            )
-            as List)
-      TopicSummary.fromJson(j as Map<String, dynamic>),
-  ];
-
-  Future<TopicDetail> topic(int profileId, int topicId) async =>
-      TopicDetail.fromJson(
-        await client.get(
-              'learn/topics/$topicId/',
-              query: {'profile': '$profileId'},
-            )
-            as Map<String, dynamic>,
+  }) => _orOffline(
+    () async {
+      final data = await client.get(
+        'learn/topics/',
+        query: {
+          'profile': '$profileId',
+          'curriculum': curriculum,
+          'subject': 'mathematics',
+        },
       );
+      // a copy from the phone doesn't know about answers that are still unsent
+      if (client.offline.value) {
+        final kept = await offline.topics(profileId, curriculum, null);
+        if (kept != null) {
+          final ids = {for (final t in kept) t['id']: t};
+          return [
+            for (final j in data as List)
+              TopicSummary.fromJson(ids[j['id']] ?? j as Map<String, dynamic>),
+          ];
+        }
+      }
+      return [
+        for (final j in data as List)
+          TopicSummary.fromJson(j as Map<String, dynamic>),
+      ];
+    },
+    () async {
+      final kept = await offline.topics(profileId, curriculum, null);
+      return kept == null
+          ? null
+          : [for (final t in kept) TopicSummary.fromJson(t)];
+    },
+  );
+
+  Future<TopicDetail> topic(int profileId, int topicId) async {
+    Map<String, dynamic>? data;
+    ApiException? problem;
+    try {
+      data =
+          await client.get(
+                'learn/topics/$topicId/',
+                query: {'profile': '$profileId'},
+              )
+              as Map<String, dynamic>;
+    } on ApiException catch (e) {
+      if (!e.isOffline) rethrow;
+      problem = e;
+    }
+    if (client.offline.value) {
+      data = await offline.topic(profileId, topicId) ?? data;
+    }
+    if (data == null) throw problem!;
+    return TopicDetail.fromJson(data);
+  }
 
   Future<(PracticeQuestion, StepProgress)> nextQuestion(
     int profileId,
     int stepId,
-  ) async {
-    final data =
-        await client.get(
-              'learn/steps/$stepId/next/',
-              query: {'profile': '$profileId'},
-            )
-            as Map<String, dynamic>;
-    return (
-      PracticeQuestion.fromJson(data['question'] as Map<String, dynamic>),
-      StepProgress.fromJson(data['progress'] as Map<String, dynamic>),
-    );
-  }
+  ) => _orOffline(
+    () async => _question(
+      await client.get(
+            'learn/steps/$stepId/next/',
+            query: {'profile': '$profileId'},
+          )
+          as Map<String, dynamic>,
+    ),
+    () async {
+      final data = await offline.nextQuestion(profileId, stepId);
+      if (data == null) {
+        throw ApiException(
+          0,
+          'This level needs internet. Try one you have already opened.',
+        );
+      }
+      return _question(data);
+    },
+  );
+
+  static (PracticeQuestion, StepProgress) _question(
+    Map<String, dynamic> data,
+  ) => (
+    PracticeQuestion.fromJson(data['question'] as Map<String, dynamic>),
+    StepProgress.fromJson(data['progress'] as Map<String, dynamic>),
+  );
 
   Future<AnswerResult> answerQuestion(
     int profileId,
     int questionId, {
-    int? stepId,
+    required int stepId,
+    required String curriculum,
     int? selectedIndex,
     String? answer,
     int? timeMs,
-  }) async => AnswerResult.fromJson(
-    await client.post('learn/questions/$questionId/answer/', {
-          'profile': profileId,
-          if (stepId != null) 'step': stepId,
-          if (selectedIndex != null) 'selected_index': selectedIndex,
-          if (answer != null) 'answer': answer,
-          if (timeMs != null) 'time_ms': timeMs,
-        })
-        as Map<String, dynamic>,
-  );
+  }) {
+    final body = {
+      // sent again with this same id if the reply is lost, so it counts once
+      'id': offline.newId(),
+      'question': questionId,
+      'step': stepId,
+      if (selectedIndex != null) 'selected_index': selectedIndex,
+      if (answer != null) 'answer': answer,
+      if (timeMs != null) 'time_ms': timeMs,
+    };
+    return _orOffline(
+      () async {
+        final r = AnswerResult.fromJson(
+          await client.post('learn/questions/$questionId/answer/', {
+                ...body,
+                'profile': profileId,
+              })
+              as Map<String, dynamic>,
+        );
+        await offline.noteAnswer(profileId, stepId, r.correct);
+        return r;
+      },
+      () async {
+        final r = await offline.answer(profileId, body, curriculum);
+        return r == null ? null : AnswerResult.fromJson(r);
+      },
+    );
+  }
 
-  Future<LearnStats> learnStats(int profileId, String curriculum) async =>
-      LearnStats.fromJson(
-        await client.get(
-              'learn/stats/',
-              query: {'profile': '$profileId', 'curriculum': curriculum},
-            )
-            as Map<String, dynamic>,
-      );
+  /// Sends answers saved offline, oldest first. Returns how many counted.
+  Future<int> sendSaved(int profileId) async {
+    var saved = 0;
+    while (true) {
+      final waiting = await offline.queue(profileId);
+      if (waiting.isEmpty) return saved;
+      final data = await client.post('learn/offline/sync/', {
+        'profile': profileId,
+        'answers': waiting.take(100).toList(),
+      });
+      final done = {for (final id in data['done'] as List) '$id'};
+      if (done.isEmpty) return saved;
+      await offline.sent(profileId, done);
+      if ((data['refused'] as List).isNotEmpty) {
+        await offline.expirePack(profileId);
+      }
+      saved += data['saved'] as int;
+    }
+  }
+
+  Future<void> downloadPack(int profileId, String curriculum, bool paid) async {
+    final data = await client.get(
+      'learn/offline/',
+      query: {'profile': '$profileId', 'curriculum': curriculum},
+    );
+    await offline.savePack(
+      profileId,
+      curriculum,
+      paid,
+      data as Map<String, dynamic>,
+    );
+  }
+
+  Future<LearnStats> learnStats(int profileId, String curriculum) async {
+    final data = await client.get(
+      'learn/stats/',
+      query: {'profile': '$profileId', 'curriculum': curriculum},
+    );
+    final kept = client.offline.value
+        ? await offline.stats(profileId, curriculum)
+        : null;
+    return LearnStats.fromJson(kept ?? data as Map<String, dynamic>);
+  }
 
   /// On the Free plan: opens every level of one topic.
   Future<void> chooseFreeTopic(int profileId, int topicId) => client.post(

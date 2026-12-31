@@ -1,5 +1,25 @@
 from django.contrib import admin
+from django.contrib.admin.forms import AdminAuthenticationForm
+from django.core.exceptions import ValidationError
+
+from userauths import signin
 from userauths.models import Profile, School, User
+
+
+class AdminSignInForm(AdminAuthenticationForm):
+    """The admin shares the website's limit on wrong passwords."""
+
+    def clean(self):
+        email, password = self.cleaned_data.get('username'), self.cleaned_data.get('password')
+        if email and password:
+            self.user_cache, problem = signin.check(email, password, self.request)
+            if problem:
+                raise ValidationError(problem[1], code=problem[0])
+            self.confirm_login_allowed(self.user_cache)
+        return self.cleaned_data
+
+
+admin.site.login_form = AdminSignInForm
 
 
 # Register your models here.

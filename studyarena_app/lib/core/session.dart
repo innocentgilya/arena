@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
@@ -12,6 +14,7 @@ enum AuthStatus { starting, signedOut, signedIn }
 class Session extends ChangeNotifier {
   Session(this.api) {
     api.client.onSessionExpired = _expired;
+    api.client.offline.addListener(_connectionChanged);
   }
 
   static const _profileKey = 'active_profile_id';
@@ -27,6 +30,68 @@ class Session extends ChangeNotifier {
   void finishIntro() {
     introDone = true;
     notifyListeners();
+  }
+
+  /// No internet right now: practice goes on, and answers wait on the phone.
+  bool get offline => api.client.offline.value;
+
+  /// Answers on this phone that the server doesn't have yet.
+  int unsent = 0;
+
+  Timer? _retry;
+  bool _sending = false;
+
+  void _connectionChanged() {
+    _retry?.cancel();
+    _retry = null;
+    if (status == AuthStatus.signedIn) {
+      if (offline) {
+        _retry = Timer.periodic(
+          const Duration(seconds: 20),
+          (_) => catchUp().ignore(),
+        );
+      } else {
+        catchUp().ignore();
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Sends saved answers, then refreshes the questions kept for offline use.
+  Future<void> catchUp() async {
+    if (_sending || status != AuthStatus.signedIn) return;
+    _sending = true;
+    try {
+      if (offline || profiles.isEmpty) await _loadAccount();
+      if (offline) return;
+      var sent = 0;
+      for (final p in profiles) {
+        sent += await api.sendSaved(p.id);
+      }
+      final p = activeProfile;
+      if (p == null) return;
+      final paid = user?.isSubscribed ?? false;
+      if (await api.offline.packIsOld(p.id, curriculum, paid)) {
+        await api.downloadPack(p.id, curriculum, paid);
+      }
+      if (sent > 0) await refreshStats();
+    } on ApiException {
+      // still offline, or the server is busy: the answers stay and are sent later
+    } finally {
+      _sending = false;
+      await _countUnsent();
+    }
+  }
+
+  Future<void> _countUnsent() async {
+    var n = 0;
+    for (final p in profiles) {
+      n += (await api.offline.queue(p.id)).length;
+    }
+    if (n != unsent) {
+      unsent = n;
+      notifyListeners();
+    }
   }
 
   AppUser? user;
@@ -102,6 +167,8 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    if (!offline) await catchUp();
+    await api.offline.forget();
     await api.client.clearTokens();
     await _storage.delete(_profileKey);
     user = null;
@@ -131,6 +198,7 @@ class Session extends ChangeNotifier {
       await _loadCurriculum();
     }
     notifyListeners();
+    catchUp().ignore();
   }
 
   Future<void> setCurriculum(String code) async {
@@ -139,6 +207,7 @@ class Session extends ChangeNotifier {
       await _storage.write('curriculum_${activeProfile!.id}', code);
     }
     notifyListeners();
+    catchUp().ignore();
   }
 
   Future<LearnStats?> refreshStats() async {
@@ -152,6 +221,7 @@ class Session extends ChangeNotifier {
   void updateStats(LearnStats s) {
     stats = s..keepHomeFrom(stats);
     notifyListeners();
+    _countUnsent().ignore();
   }
 
   Future<void> _loadCurriculum() async {
@@ -165,11 +235,6 @@ class Session extends ChangeNotifier {
             : 'ke-844');
   }
 
-  void updateUser(AppUser updated) {
-    user = updated;
-    notifyListeners();
-  }
-
   Future<void> _loadAccount() async {
     final results = await Future.wait([api.me(), api.profiles()]);
     user = results[0] as AppUser;
@@ -177,6 +242,7 @@ class Session extends ChangeNotifier {
   }
 
   void _expired() {
+    api.offline.forget().ignore();
     user = null;
     profiles = const [];
     activeProfile = null;
@@ -185,6 +251,7 @@ class Session extends ChangeNotifier {
 
   void _set(AuthStatus s) {
     status = s;
+    s == AuthStatus.signedIn ? _connectionChanged() : _retry?.cancel();
     notifyListeners();
   }
 }

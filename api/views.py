@@ -1,6 +1,5 @@
 from django.conf import settings
 from django.db.models import Q
-from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, mixins, permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
@@ -11,6 +10,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from library import pages
 from library.models import GRADE_CHOICES, Book, PastPapaer, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
@@ -32,7 +32,7 @@ def owned_profile(request, profile_id):
 
 
 class HasActiveSubscription(permissions.BasePermission):
-    message = 'An active subscription is required. Choose a plan to continue.'
+    message = 'Books and past papers are part of a paid plan.'
 
     def has_permission(self, request, view):
         if not getattr(settings, 'API_REQUIRE_SUBSCRIPTION_FOR_PDFS', True):
@@ -69,7 +69,8 @@ class LoginView(APIView):
             return Response({'detail': 'Type your email and your password.', 'code': 'missing'}, status=400)
         user, problem = signin.check(email, password, request)
         if problem:
-            return Response({'detail': problem[1], 'code': problem[0]}, status=401)
+            return Response({'detail': problem[1], 'code': problem[0]},
+                            status=429 if problem[0] == signin.LOCKED else 401)
         token = TokenObtainPairSerializer.get_token(user)
         return Response({'access': str(token.access_token), 'refresh': str(token)})
 
@@ -111,7 +112,7 @@ class ProfileViewSet(viewsets.ModelViewSet):
 # ---------------------------------------------------------------- library
 
 class _CatalogViewSet(viewsets.ReadOnlyModelViewSet):
-    """Shared list/filter/pdf behaviour for books and past papers."""
+    """Shared list/filter/read behaviour for books and past papers."""
     search_fields = ()
 
     def get_queryset(self):
@@ -129,23 +130,15 @@ class _CatalogViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(query)
         return qs
 
+    # The PDF itself is never sent: only pictures of its pages, marked with the reader's email.
     @action(detail=True, methods=['get'], permission_classes=[permissions.IsAuthenticated, HasActiveSubscription])
-    def pdf(self, request, pk=None):
-        item = self.get_object()
-        if not item.pdf_file:
-            raise Http404('This item has no PDF.')
-        try:
-            handle = item.pdf_file.open('rb')
-        except (FileNotFoundError, ValueError):
-            raise Http404('The PDF file is missing on the server.')
-        if handle.read(5) != b'%PDF-':
-            handle.close()
-            raise Http404('This file is not a PDF. Upload the PDF again in the admin.')
-        handle.seek(0)
-        response = FileResponse(handle, content_type='application/pdf')
-        response['Content-Disposition'] = f'inline; filename="{self.basename}-{item.pk}.pdf"'
-        response['Cache-Control'] = 'private, no-store'
-        return response
+    def pages(self, request, pk=None):
+        return Response({'pages': pages.shapes(self.get_object())})
+
+    @action(detail=True, methods=['get'], url_path=r'pages/(?P<number>[0-9]{1,5})', url_name='page',
+            permission_classes=[permissions.IsAuthenticated, HasActiveSubscription])
+    def page(self, request, pk=None, number=None):
+        return pages.response(self.get_object(), number, request.user)
 
 
 class BookViewSet(_CatalogViewSet):

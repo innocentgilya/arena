@@ -30,7 +30,9 @@ class _ExamsScreenState extends State<ExamsScreen> {
 
   void _load() {
     final session = context.read<Session>();
-    setState(() => _history = session.api.exams(session.activeProfile!.id));
+    setState(() {
+      _history = session.api.exams(session.activeProfile!.id);
+    });
   }
 
   Future<void> _newExam() async {

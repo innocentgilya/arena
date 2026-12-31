@@ -55,7 +55,7 @@ def stats_for(profile):
 
 
 def _touch_streak(stats, today):
-    if stats.last_active == today:
+    if stats.last_active and stats.last_active >= today:  # later: an answer saved offline on an earlier day
         return
     gap = (today - stats.last_active).days if stats.last_active else None
     if gap == 1:
@@ -69,9 +69,9 @@ def _touch_streak(stats, today):
     stats.last_active = today
 
 
-def award(profile, answered, correct, xp):
-    """Record activity for today; returns the updated LearnerStats."""
-    today = timezone.localdate()
+def award(profile, answered, correct, xp, day=None):
+    """Record activity for today, or for the day an offline answer was given; returns the LearnerStats."""
+    today = day or timezone.localdate()
     with transaction.atomic():
         stats = LearnerStats.objects.select_for_update().get_or_create(profile=profile)[0]
         day, _ = DailyActivity.objects.get_or_create(profile=profile, date=today)
@@ -163,9 +163,11 @@ def pick_exam_questions(topics, count, difficulty=None):
     return ids[:count]
 
 
-def record_attempt(profile, question, correct, step=None, exam=None, time_ms=None):
-    Attempt.objects.create(profile=profile, question=question, step=step, exam=exam,
-                           is_correct=correct, time_ms=time_ms)
+def record_attempt(profile, question, correct, step=None, exam=None, time_ms=None, client_id=None, at=None):
+    attempt = Attempt.objects.create(profile=profile, question=question, step=step, exam=exam,
+                                     is_correct=correct, time_ms=time_ms, client_id=client_id)
+    if at:
+        Attempt.objects.filter(id=attempt.id).update(created_at=at)
     Question.objects.filter(id=question.id).update(
         times_answered=F('times_answered') + 1,
         times_correct=F('times_correct') + (1 if correct else 0))

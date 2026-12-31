@@ -59,7 +59,7 @@ urlpatterns = [
     path('library/shelf/', views.shelf, name='shelf'),
     path('library/shelf/<int:book_id>/toggle/', views.toggle_shelf, name='toggle_shelf'),
     path('library/<str:kind>/<int:item_id>/', views.reader, name='reader'),
-    path('library/<str:kind>/<int:item_id>/pdf/', views.pdf, name='pdf'),
+    path('library/<str:kind>/<int:item_id>/page/<int:number>/', views.book_page, name='book_page'),
 
     path('community/', views.community, name='community'),
     path('community/<int:question_id>/', views.question, name='question'),

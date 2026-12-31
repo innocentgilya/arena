@@ -53,13 +53,13 @@ class _CompeteScreenState extends State<CompeteScreen> {
 
   void _loadBoard() {
     final session = context.read<Session>();
-    setState(
-      () => _board = session.api.leaderboard(
+    setState(() {
+      _board = session.api.leaderboard(
         session.activeProfile!.id,
         period: _period,
         scope: _scope,
-      ),
-    );
+      );
+    });
   }
 
   @override

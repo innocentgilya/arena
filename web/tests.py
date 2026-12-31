@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from learning import services
 from learning.models import Exam, LearnerStats, Question, Step, StepProgress, Topic
+from library.test_files import pdf_bytes
 from library.models import Book, UserBook
 from payments.models import Payment, SubscriptionPlan
 from social.models import AskQuestion
@@ -508,17 +509,20 @@ class WebAppTests(TestCase):
     def test_library_shelf_and_reader(self):
         book = Book.objects.create(title='Maths Form 2', author='KLB', grade='Grade 10', subject='Maths',
                                    published_date=timezone.localdate(), drive_file_id='x1')
-        book.pdf_file.save('m.pdf', ContentFile(b'%PDF-1.4 test'))
+        book.pdf_file.save('m.pdf', ContentFile(pdf_bytes()))
         self.sign_in()
         self.assertContains(self.client.get('/library/?grade=Grade 10'), 'Maths Form 2')
         self.client.post(f'/library/shelf/{book.id}/toggle/')
         self.assertTrue(UserBook.objects.filter(profile=self.profile, book=book).exists())
         self.assertContains(self.client.get('/library/shelf/'), 'Maths Form 2')
         self.assertContains(self.client.get(f'/library/books/{book.id}/'), 'Subscribe to read')
-        self.assertEqual(self.client.get(f'/library/books/{book.id}/pdf/').status_code, 404)
+        self.assertEqual(self.client.get(f'/library/books/{book.id}/page/1/').status_code, 404)
         self.subscribe()
-        res = self.client.get(f'/library/books/{book.id}/pdf/')
-        self.assertEqual(res['Content-Type'], 'application/pdf')
+        self.assertContains(self.client.get(f'/library/books/{book.id}/'), f'/library/books/{book.id}/page/2/')
+        self.assertEqual(self.client.get(f'/library/books/{book.id}/page/1/')['Content-Type'], 'image/webp')
+        self.assertEqual(self.client.get(f'/library/books/{book.id}/pdf/').status_code, 404)  # never the file
+        book.pdf_file.save('m.pdf', ContentFile(b'a picture, not a PDF'))
+        self.assertContains(self.client.get(f'/library/books/{book.id}/'), "can't be opened yet", html=False)
 
     def test_community_ask_and_answer(self):
         self.sign_in()
