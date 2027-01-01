@@ -117,8 +117,12 @@ class StudyArenaApi {
   ];
 
   /// One page as a picture, marked with the reader's email.
-  Future<Uint8List> page(LibraryItem item, int number) =>
-      client.getBytes('${item.apiPath}/${item.id}/pages/$number/');
+  /// [small] is about half the data and a little less sharp.
+  Future<Uint8List> page(LibraryItem item, int number, {bool small = false}) =>
+      client.getBytes(
+        '${item.apiPath}/${item.id}/pages/$number/',
+        query: small ? const {'small': '1'} : null,
+      );
 
   // ------------------------------------------------------------ shelf
 

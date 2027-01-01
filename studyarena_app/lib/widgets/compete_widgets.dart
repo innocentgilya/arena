@@ -10,6 +10,7 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import 'celebration.dart';
 import 'common.dart';
+import 'net_picture.dart';
 
 String minutesSeconds(int? seconds) => seconds == null
     ? ''
@@ -383,7 +384,7 @@ class BoardTile extends StatelessWidget {
                 backgroundColor: scheme.primaryContainer,
                 foregroundImage: row.picture == null
                     ? null
-                    : NetworkImage(row.picture!),
+                    : netPicture(row.picture!),
                 child: Text(
                   row.name.isEmpty ? '?' : row.name[0].toUpperCase(),
                   style: TextStyle(

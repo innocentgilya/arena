@@ -7,12 +7,14 @@ By ticking the box when you create an account, or by using the StudyArena websit
 - you are 18 or older, or your parent or guardian has read these terms and agrees to them for you.
 A parent or guardian who opens an account, adds a learner or lets a child use StudyArena agrees to these terms for themselves and for that child.
 The Privacy Policy, the plan details shown when you pay, and the rules shown for an exam, challenge or tournament are part of these terms.
+If you accept for a school or another organisation, you confirm that you have its permission to do so, and these terms bind it too.
 Accepting electronically has the same effect as a signature, as far as the law allows. We keep a record of the version you accepted and when.
+These terms replace any earlier general terms between you and StudyArena.
 If you do not agree with these terms, please do not create an account or use the Platform.
 
 # About StudyArena
 StudyArena is a study platform for learners in Kenya. It offers practice questions with worked answers, notes, exams, challenges, tournaments, a library and a community where learners help each other.
-In these terms, "Account Holder" means the person who opens the account; "Learner" means a person using a profile on that account; "Plan" means a paid period of access; and "Content" means anything a user posts or uploads.
+In these terms, "User" means anyone who uses the Platform; "Account Holder" means the person who opens the account; "Learner" means a person using a profile on that account; "Plan" means a paid period of access; and "Content" means anything a user posts or uploads.
 Subjects, topics and features differ by class and may change. Some are still being added, and the Platform shows what is available now.
 
 # Changes to these terms
@@ -26,9 +28,10 @@ You must use StudyArena lawfully and fairly. You must not:
 - use another person's account or payment method without permission;
 - bully, harass, threaten, exploit or discriminate against anyone;
 - ask a Learner for personal contact details, or try to move a conversation with a child off the Platform;
-- cheat in exams, challenges or tournaments, use extra accounts, or manipulate XP, rankings or trophies;
+- cheat in exams, challenges or tournaments, use extra accounts, or manipulate XP, rankings, ratings or trophies;
+- use another User's details for anything except learning together on the Platform;
 - share questions from an exam or challenge while it is still open;
-- copy, scrape, sell or republish our questions, notes, books or papers without written permission;
+- copy, scrape, sell, reverse engineer or republish the Platform, our questions, notes, books or papers without written permission;
 - introduce harmful code, probe or bypass our security, overload our systems or send spam; or
 - open another account to get around a restriction.
 
@@ -37,13 +40,14 @@ StudyArena supports learning at school. It does not replace a school, a teacher 
 StudyArena is not part of, or endorsed by, KNEC, KICD or the Ministry of Education. Our exams are practice exams and carry no official grade.
 We work to keep questions, answers and notes correct. Some are drafted with the help of AI tools and reviewed before Learners see them. Mistakes can still happen, so please use "Report a problem" when you find one.
 We do not promise any particular grade, mark or exam result.
+Learners in the community are independent Users. They do not work for StudyArena, and an answer from another Learner is not checked by us unless we say so.
 
 # Your account
 Give correct information and keep it up to date, including an email address that you can open. We use it for password resets and important messages.
 Keep your password private. Anyone with it can use the account and see every profile on it.
 Tell us at once if you think someone else has used your account. We will help you secure it. We are not responsible for loss caused by a shared or poorly protected password, except where we contributed to it.
+To protect your account, we make you wait before trying again after several wrong passwords.
 Each profile is for one Learner. Your Plan sets how many profiles you may have.
-We may limit, suspend or close an account that gives false information, breaks these terms or puts others at risk. Where it is safe and lawful, we will tell you why and give you a chance to reply.
 
 # Parents and guardians
 If a Learner is under 18, a parent or guardian must agree before the Learner uses StudyArena, and is responsible for supervising that use.
@@ -51,11 +55,13 @@ You may ask us at any time to show, correct or delete your child's information, 
 Help your child choose a username that is not their full name, phone number or address.
 Please speak to your child about being kind online, and tell us about anything that worries you.
 
-# Learners
+# Learners and the community
 Do your own work in exams, challenges and tournaments. You get one attempt at each unless the Platform says otherwise.
 Be kind and helpful in the community. Explain how to reach an answer, not only the answer.
 Never post your phone number, home address, passwords or private photos.
 If a message or post makes you uncomfortable, tell a parent, guardian or teacher, and email us.
+We do not allow abuse, harassment, exploitation or violence. While we look into a report, we may hide the post or suspend the account. We will hear from the person reported before we make a final decision, unless a child could be harmed by waiting.
+Keep study conversations on StudyArena. We cannot check or act on what is said on other apps.
 
 # What you post
 You keep ownership of your Content. You confirm that it is yours to share and that it is not false, hateful, obscene, copied without permission or private to someone else.
@@ -65,8 +71,11 @@ We may remove Content that breaks these terms. To report Content, email info@stu
 We may keep records needed to investigate abuse or settle a dispute, and may work with parents, schools or the authorities to protect a child, as the law allows.
 
 # Plans and payments
-Some features are free and others need a Plan. The plans page lists what is free. The price in Kenya shillings, the number of days and the number of profiles are shown before you pay.
-Payments are handled by Paystack, using M-Pesa, card or another method it offers. Pay only through the Platform. We never ask you to send money to a personal number.
+Every account starts on the Free plan, with no payment needed. Other features need a paid Plan. The plans page lists what each one includes. We may change what is free, but we will tell you first if we take something away.
+The price in Kenya shillings, the number of days and the number of profiles are shown before you pay.
+Payments are handled by Paystack, using M-Pesa, card or another method it offers. Plans are not sold inside the phone app.
+Pay only through the Platform. We never ask for cash or for money sent to a personal number, and we cannot trace or refund money paid that way. If someone asks you for it, tell us.
+Keep your payment reference as proof of payment. The price shown before you pay is the full price, with no hidden charges from us.
 A Plan starts when Paystack confirms the payment and lasts for the number of days shown.
 Plans do not renew by themselves, and we do not charge you again without your action. If you renew early, the new days are added after your current Plan ends.
 When a Plan ends, the account moves to the free features. Learners keep their profiles, scores, streaks and trophies.
@@ -89,33 +98,72 @@ We may correct a score, remove a question that has a mistake, or remove a result
 Where a prize is offered, the event page describes it. We may check the winner's identity, and will need a parent or guardian to agree if the winner is under 18.
 XP, streaks, levels and trophies have no cash value and cannot be sold or transferred.
 
+# Books and past papers
+Books and past papers belong to their authors and publishers. Your Plan lets you read them on the Platform while it is active. It does not give you a copy to keep.
+You must not download, copy, screenshot, photograph, print, record, share or sell their pages, or try to get around the protection on them.
+Each page shows the account's email address and the date, so a shared page can be traced to the account it came from.
+If pages are shared from your account, we may close it and give the publisher the information the law allows, so that they can protect their rights.
+A publisher may withdraw a book or paper, so the library can change.
+
+# The phone app and offline practice
+We give you a personal, limited permission to use the app. You cannot sell it or pass it to someone else, and it ends when your account closes.
+If you get the app from Google Play or the App Store, the store's own terms also apply to the download. These terms are between you and us, not the store, and the store does not provide support for StudyArena.
+You need a suitable device, up-to-date software and an internet connection for most features.
+The app keeps some practice questions on the phone so that Learners can practise offline. Exams, challenges, tournaments, books and some questions need the internet.
+Answers given offline are saved on that phone and count once they reach us. Connect often, because answers sent late may miss a streak or a weekly table. Answers that have not been sent are lost if the app is removed or the phone is lost.
+
 # Our content
 The StudyArena name, logo, design, questions, notes and software belong to us or to those who license them to us.
-You may use them for personal study, or for teaching your own class. You may not sell or republish them.
+You may use them for personal study, or for teaching your own class. You may not sell or republish them, remove ownership notices, copy the Platform onto another site, or use our name or logo without written permission.
 If you believe something on StudyArena uses your work without permission, email us with the details and we will look into it.
 
 # Availability
 We aim to keep StudyArena running, but it may be unavailable at times for maintenance, internet problems or reasons outside our control.
+Payment, hosting, email and app store services are run by other companies with their own terms, and we do not control them.
+We may change, pause or remove a feature for safety, legal or business reasons. We will give reasonable notice where we can, and try not to interrupt an exam that is open.
 Your mobile data and internet costs are your own.
 If a fault affects a timed exam, tell us as soon as you can and we will look for a fair solution.
 
 # Our responsibility to you
 We will provide StudyArena with reasonable care and skill.
-As far as the law allows, we are not responsible for indirect loss, for exam results, or for what other users do. Our total responsibility for any claim is limited to the amount you paid us in the 12 months before it arose.
+Apart from that, and from anything the law adds that cannot be removed, we do not promise that every question, post or User is accurate, safe or right for your purpose.
+As far as the law allows, we are not responsible for:
+- exam results, or decisions made by a school;
+- what other Users or other companies do, except where the law makes us responsible;
+- loss of profit, business or data, or indirect loss that could not reasonably have been expected; or
+- delay or loss caused by events outside our reasonable control.
+As far as the law allows, our total responsibility for any claim is limited to the amount you paid us in the 12 months before it arose.
 Nothing in these terms limits responsibility for fraud, for death or injury caused by negligence, or for anything else the law does not allow us to limit.
 
 # Your responsibility to us
 An Account Holder aged 18 or older agrees to cover reasonable losses and third-party claims against StudyArena caused by their unlawful conduct, their Content or their serious breach of these terms, but not to the extent that we caused the loss.
 
-# Closing your account
+# Suspending or closing an account
+We may remove Content, or limit, suspend or close an account, if someone:
+- gives false or misleading information;
+- breaks these terms or the law;
+- puts a child or another User at risk;
+- cheats, commits fraud or reverses a payment without good reason; or
+- opens a new account after we have closed theirs.
+Where it is safe and lawful, we will tell you why. If you disagree, you may appeal by emailing info@studyarena.co.ke within 14 days. A person will look at it again and reply.
 You may close your account at any time by emailing info@studyarena.co.ke from your account email.
 If we close your account although you have not broken these terms, we will refund the unused days of your Plan.
-Terms that should continue after closure, such as those on payments, our content and disputes, stay in force.
+Terms that should continue after closure, such as those on payments, our content, responsibility and disputes, stay in force.
 
 # Law and disputes
 These terms follow the laws of Kenya.
-If something goes wrong, email us first. We will try to settle it with you within 30 days.
-If we cannot agree, either of us may use mediation or go to the courts of Kenya. You may also complain to a consumer or data protection authority at any time.
+If something goes wrong, either of us must first tell the other in writing, and we will both try in good faith to settle it. You can write to us at info@studyarena.co.ke
+If it is not settled within 30 days of that message, either of us may use mediation or go to the courts of Kenya. You may also complain to a consumer or data protection authority at any time.
+
+# Messages and notices
+We send important messages to your account email or show them on the Platform. Please keep your email address up to date.
+If a message cannot reach you because the address is wrong or no longer works, we treat it as sent, as far as the law allows.
+Our records of payments, answers, posts and accepted terms may be used to settle a dispute, as the Privacy Policy explains.
+
+# General
+If a court finds that one part of these terms is not valid, the rest still applies.
+If we do not act on a breach straight away, we can still act on it later.
+You may not transfer your account to someone else without our agreement. If StudyArena is transferred to another company, these terms continue and we will tell you.
 
 # Contact us
 Gilvasoft Company Limited, operator of StudyArena. Email: info@studyarena.co.ke

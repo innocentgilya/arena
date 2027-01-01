@@ -1,8 +1,10 @@
+import io
 import json
 import re
 import shutil
 import tempfile
 from datetime import timedelta
+from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -12,9 +14,10 @@ from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from PIL import Image
 
-from learning import services
-from learning.models import Exam, LearnerStats, Question, Step, StepProgress, Topic
+from learning import achievements, services
+from learning.models import Exam, LearnerStats, Question, Step, StepProgress, Subject, Topic
 from library.test_files import pdf_bytes
 from library.models import Book, UserBook
 from payments.models import Payment, SubscriptionPlan
@@ -506,6 +509,73 @@ class WebAppTests(TestCase):
 
     # ------------------------------------------------------------ library and community
 
+    def test_uploaded_pictures_are_made_small(self):
+        big = io.BytesIO()
+        photo = Image.effect_noise((2400, 3200), 60).convert('RGB')
+        exif = Image.Exif()
+        exif[0x010F] = 'SecretCamera'
+        photo.save(big, 'JPEG', quality=95, exif=exif)
+        book = Book.objects.create(title='Big', author='KLB', grade='10', subject='Maths', drive_file_id='big',
+                                   published_date=timezone.localdate(), book_cover=ContentFile(big.getvalue(), 'My cover.JPG'))
+        self.assertTrue(book.book_cover.name.endswith('.webp'), book.book_cover.name)
+        self.assertLess(book.book_cover.size, big.tell() / 10)
+        with book.book_cover.open('rb') as f:
+            saved = f.read()
+        self.assertEqual(Image.open(io.BytesIO(saved)).size, (480, 640))
+        self.assertNotIn(b'SecretCamera', saved)
+        name = book.book_cover.name
+        book.title = 'Same picture'
+        book.save()
+        self.assertEqual(book.book_cover.name, name)  # not squeezed again
+
+    def test_old_pictures_can_be_shrunk_and_originals_stay(self):
+        big = io.BytesIO()
+        Image.effect_noise((1500, 1500), 60).save(big, 'PNG')
+        storage = Profile._meta.get_field('profile_picture').storage
+        old = storage.save('profile_pictures/old.png', ContentFile(big.getvalue()))
+        Profile.objects.filter(pk=self.profile.pk).update(profile_picture=old)
+        call_command('shrink_pictures', dry_run=True, stdout=io.StringIO())
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.profile_picture.name, old)
+        call_command('shrink_pictures', stdout=io.StringIO())
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.profile_picture.name.endswith('.webp'))
+        self.assertLess(self.profile.profile_picture.size, 100_000)
+        self.assertTrue(storage.exists(old))
+
+    def test_pages_are_zipped_but_pictures_are_not(self):
+        self.sign_in()
+        res = self.client.get('/learn/', headers={'accept-encoding': 'gzip'})
+        self.assertEqual(res['Content-Encoding'], 'gzip')
+
+    def test_every_icon_is_in_our_own_font(self):
+        folder = Path(__file__).parent
+        css = (folder / 'static/web/icons/icons.css').read_text()
+        names = {t.icon for t in achievements.TROPHIES} | set(Subject.objects.values_list('icon', flat=True))
+        for f in [*folder.rglob('*.html'), *(folder / 'static/web').glob('*.js')]:
+            names |= set(re.findall(r'\bph-([a-z][a-z0-9-]*)', f.read_text())) - {'fill', 'bold'}
+            names |= set(re.findall(r"icon='([a-z-]+)'", f.read_text()))
+        missing = sorted(n for n in names if f'.ph-{n}:before' not in css)
+        self.assertEqual(missing, [], 'Run: python tools/make_icons.py')
+
+    def test_data_saver_makes_book_pages_smaller(self):
+        book = Book.objects.create(title='B', author='KLB', grade='10', subject='Maths', drive_file_id='s1',
+                                   published_date=timezone.localdate())
+        book.pdf_file.save('m.pdf', ContentFile(pdf_bytes()))
+        self.sign_in()
+        self.subscribe()
+
+        def width(**headers):
+            res = self.client.get(f'/library/books/{book.id}/page/1/', headers=headers)
+            self.assertNotIn('Content-Encoding', res)
+            return Image.open(io.BytesIO(res.content)).width
+        self.assertEqual(width(**{'accept-encoding': 'gzip'}), 1200)
+        self.assertEqual(width(**{'save-data': 'on'}), 800)  # the browser's own setting
+        self.client.post('/settings/data-saver/', {'saver': 'off'})
+        self.assertEqual(width(**{'save-data': 'on'}), 1200)
+        self.client.post('/settings/data-saver/', {'saver': 'on'})
+        self.assertEqual(width(), 800)
+
     def test_library_shelf_and_reader(self):
         book = Book.objects.create(title='Maths Form 2', author='KLB', grade='Grade 10', subject='Maths',
                                    published_date=timezone.localdate(), drive_file_id='x1')
@@ -913,7 +983,7 @@ class WebAppTests(TestCase):
 
     def test_landing_shows_every_device(self):
         page = self.client.get('/')
-        for text in ('Start on your phone. Finish on the laptop.', 'device-tablet.jpg', 'device-laptop.jpg', 'iPhone'):
+        for text in ('Start on your phone. Finish on the laptop.', 'device-tablet.webp', 'device-laptop.webp', 'iPhone'):
             self.assertContains(page, text)
 
     def test_landing_plans_come_from_the_database(self):

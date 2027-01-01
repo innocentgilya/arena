@@ -4,7 +4,7 @@
 {% block wrapclass %} home{% endblock %}
 {% block hero %}
 <section class="hero home-hero">
-  <div class="hero-photo"><img src="{% static 'web/img/device-laptop.jpg' %}" alt=""></div>
+  <div class="hero-photo"><img src="{% static 'web/img/device-laptop.webp' %}" alt=""></div>
   <div class="hero-copy">
     <p class="kicker">{{ greeting }}, {{ first_name }}</p>
     <h1>Day {{ stats.streak|default:1 }}. {% if hero %}{% if hero.count %}<span class="lime">{{ hero.count }} question{{ hero.left|pluralize }}</span> from <span class="mark">{{ hero.goal }}</span>{% else %}<span class="lime">Keep going</span> to <span class="mark">{{ hero.goal }}</span>{% endif %}{% else %}<span class="lime">Well</span> <span class="mark">done</span>{% endif %}</h1>

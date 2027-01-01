@@ -4,7 +4,7 @@ import io
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
 
-SIDE = 512                    # saved size, in pixels
+SIDE = 320                    # saved size, in pixels: twice the biggest circle it is shown in
 MAX_BYTES = 12 * 1024 * 1024
 MAX_ZOOM = 4                  # the same limit as the slider
 

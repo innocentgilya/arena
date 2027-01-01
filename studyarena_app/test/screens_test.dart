@@ -20,6 +20,7 @@ import 'package:studyarena/screens/topic_path_screen.dart';
 import 'package:studyarena/screens/tournaments_screen.dart';
 import 'package:studyarena/screens/trophies_screen.dart';
 import 'package:studyarena/widgets/brand.dart';
+import 'package:studyarena/widgets/net_picture.dart';
 
 import 'support.dart';
 
@@ -183,6 +184,18 @@ void main() {
       expect(find.textContaining('could not protect the book'), findsOneWidget);
       expect(server.calls.where((c) => c.startsWith('books/')), isEmpty);
     });
+  });
+
+  test('pictures are remembered by address, whatever the signed link says', () {
+    final a = netPicture('https://x.co/covers/a.webp?Signature=1');
+    final b = netPicture('https://x.co/covers/a.webp?Signature=2');
+    expect(a, b);
+    expect(netPicture('https://x.co/covers/b.webp'), isNot(b));
+    // book pages must never be stored
+    expect(
+      File('lib/screens/reader_screen.dart').readAsStringSync(),
+      isNot(contains('netPicture')),
+    );
   });
 
   test('the app never sells: no prices, no pay links, no "renew"', () {

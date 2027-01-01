@@ -138,7 +138,8 @@ class _CatalogViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=['get'], url_path=r'pages/(?P<number>[0-9]{1,5})', url_name='page',
             permission_classes=[permissions.IsAuthenticated, HasActiveSubscription])
     def page(self, request, pk=None, number=None):
-        return pages.response(self.get_object(), number, request.user)
+        return pages.response(self.get_object(), number, request.user,
+                              small=request.query_params.get('small') == '1')
 
 
 class BookViewSet(_CatalogViewSet):

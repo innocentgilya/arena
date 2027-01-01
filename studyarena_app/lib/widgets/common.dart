@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/models.dart';
+import 'net_picture.dart';
 
 /// Keeps forms and lists readable on wide tablet and desktop screens.
 class CenteredBody extends StatelessWidget {
@@ -115,8 +116,8 @@ class CoverImage extends StatelessWidget {
       ),
     );
     if (item.coverUrl == null) return fallback;
-    return Image.network(
-      item.coverUrl!,
+    return Image(
+      image: netPicture(item.coverUrl!),
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => fallback,
     );

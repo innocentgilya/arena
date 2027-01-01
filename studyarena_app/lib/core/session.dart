@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
 import 'key_store.dart';
@@ -18,6 +20,7 @@ class Session extends ChangeNotifier {
   }
 
   static const _profileKey = 'active_profile_id';
+  static const _saverKey = 'data_saver';
   static const _storage = KeyStore();
 
   final StudyArenaApi api;
@@ -37,6 +40,40 @@ class Session extends ChangeNotifier {
 
   /// Answers on this phone that the server doesn't have yet.
   int unsent = 0;
+
+  /// Smaller book pages, and practice questions downloaded on Wi-Fi only.
+  bool dataSaver = false;
+
+  /// When the offline questions were last downloaded; null when there are none.
+  DateTime? questionsSavedAt;
+
+  /// Replaced in tests.
+  Future<bool> Function() onWifi = _onWifi;
+
+  static Future<bool> _onWifi() async {
+    try {
+      final now = await Connectivity().checkConnectivity();
+      return now.contains(ConnectivityResult.wifi) ||
+          now.contains(ConnectivityResult.ethernet);
+    } catch (_) {
+      return false; // can't tell, so don't spend mobile data
+    }
+  }
+
+  Future<void> setDataSaver(bool on) async {
+    dataSaver = on;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool(_saverKey, on);
+    if (!on) catchUp().ignore();
+  }
+
+  /// Asked for by hand, so it downloads on any connection.
+  Future<void> downloadQuestions() async {
+    final p = activeProfile!;
+    await api.downloadPack(p.id, curriculum, user?.isSubscribed ?? false);
+    questionsSavedAt = await api.offline.packSavedAt(p.id);
+    notifyListeners();
+  }
 
   Timer? _retry;
   bool _sending = false;
@@ -71,7 +108,8 @@ class Session extends ChangeNotifier {
       final p = activeProfile;
       if (p == null) return;
       final paid = user?.isSubscribed ?? false;
-      if (await api.offline.packIsOld(p.id, curriculum, paid)) {
+      if (await api.offline.packIsOld(p.id, curriculum, paid) &&
+          (!dataSaver || await onWifi())) {
         await api.downloadPack(p.id, curriculum, paid);
       }
       if (sent > 0) await refreshStats();
@@ -80,6 +118,12 @@ class Session extends ChangeNotifier {
     } finally {
       _sending = false;
       await _countUnsent();
+      final p = activeProfile;
+      final at = p == null ? null : await api.offline.packSavedAt(p.id);
+      if (at != questionsSavedAt) {
+        questionsSavedAt = at;
+        notifyListeners();
+      }
     }
   }
 
@@ -105,6 +149,8 @@ class Session extends ChangeNotifier {
   String curriculum = 'ke-844';
 
   Future<void> start() async {
+    dataSaver =
+        (await SharedPreferences.getInstance()).getBool(_saverKey) ?? false;
     await api.client.loadTokens();
     if (!api.client.hasSession) {
       _set(AuthStatus.signedOut);

@@ -114,6 +114,27 @@ void main() {
     );
   });
 
+  test('Data saver waits for Wi-Fi, unless asked by hand', () async {
+    int downloads() => server.calls.where((c) => c == 'learn/offline/').length;
+    var wifi = false;
+    session.onWifi = () async => wifi;
+    await session.setDataSaver(true);
+    await session.api.offline.expirePack(1);
+    final before = downloads();
+    await session.catchUp();
+    expect(downloads(), before);
+    await session.downloadQuestions();
+    expect(downloads(), before + 1);
+    await session.api.offline.expirePack(1);
+    wifi = true;
+    await session.catchUp();
+    expect(downloads(), before + 2);
+
+    final again = Session(session.api); // the choice is remembered
+    await again.start();
+    expect(again.dataSaver, isTrue);
+  });
+
   test('typed answers are marked as the server marks them', () {
     final q = {'kind': 'numeric', 'answer': '0.75', 'tolerance': 0.001};
     expect(Offline.isCorrect(q, null, '3/4'), isTrue);

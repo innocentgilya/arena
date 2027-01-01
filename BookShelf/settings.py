@@ -82,7 +82,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # sends its own zipped copies
+    'web.middleware.Compress',
     'django.contrib.sessions.middleware.SessionMiddleware', 
     'user_sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -188,7 +189,9 @@ STORAGES = {
     'staticfiles': {'BACKEND': 'web.storage.StaticStorage'},
 }
 if GS_BUCKET_NAME:
-    STORAGES['default'] = {'BACKEND': 'storages.backends.gcloud.GoogleCloudStorage'}
+    STORAGES['default'] = {'BACKEND': 'web.uploads.UploadStorage'}
+    # names never repeat (see GS_FILE_OVERWRITE), so a picture can be kept for a long time
+    GS_OBJECT_PARAMETERS = {'cache_control': 'private, max-age=2592000'}
     GS_DEFAULT_ACL = None            # the bucket uses uniform access; nothing is public
     GS_QUERYSTRING_AUTH = True       # signed links for images
     GS_EXPIRATION = timedelta(hours=2)

@@ -1084,13 +1084,31 @@ def reader(request, kind, item_id):
     })
 
 
+SAVER = 'data_saver'
+
+
+def _saves_data(request):
+    """The Settings switch; until it is touched, the browser's own data saver decides."""
+    choice = request.COOKIES.get(SAVER)
+    return choice == 'on' if choice else request.headers.get('Save-Data', '').lower() == 'on'
+
+
+@signed_in
+@require_POST
+def set_data_saver(request):
+    res = redirect(reverse('web:account') + '#data')
+    res.set_cookie(SAVER, 'on' if request.POST.get('saver') == 'on' else 'off', max_age=365 * 24 * 3600,
+                   samesite='Lax', secure=not settings.DEBUG, httponly=True)
+    return res
+
+
 @profile_required
 def book_page(request, kind, item_id, number):
     """One page as a picture. The PDF itself is never sent, so there is nothing to download."""
     model = CATALOG.get(kind)
     if model is None or not _can_read(request.user):
         raise Http404
-    return pages.response(get_object_or_404(model, id=item_id), number, request.user)
+    return pages.response(get_object_or_404(model, id=item_id), number, request.user, small=_saves_data(request))
 
 
 # ---------------------------------------------------------------- community (Q&A)
@@ -1142,7 +1160,7 @@ def account(request):
         'stats': services.stats_payload(request.profile),
         'goals': [(5, 'Casual'), (10, 'Regular'), (20, 'Serious'), (40, 'Intense')],
         'curricula': Curriculum.objects.filter(is_active=True),
-        'syllabus': _curriculum(request, request.profile),
+        'syllabus': _curriculum(request, request.profile), 'saves_data': _saves_data(request),
     })
 
 

@@ -81,6 +81,7 @@ urlpatterns = [
     path('review/level/', views.review_level, name='review_level'),
 
     path('account/', views.account, name='account'),
+    path('settings/data-saver/', views.set_data_saver, name='set_data_saver'),
     path('plans/', views.plans, name='plans'),
     path('plans/verify/', views.plans_verify, name='plans_verify'),
 ]

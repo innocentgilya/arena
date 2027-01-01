@@ -59,7 +59,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (_pages.length > _keep) {
       _pages.removeWhere((k, _) => (k - i).abs() > _keep ~/ 2);
     }
-    return _pages[i] ??= context.read<Session>().api.page(item, i + 1);
+    final session = context.read<Session>();
+    return _pages[i] ??= session.api.page(
+      item,
+      i + 1,
+      small: session.dataSaver,
+    );
   }
 
   @override

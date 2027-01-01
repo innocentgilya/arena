@@ -16,6 +16,7 @@ dj-database-url==3.1.2
 django-storages[google]==1.14.6
 python-decouple==3.8
 whitenoise==6.12.0
+brotli==1.2.1  # smaller CSS and JavaScript than gzip
 pillow==12.3.0
 openpyxl==3.1.5
 pypdfium2==5.16.1  # draws book pages as pictures, so PDFs never leave the server

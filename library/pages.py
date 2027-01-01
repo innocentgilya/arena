@@ -14,7 +14,8 @@ from django.http import Http404, HttpResponse
 from django.utils import timezone
 from PIL import Image, ImageDraw, ImageFont
 
-WIDTH = 1200               # sharp on a phone, light on data
+WIDTH, QUALITY = 1200, 72       # sharp on a phone, light on data
+SMALL, SMALL_QUALITY = 800, 45  # Data saver
 COPIES = Path(tempfile.gettempdir()) / 'studyarena-pdfs'
 COPIES_LIMIT = 150 * 1024 * 1024  # on Cloud Run this folder uses memory
 
@@ -73,7 +74,7 @@ def shapes(item):
     return [round(h / w, 4) if w else 1.414 for w, h in sizes]
 
 
-def picture(item, number, reader):
+def picture(item, number, reader, small=False):
     """Page `number` (from 1) as a WebP picture, marked with who is reading."""
     with _lock:
         doc = _open(item)
@@ -81,17 +82,18 @@ def picture(item, number, reader):
             if not 1 <= number <= len(doc):
                 raise Http404('There is no such page.')
             page = doc[number - 1]
-            scale = WIDTH / (page.get_width() or WIDTH)
+            scale = (SMALL if small else WIDTH) / (page.get_width() or WIDTH)
             image = page.render(scale=scale).to_pil().convert('RGB').copy()
         finally:
             doc.close()
     out = io.BytesIO()
-    _mark(image, f'{reader}  {timezone.localdate():%d/%m/%Y}').save(out, 'WEBP', quality=72, method=2)
+    _mark(image, f'{reader}  {timezone.localdate():%d/%m/%Y}').save(
+        out, 'WEBP', quality=SMALL_QUALITY if small else QUALITY, method=2)
     return out.getvalue()
 
 
 def _mark(image, text):
-    font = ImageFont.load_default(30)
+    font = ImageFont.load_default(image.width // 40)
     left, top, right, bottom = font.getbbox(text)
     tile = Image.new('L', (right + 160, 300), 0)
     ImageDraw.Draw(tile).text((40, 120), text, font=font, fill=44)
@@ -106,7 +108,7 @@ def _mark(image, text):
     return image
 
 
-def response(item, number, user):
-    res = HttpResponse(picture(item, int(number), user.email), content_type='image/webp')
+def response(item, number, user, small=False):
+    res = HttpResponse(picture(item, int(number), user.email, small), content_type='image/webp')
     res['Cache-Control'] = 'private, no-store'
     return res

@@ -117,9 +117,9 @@ class ApiClient {
   Future<dynamic> delete(String path) =>
       _json(() => _http.delete(_uri(path), headers: _headers()));
 
-  Future<Uint8List> getBytes(String path) async {
+  Future<Uint8List> getBytes(String path, {Map<String, String>? query}) async {
     final res = await _withRefresh(
-      () => _http.get(_uri(path), headers: _headers(json: false)),
+      () => _http.get(_uri(path, query), headers: _headers(json: false)),
     );
     _throwIfError(res);
     return res.bodyBytes;

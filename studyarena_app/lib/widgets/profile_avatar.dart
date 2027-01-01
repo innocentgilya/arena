@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/models.dart';
+import 'net_picture.dart';
 
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({super.key, required this.profile, this.radius = 24});
@@ -15,7 +16,7 @@ class ProfileAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: scheme.primaryContainer,
-      foregroundImage: url == null ? null : NetworkImage(url),
+      foregroundImage: url == null ? null : netPicture(url),
       child: Text(
         profile.initials,
         style: TextStyle(

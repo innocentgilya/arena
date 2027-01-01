@@ -16,8 +16,9 @@ Learner profiles: name, username, school and class, and a photo if you choose to
 Learning activity: answers, scores, time taken, topics and levels, streaks, XP, trophies, exam reminders, saved books, likes and ratings.
 What you post: community questions and answers, pictures you attach, and problems you report.
 Payments: the plan, amount, date, payment reference and method, such as M-Pesa or card. You enter your card or M-Pesa details with Paystack. We never see your card number or M-Pesa PIN.
+Answers given offline: the phone app keeps them, with some practice questions, on the phone until it can send them to us.
 Technical details: your IP address, the type of browser or device, and the time you signed in or used the service.
-We do not ask for ID numbers, health information or your precise location. When you add a profile photo on the website, we remove hidden details such as where it was taken.
+We do not ask for ID numbers, health information or your precise location. When you add a photo, we remove hidden details such as where it was taken.
 
 # Why we use it
 To provide the service you signed up for: running your account, marking answers, choosing the next level, showing progress and processing payments.
@@ -32,17 +33,18 @@ Rankings show a learner's username, class or score, and their school unless it i
 In the community, others can see your username, your photo if you added one, and what you wrote.
 Your email address, your payments and your full learning record are not shown to other learners.
 Everyone using the same account can see all the profiles on it.
+Pages of books and past papers show your account email, so that copied pages can be traced. Anyone you show a page to can see it. If pages are copied unlawfully, we may share what the law allows with the publisher.
 
 # Who we share it with
 We do not sell personal information.
 Paystack processes payments. We send it your account email, the amount and a payment reference.
 Google Cloud hosts our website, database and uploaded files. An email provider delivers our messages.
-Google Fonts, jsDelivr and unpkg supply the fonts, icons and maths symbols on our pages. Your browser contacts them directly, so they receive your IP address.
+Google Fonts and jsDelivr supply the fonts and maths symbols on our pages. Your browser contacts them directly, so they receive your IP address.
 Our authorised staff can see information when they need it to give support, check questions or keep the service safe.
 We may share information when the law requires it, to protect a child or another person from harm, or if the business is transferred, in which case this policy continues to protect you.
 
 # Where it is kept
-Our providers may store or handle information outside Kenya, including in South Africa, Europe and the United States. We use providers that commit to protecting it, and we follow the Data Protection Act's rules on sending information abroad.
+Our providers may store or handle information outside Kenya, including in Belgium, elsewhere in Europe and the United States. We use providers that commit to protecting it, and we follow the Data Protection Act's rules on sending information abroad.
 
 # How long we keep it
 We keep account and learning information while the account is open.
@@ -55,7 +57,7 @@ We use encrypted connections, scrambled passwords, limited staff access and back
 If a breach is likely to put you at real risk of harm, we will report it to the Data Commissioner within 72 hours of learning about it, and tell you as soon as we reasonably can.
 
 # Cookies
-We use only the cookies the site needs: one keeps you signed in and one protects forms from misuse. Your browser also remembers whether you turned sounds off.
+We use only the cookies the site needs: one keeps you signed in, one protects forms from misuse and, if you use the Data saver switch, one remembers your choice. Your browser also remembers whether you turned sounds off.
 We do not use advertising or tracking cookies.
 
 # Your rights

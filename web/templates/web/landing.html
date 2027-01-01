@@ -14,7 +14,7 @@
   <a class="lp-signin" href="{% url 'web:signin' %}">Sign in</a>
 </nav>
 <header class="lp-hero" id="top">
-  <img class="bg" src="{% static 'web/img/groupStudying.jpg' %}" alt="">
+  <img class="bg" src="{% static 'web/img/groupStudying.webp' %}" alt="">
   <div class="lp-hero-copy">
     <p class="kicker">Kenyan maths · 8-4-4 and CBC</p>
     <h1><span class="sr">Practice makes perfect. </span><span aria-hidden="true">Practice<br><span class="lime">makes perfect</span></span></h1>
@@ -30,7 +30,7 @@
 
 <main>
 <section class="lp-section lp-two" id="why">
-  <img class="lp-photo reveal" src="{% static 'web/img/boyStudying.jpg' %}" alt="A student with headphones revising from a book" loading="lazy">
+  <img class="lp-photo reveal" src="{% static 'web/img/boyStudying.webp' %}" alt="A student with headphones revising from a book" loading="lazy">
   <div>
     <p class="kicker">Why StudyArena</p>
     <h2>Revision that shows you what to fix</h2>
@@ -93,9 +93,9 @@
   <p class="kicker">One account, every screen</p>
   <h2>Start on your phone. Finish on the laptop.</h2>
   <ul class="lp-devices">
-    <li><img src="{% static 'web/img/device-phone.jpg' %}" alt="A student using a phone" loading="lazy"><h3>Phone</h3><p>A quick level on the bus or before school. Android and iPhone apps are coming soon.</p></li>
-    <li><img src="{% static 'web/img/device-tablet.jpg' %}" alt="A boy using a tablet" loading="lazy"><h3>Tablet</h3><p>Big, clear working for longer sessions. iPad and Android apps are coming soon.</p></li>
-    <li><img src="{% static 'web/img/device-laptop.jpg' %}" alt="A student using a laptop" loading="lazy"><h3>Laptop</h3><p>Timed exams and full mock papers. <a href="{% url 'web:signup' %}">Open the web app</a>.</p></li>
+    <li><img src="{% static 'web/img/device-phone.webp' %}" alt="A student using a phone" loading="lazy"><h3>Phone</h3><p>A quick level on the bus or before school. Android and iPhone apps are coming soon.</p></li>
+    <li><img src="{% static 'web/img/device-tablet.webp' %}" alt="A boy using a tablet" loading="lazy"><h3>Tablet</h3><p>Big, clear working for longer sessions. iPad and Android apps are coming soon.</p></li>
+    <li><img src="{% static 'web/img/device-laptop.webp' %}" alt="A student using a laptop" loading="lazy"><h3>Laptop</h3><p>Timed exams and full mock papers. <a href="{% url 'web:signup' %}">Open the web app</a>.</p></li>
   </ul>
 </section>
 
@@ -111,7 +111,7 @@
     </div>
     {% if cheapest %}<p class="lp-from"><strong>From KSh {{ cheapest.price|floatformat:0 }} for {{ cheapest.duration_days }} days.</strong> Pay with M-Pesa or card.</p>{% endif %}
   </div>
-  <img class="lp-photo wide reveal" src="{% static 'web/img/landing/photo-siblings.jpg' %}" alt="Two children studying together with a tablet and a laptop" loading="lazy">
+  <img class="lp-photo wide reveal" src="{% static 'web/img/landing/photo-siblings.webp' %}" alt="Two children studying together with a tablet and a laptop" loading="lazy">
 </section>
 
 <section class="lp-section midnight" id="plans">
@@ -150,7 +150,7 @@
 </section>
 
 <section class="lp-last">
-  <img class="bg" src="{% static 'web/img/biglibrary.jpg' %}" alt="" loading="lazy">
+  <img class="bg" src="{% static 'web/img/biglibrary.webp' %}" alt="" loading="lazy">
   <div><h2>Ready for your<br><span class="lime">first level?</span></h2><p>Create your account and pick your class. It takes a minute.</p><a class="btn" href="{% url 'web:signup' %}">Start practising</a></div>
 </section>
 </main>

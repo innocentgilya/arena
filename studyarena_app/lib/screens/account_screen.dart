@@ -115,6 +115,8 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
+            const DataCard(),
+            const SizedBox(height: 8),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.logout),
@@ -124,6 +126,69 @@ class AccountScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The Data saver switch, and the questions kept for practising offline.
+class DataCard extends StatefulWidget {
+  const DataCard({super.key});
+
+  @override
+  State<DataCard> createState() => _DataCardState();
+}
+
+class _DataCardState extends State<DataCard> {
+  bool _busy = false;
+
+  Future<void> _download() async {
+    setState(() => _busy = true);
+    try {
+      await context.read<Session>().downloadQuestions();
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = context.watch<Session>();
+    final at = session.questionsSavedAt;
+    return Card(
+      child: Column(
+        children: [
+          SwitchListTile(
+            secondary: const Icon(PhosphorIconsRegular.leaf),
+            title: const Text('Data saver'),
+            subtitle: const Text(
+              'Smaller book pages. Offline questions download on Wi-Fi only.',
+            ),
+            value: session.dataSaver,
+            onChanged: session.setDataSaver,
+          ),
+          if (session.activeProfile != null)
+            ListTile(
+              leading: const Icon(PhosphorIconsRegular.downloadSimple),
+              title: const Text('Offline questions'),
+              subtitle: Text(
+                at == null || at.year < 2020
+                    ? 'Not on this phone yet'
+                    : 'Saved on ${at.day}/${at.month}/${at.year}',
+              ),
+              trailing: _busy
+                  ? const SizedBox.square(
+                      dimension: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : TextButton(
+                      onPressed: _download,
+                      child: Text(at == null ? 'Download' : 'Update'),
+                    ),
+            ),
+        ],
       ),
     );
   }

@@ -7,7 +7,7 @@ on the pages and saved with every new account.
 from datetime import date
 from pathlib import Path
 
-VERSION = '2026-12-31'
+VERSION = '2027-01-01'
 CONTACT = 'info@studyarena.co.ke'
 OPERATOR = 'Gilvasoft Company Limited'
 TITLES = {'terms': 'General terms of use', 'privacy': 'Privacy policy'}

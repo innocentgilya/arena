@@ -26,6 +26,12 @@
     {% for c in curricula %}<button class="pill{% if c.code == syllabus %} on{% endif %}" name="curriculum" value="{{ c.code }}">{{ c.name }}</button>{% endfor %}
   </form>
 </section>
+<section id="data">
+  <h3>Data saver</h3><p class="muted">Book pages use about half the data, and look a little less sharp. For this browser only.</p>
+  <form class="goal-form" method="post" action="{% url 'web:set_data_saver' %}">{% csrf_token %}
+    <button class="pill{% if saves_data %} on{% endif %}" name="saver" value="on">On</button><button class="pill{% if not saves_data %} on{% endif %}" name="saver" value="off">Off</button>
+  </form>
+</section>
 <section><div class="row"><div class="grow"><h3>Profiles</h3><p class="muted">{{ profiles|length }} learner{{ profiles|length|pluralize }} on this account.</p></div><a class="btn sm ghost" href="{% url 'web:profiles' %}">Switch</a></div></section>
 <section><div class="row"><div class="grow"><h3>For parents</h3><p class="muted">Days practised, levels passed and weak topics, with a weekly email.</p></div><a class="btn sm ghost" href="{% url 'web:parents' %}">Open</a></div></section>
 <section><div class="row"><div class="grow"><h3>My shelf</h3><p class="muted">Books you saved.</p></div><a class="btn sm ghost" href="{% url 'web:shelf' %}">Open</a></div></section>

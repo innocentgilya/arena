@@ -71,6 +71,11 @@ class Offline {
             const Duration(hours: 12);
   }
 
+  Future<DateTime?> packSavedAt(int profile) async {
+    final at = (await pack(profile))?['saved_at'] as String?;
+    return at == null ? null : DateTime.parse(at);
+  }
+
   Future<void> savePack(
     int profile,
     String curriculum,

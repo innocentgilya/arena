@@ -5,7 +5,6 @@ Every call acts as one of the signed-in user's profiles, passed as `profile`
 """
 
 from django.shortcuts import get_object_or_404
-from django.views.decorators.gzip import gzip_page
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -142,7 +141,6 @@ def answer_question(request, question_id):
     })
 
 
-@gzip_page  # much smaller to download on mobile data
 @api_view(['GET'])
 def offline_pack(request):
     """Everything the app needs to practise without internet: topics, levels, and questions with answers."""

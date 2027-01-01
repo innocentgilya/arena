@@ -5,6 +5,7 @@ import '../core/learning_models.dart';
 import '../core/theme.dart';
 import 'game_widgets.dart';
 import 'math_text.dart';
+import 'net_picture.dart';
 
 /// The stem, diagram and answer options for one question.
 ///
@@ -66,7 +67,7 @@ class QuestionView extends StatelessWidget {
           const SizedBox(height: 16),
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.network(question.diagramUrl!),
+            child: Image(image: netPicture(question.diagramUrl!)),
           ),
         ],
         const SizedBox(height: 24),

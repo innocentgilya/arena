@@ -6,6 +6,7 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/brand.dart';
+import '../widgets/net_picture.dart';
 
 /// Students ask questions and answer each other's.
 /// On wide screens the list and the open question sit side by side.
@@ -214,7 +215,7 @@ class _QuestionDetailState extends State<QuestionDetail> {
                     const SizedBox(height: 12),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.network(q.diagramUrl!),
+                      child: Image(image: netPicture(q.diagramUrl!)),
                     ),
                   ],
                   if (q.explanation.isNotEmpty) ...[
